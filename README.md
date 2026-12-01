@@ -4,6 +4,17 @@
 
 **简体中文** | [English](README.en.md) | [한국어](README.ko.md)
 
+## 快速开始
+
+1. 在终端运行下面的命令。示例使用 `desktop`，请按需换成你正在使用的 DSH 配置名称。
+
+   ```sh
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.7
+   ```
+
+2. 在同一配置的 DSH 窗口，打开左下角的「更多」（⋯）或用户头像，选择 **设置 → 内置插件 → 兼容性**。
+3. 页面顶部会显示已安装插件的数量，以及「不兼容」「部分可用」「未知」「可用」各有多少。展开一个插件即可查看判定依据。
+
 ## 版本与入口
 
 当前版本为 **0.2.7**。兼容性页会跳过超过 2 MiB 的单个源码文件，继续检查其余文件和插件。展开该插件的「覆盖限制」可见路径、实际字节数和上限。部分报告可从缓存查看，基线保留上次完整结果。
@@ -14,14 +25,13 @@ npm 插件提供面板、详情/角标、`compat_check` 和 skill。CLI、安装
 
 ## 安装与使用
 
+使用本地归档时，先核验摘要，再用以下命令安装完整的 tgz。
+
 ```sh
-# 从 npm 安装此版本
-dsh plugin --profile <profile> add dsh-plugin-compat-check@0.2.7
-# 或从已核验摘要的完整归档安装
 dsh plugin --profile <profile> add file:/绝对路径/dsh-plugin-compat-check-0.2.7.tgz
 ```
 
-在安装所用profile的DSH中打开：**左下角“更多”（⋯）/用户头像 → 设置 → 内置插件 → 兼容性**。不默认是desktop；agent可调用`compat_check`。源码安装须[构建完整tgz](plugin/README.md#从源码构建安装)。
+从 npm 安装和打开面板的步骤见[快速开始](#快速开始)。Agent 也可调用 `compat_check`。从源码安装请参阅[构建完整 tgz](plugin/README.md#从源码构建安装)。
 
 ### 界面各板块怎么用
 

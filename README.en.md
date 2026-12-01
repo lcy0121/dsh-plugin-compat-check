@@ -4,6 +4,17 @@ Checks **installed DSH plugins** against a target version, with source locations
 
 [简体中文](README.md) | **English** | [한국어](README.ko.md)
 
+## Quick start
+
+1. Run this command in a terminal. Replace `desktop` with your DSH profile name if you use a different one.
+
+   ```sh
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.7
+   ```
+
+2. In the DSH window for that profile, open the bottom-left More (⋯) or avatar menu and select **Settings → Built-in plugins → Compatibility**.
+3. At the top of the page, you’ll see the number of installed plugins and the counts for Incompatible, Partially available, Unknown, and Available. Expand a plugin to see the evidence for its verdict.
+
 ## Versions and entry points
 
 The current version is **0.2.7**. When a source file exceeds 2 MiB, the compatibility page skips that file and checks the rest. Expand the plugin’s coverage limits for the path, size in bytes and limit. Partial reports can be cached. The baseline retains the last complete result.
@@ -14,14 +25,13 @@ The npm plugin provides the page, details/badges, `compat_check` and skill. The 
 
 ## Install and use
 
+To install from a local archive, verify its digest before running this command.
+
 ```sh
-# Install this version from npm
-dsh plugin --profile <profile> add dsh-plugin-compat-check@0.2.7
-# Or install a complete archive after verifying its digest
 dsh plugin --profile <profile> add file:/absolute/path/dsh-plugin-compat-check-0.2.7.tgz
 ```
 
-In the DSH instance using that profile, open **bottom-left More (⋯)/avatar → Settings → Built-in plugins → Compatibility (兼容性)**. Do not assume desktop. Agents can call `compat_check`; source installations require a [complete tgz](plugin/README.md#从源码构建安装).
+For the npm install command and the path to the panel, see [Quick start](#quick-start). Agents can also call `compat_check`. To install from source, [build the complete tgz](plugin/README.md#从源码构建安装).
 
 ### Using each panel
 
