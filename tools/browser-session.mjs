@@ -36,6 +36,27 @@ export async function observeHeading(evaluate, expected) {
   );
 }
 
+// The manager publishes the new checked state before its pending operation
+// clears. A click during that interval succeeds in CDP but does nothing.
+export async function setInstalledPluginEnabled(evaluate, poll, enabled) {
+  const button = `[...document.querySelectorAll('button[aria-label="启用 dsh-plugin-compat-check"]')]
+    .find(b => b.getClientRects().length && !b.matches(':disabled,[aria-disabled="true"]'))`;
+  await poll(
+    () =>
+      evaluate(`(() => {
+        const toggle = ${button};
+        if (toggle?.getAttribute("aria-checked") !== "${!enabled}") return false;
+        toggle.click();
+        return true;
+      })()`),
+    `Installed plugin switch not ready to ${enabled ? "enable" : "disable"}`,
+  );
+  await poll(
+    () => evaluate(`${button}?.getAttribute("aria-checked") === "${enabled}"`),
+    enabled ? "Plugin did not re-enable" : "Plugin did not disable",
+  );
+}
+
 /** Only an explicit owned-editor reload may discard a dirty test document. */
 export async function navigateOwnedDocument(
   chrome,

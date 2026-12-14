@@ -53,8 +53,11 @@ const { createHash } = require("node:crypto");
     const owned = createOwnedLiveHost();
     try {
       const driver = owned.bootDriver();
-      assert.equal(driver.env.ELECTRON_RUN_AS_NODE, "1");
-      assert.equal(driver.module, path.join(base, "dsh-app-boot/lib/index.js"));
+      assert(
+        driver.env.ELECTRON_RUN_AS_NODE === "1" &&
+          driver.module === path.join(base, "dsh-app-boot/lib/index.js"),
+        "ASAR probe requires the matching Desktop dsh on PATH. Use ci-ui018.mjs for the npm registry host.",
+      );
       assert.equal(
         (await owned.exec("dsh", ["--version"])).trim().split("\n").at(-1),
         hostVersion,

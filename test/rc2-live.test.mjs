@@ -131,6 +131,7 @@ import fs from "node:fs";
 import { createServer } from "node:http";
 import { launchChromePipe } from "../lib/debugger.mjs";
 import {
+  setInstalledPluginEnabled,
   submitUpgradeTarget,
   upgradeRequestReceipts,
   reportResponseReceipts,
@@ -310,7 +311,7 @@ test("visible report readiness waits for refresh completion and the matching ren
 });
 
 test(
-  "real Chrome delayed form commit reproduces the ignored old click and starts exactly one synchronized request",
+  "real Chrome waits for delayed form and plugin switch commits without losing or repeating clicks",
   {
     skip: process.env.DSC_SLOW !== "1",
     timeout: 30000,
@@ -413,6 +414,35 @@ test(
       );
       assert.equal(requestCount, 1);
       assert.equal(upgradeRequestReceipts(browser.events)[0].status, 200);
+      await evaluate(`(() => {
+        const toggle = document.createElement('button');
+        toggle.setAttribute('aria-label', '启用 dsh-plugin-compat-check');
+        toggle.setAttribute('aria-checked', 'true');
+        const stale = toggle.cloneNode();
+        stale.hidden = true;
+        document.body.append(stale, toggle);
+        window.changes = [];
+        window.release = () => { toggle.disabled = false; };
+        toggle.disabled = true;
+        toggle.onclick = () => {
+          toggle.disabled = true;
+          const checked = toggle.getAttribute('aria-checked') !== 'true';
+          toggle.setAttribute('aria-checked', String(checked));
+          window.changes.push(checked);
+        };
+      })()`);
+      let waits = 0;
+      const releaseBusy = (fn, message) =>
+        poll(async () => {
+          if (await fn()) return true;
+          waits++;
+          await evaluate("window.release()");
+          return false;
+        }, message);
+      await setInstalledPluginEnabled(evaluate, releaseBusy, false);
+      await setInstalledPluginEnabled(evaluate, releaseBusy, true);
+      assert.equal(waits, 3);
+      assert.deepEqual(await evaluate("window.changes"), [false, true]);
     } finally {
       await browser?.close();
       await new Promise((resolve) => server.close(resolve));

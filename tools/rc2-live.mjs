@@ -42,6 +42,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   configureChineseBrowser,
   loadedNavigation,
+  setInstalledPluginEnabled,
   submitUpgradeTarget,
   upgradeRequestReceipts,
   reportResponseReceipts,
@@ -1009,16 +1010,7 @@ try {
           ? `${tabByText("已安装")}.click()`
           : `[...document.querySelectorAll('button')].find(b=>b.innerText==='关闭').click();document.querySelector('button[aria-label="插件"]').click()`,
       );
-      const toggle = `document.querySelector('button[aria-label="启用 dsh-plugin-compat-check"]')`;
-      await poll(
-        () => evalx(`Boolean(${toggle})`),
-        "Installed plugin toggle missing",
-      );
-      await evalx(`${toggle}.click()`);
-      await poll(
-        () => evalx(`${toggle}?.getAttribute('aria-checked')==='false'`),
-        "Plugin did not disable",
-      );
+      await setInstalledPluginEnabled(evalx, poll, false);
       if (process.env.DSC_UI018_ACCEPTANCE === "1")
         await poll(
           () =>
@@ -1076,11 +1068,7 @@ try {
           { url: host.url, headers },
           "registry-disabled",
         );
-      await evalx(`${toggle}.click()`);
-      await poll(
-        () => evalx(`${toggle}?.getAttribute('aria-checked')==='true'`),
-        "Plugin did not re-enable",
-      );
+      await setInstalledPluginEnabled(evalx, poll, true);
       await poll(async () => {
         try {
           const r = await fetchReport();
