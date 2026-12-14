@@ -26,7 +26,7 @@ import { run } from '../bin/compat-check.mjs'
 import { toJSON } from '../lib/report.mjs'
 import { renderIssueReport } from '../bin/issue-report.mjs'
 import { render } from '../lib/report.mjs'
-import { packageFixture } from './fixture-utils.mjs'
+import { packageFixture, writePackageFixture } from './fixture-utils.mjs'
 import { createUpgradeFailure } from '../lib/upgrade-contract.mjs'
 import { renderUpgradePreview } from '../lib/upgrade-preview.mjs'
 
@@ -356,7 +356,7 @@ describe('CLI：--json 真的产出 JSON（不是被静默忽略）', () => {
     // 但同时要钉住一件真事：至少有一个不兼容，且退出码与它对应
     // （`2` = 有插件不兼容）。否则这条测试在 broken=0 时也会"通过"。
     assert.ok(data.summary.broken >= 1, `夹具里应当有不兼容的样例，实际 ${data.summary.broken}`)
-    assert.equal(human.code, data.summary.broken > 0 ? 2 : (data.summary.partial > 0 ? 1 : 0),
+    assert.equal(human.code, data.summary.broken > 0 ? 2 : (data.summary.partial > 0 || data.summary.unknown > 0 ? 1 : 0),
       `退出码与结论不一致：broken=${data.summary.broken} partial=${data.summary.partial} 但退出码 ${human.code}`)
   })
 
@@ -365,6 +365,30 @@ describe('CLI：--json 真的产出 JSON（不是被静默忽略）', () => {
     assert.match(r.out, /结论:/)
     assert.ok(!r.out.includes('影响:'), '--quiet 不该输出逐条影响')
     assert.ok(!r.out.includes('依据:'), '--quiet 不该输出依据')
+  })
+
+  test('无法确认组合包副本时，普通、quiet、JSON 与帮助都说明未知结论对应退出 1', t => {
+    const fixture = packageFixture('', {
+      meta: { dependencies: { shared: '*' } },
+      files: { 'cordis.patch.yml': '- insert: {not: a-list}\n' },
+    })
+    t.after(fixture.cleanup)
+    fs.writeFileSync(path.join(fixture.root, 'package.json'),
+      JSON.stringify({ dsh: { profile: { bundles: ['sample'] } } }))
+    writePackageFixture(path.join(fixture.nm, 'shared'),
+      { name: 'shared', version: '1.0.0', main: 'index.js', dsh: {} }, '')
+    const args = ['--nm', fixture.nm, '--dsh-version', '0.3.0-rc.2', '--no-baseline']
+    const json = runCLI([...args, '--json'])
+    assert.equal(json.code, 1, json.err)
+    const report = JSON.parse(json.out)
+    assert.equal(report.summary.unknown, 1)
+    assert.equal(report.plugins.shared.verdict, 'unknown')
+    for (const extra of [[], ['--quiet']]) {
+      const text = runCLI([...args, ...extra])
+      assert.equal(text.code, 1)
+      assert.match(text.out, /结论: 可用 \d+ +部分可用 0 +不兼容 0 +未知 1/)
+    }
+    assert.match(runCLI(['--help']).out, /^  1  .*部分可用.*未知/m)
   })
 })
 

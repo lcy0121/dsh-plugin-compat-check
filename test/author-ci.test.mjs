@@ -1,4 +1,5 @@
 import test from "node:test";
+import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { writePackageFixture } from "./fixture-utils.mjs";
@@ -36,7 +37,31 @@ test("offline author matrix preserves exact catalogue/kernel results, identity a
   assert.notEqual(r.status, 3, r.stderr + r.stdout);
   const m = JSON.parse(r.stdout);
   assert.equal(m.kind, "plugin-compat-check/author-ci");
-  assert.equal(m.cells.length, 8);
+  const versions = CATALOG_REFERENCES.map((row) => row.version);
+  assert.equal(versions.length, 9);
+  assert.deepEqual(
+    m.cells.map((c) => c.dshVersion),
+    versions,
+  );
+  const explicit = run([
+    "--package",
+    f.source,
+    "--versions",
+    versions.join(","),
+  ]);
+  assert.equal(explicit.status, r.status);
+  assert.deepEqual(
+    JSON.parse(explicit.stdout).cells.map((c) => [
+      c.dshVersion,
+      c.identity.catalogSha256,
+      c.kernelExitCode,
+    ]),
+    m.cells.map((c) => [
+      c.dshVersion,
+      c.identity.catalogSha256,
+      c.kernelExitCode,
+    ]),
+  );
   for (const c of m.cells) {
     assert.equal(c.status, "analyzed");
     assert.equal(c.report.catalog.verified, true);
@@ -392,4 +417,32 @@ test("JSON fitting the read budget still fails closed when a complete display fo
   const result = await authorCI(["--package", f.source]);
   assert.equal(result.gate.exitCode, 3);
   assert.match(result.gate.reasons[0].message, /output.*budget/i);
+});
+
+test("an earlier eight-cell matrix replays without inventing or granting an rc.2 cell", (t) => {
+  const f = fixture(t);
+  const versions = CATALOG_REFERENCES.slice(0, -1).map((v) => v.version);
+  const result = run(["--package", f.source, "--versions", versions.join(",")]);
+  assert.notEqual(result.status, 3, result.stderr);
+  const file = path.join(f.root, "saved.json");
+  fs.writeFileSync(file, result.stdout);
+  const replay = run(["--report", file, "--format", "html"]);
+  assert.equal(replay.status, result.status, replay.stderr);
+  assert.match(replay.stdout, /0\.2\.2-rc\.5/);
+  assert.doesNotMatch(replay.stdout, /0\.3\.0-rc\.2/);
+  const policy = path.join(f.root, "new-only.json");
+  fs.writeFileSync(
+    policy,
+    JSON.stringify({ ...JSON.parse(result.stdout).policy, mode: "new" }),
+  );
+  const compared = run([
+    "--package",
+    f.source,
+    "--previous",
+    file,
+    "--policy",
+    policy,
+  ]);
+  assert.equal(compared.status, 3);
+  assert.match(compared.stdout, /matrix|version|cell/i);
 });

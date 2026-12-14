@@ -61,6 +61,11 @@ export const CATALOG_REFERENCES = Object.freeze([
     file: "dsh-api-catalog-0.2.2-rc.5.json",
     sha256: "7fce7aa5c6c7ceb8b0d7db6a9b203eb0d8df42bb56219cbe43e0cbbb1869cd46",
   }),
+  Object.freeze({
+    version: "0.3.0-rc.2",
+    file: "dsh-api-catalog-0.3.0-rc.2.json",
+    sha256: "748d9a2abae423c6596298b86e33f1ad2afb9f8b2258e50f57cadd19da52c24c",
+  }),
 ]);
 export function describeCatalog({
   targetVersion = null,
@@ -108,7 +113,13 @@ const nullableText = (v) => v === null || typeof v === "string";
 const integer = (v) => Number.isSafeInteger(v) && v >= 0;
 const strings = (v) =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
-const verdicts = ["ok", "partial", "broken", "unknown"];
+export const VERDICT_LABEL = Object.freeze({
+  ok: "可用",
+  partial: "部分可用",
+  broken: "不兼容",
+  unknown: "未知",
+});
+const verdicts = Object.keys(VERDICT_LABEL);
 const severities = ["fatal", "feature-dead", "degraded"];
 const certainties = ["certain", "suspected"];
 const dispositions = [
@@ -169,6 +180,11 @@ export function exitCodeForSummary(summary) {
     : summary.partial > 0 || summary.unknown > 0
       ? 1
       : 0;
+}
+export function verdictSummaryText(summary, separator = " ") {
+  return verdicts
+    .map((key) => `${VERDICT_LABEL[key]} ${summary[key] ?? 0}`)
+    .join(separator);
 }
 export function createFailure(error, options = {}) {
   return {

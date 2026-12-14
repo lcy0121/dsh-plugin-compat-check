@@ -167,14 +167,14 @@ describe("F2：启动后自动跑（真实调度与日志回归）", () => {
         {},
         {
           ok: true,
-          report: { summary: { ok: 2, partial: 1, broken: 0 } },
+          report: { summary: { ok: 2, partial: 1, broken: 0, unknown: 3 } },
           baseline,
         },
       );
       await h.fire(h.timers[1]);
       assert.ok(
         h.logs.some((line) =>
-          line.includes("F2 启动自检: 可用 2 部分可用 1 不兼容 0"),
+          line.includes("F2 启动自检: 可用 2 部分可用 1 不兼容 0 未知 3"),
         ),
       );
       assert.ok(

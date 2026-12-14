@@ -90,8 +90,8 @@ ${versionLine()}
 
 退出码（**1 与 2 只表示插件的结论**，3 表示这次体检本身没得出可信结论）:
   0  未发现问题（仍需检查 coverage / vacuous / 观测限制）
-  1  有插件"部分可用"
-  2  有插件"不兼容"
+  1  有插件“部分可用”或“未知”，且没有“不兼容”的插件
+  2  有插件“不兼容”
   3  无法判定（用法错误 / 目录不存在 / 工具自身出错 —— 都不是插件的结论）
 
 升级预检的 0/1/2 仅描述新增/恶化风险：无新增风险 / 有风险 / 含致命风险。
@@ -272,7 +272,12 @@ export function run(options = {}) {
     // ⚠️ **先提取，再拿运行时面**。顺序不能反：`--probe-boot` 要把"这次到底涉及
     // 哪些服务"交给探针去问，而那份名单只有提取之后才知道。
     // 反过来（先起宿主）就只能拿一份固定的服务清单，关心的服务大概率不在里面。
-    const extracted = extractWithProvenance(nm, { catalog });
+    const compatibility = readProfileCompatibility(nm);
+    const extracted = extractWithProvenance(nm, {
+      catalog,
+      dshVersion: options.dshVersion,
+      compatibilityExemptions: compatibility.exemptions,
+    });
     result.extract = extracted;
 
     const probePath =
@@ -287,7 +292,6 @@ export function run(options = {}) {
       result.inputs.probe = "(--probe-boot 实时采集)";
     }
     result.inputs.hasRuntimeSurface = Boolean(hostSurface);
-    const compatibility = readProfileCompatibility(nm);
 
     result.verdict = buildVerdicts({
       report: extracted.report,
@@ -536,7 +540,7 @@ async function main() {
       process.exitCode = 3;
       return;
     }
-    // 退出码：不兼容给 2，部分可用给 1，可用给 0 —— 让 CI 能直接用。
+    // 不兼容优先返回 2，部分可用或未知返回 1，全部可用返回 0。
     const s = result.verdict.summary;
     process.exitCode = exitCodeForSummary(s);
     return;

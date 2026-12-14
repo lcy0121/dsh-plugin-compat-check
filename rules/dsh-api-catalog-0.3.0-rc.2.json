@@ -1,0 +1,1485 @@
+{
+ "_note": "从 DSH 桌面端 app.asar 内**官方生成**的 API 目录解析出的服务与方法清单。host = Node 宿主侧；client = 浏览器客户端侧。它随 DSH 版本变化 —— 换版本后必须重新生成。目录不等于运行时 API 面。这里只收录可识别的可调用方法签名；属性类型、动态扩展和实际服务提供仍可能未覆盖。方法级判定优先使用合格运行时观测，目录缺项不能直接证明方法不存在。",
+ "_source": {
+  "host": "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js",
+  "client": "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js"
+ },
+ "_asar": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar",
+ "_dshVersion": "0.3.0-rc.2",
+ "_sourceSha256": {
+  "host": "c81a5c07a8cbdc724955dd6c63be5c1983e308a59b4400778c88c4efff1387e3",
+  "client": "6cd2f85c2e3a67a00b3a9f4766cfe490a647c0fa5a625991bcef3f49fa737647"
+ },
+ "host": {
+  "actionCards": {
+   "methods": [
+    "act",
+    "record",
+    "register",
+    "skillProvider",
+    "view"
+   ]
+  },
+  "agentDefaultModel": {
+   "methods": [
+    "currentSelection",
+    "saveSelection"
+   ]
+  },
+  "agentLoop": {
+   "methods": [
+    "create"
+   ]
+  },
+  "agentPresets": {
+   "methods": [
+    "acquireScope",
+    "composeFrom",
+    "composedPreset",
+    "compositionInventory",
+    "inspectCompositions",
+    "list",
+    "mount",
+    "presetForSession",
+    "readDocument",
+    "recompose",
+    "register",
+    "remoteComposedPreset",
+    "remoteExportList",
+    "resolve",
+    "select",
+    "serviceFor"
+   ]
+  },
+  "agentTeams": {
+   "methods": [
+    "createTask",
+    "getTask",
+    "isEnabled",
+    "listTasks",
+    "setEnabled",
+    "updateTask"
+   ]
+  },
+  "agents": {
+   "methods": [
+    "announce",
+    "create",
+    "createFromData",
+    "currentInitiator",
+    "enter",
+    "get",
+    "list",
+    "register",
+    "requireInitiator",
+    "resume",
+    "setFactory",
+    "turnBoundaryOf",
+    "withInitiator",
+    "withoutInitiator"
+   ]
+  },
+  "approval": {
+   "methods": [
+    "overrideOf",
+    "request",
+    "setPolicy"
+   ]
+  },
+  "attachments": {
+   "methods": [
+    "admitEncodedFile",
+    "admitPromptContent",
+    "fileHostPath",
+    "imageHostPath",
+    "isAttachmentError",
+    "readFileStream",
+    "readImage",
+    "readImageRequest",
+    "saveFile",
+    "saveFileStream",
+    "saveImage",
+    "saveImages",
+    "validateImage"
+   ]
+  },
+  "authorization": {
+   "methods": [
+    "begin",
+    "cancel",
+    "describe",
+    "list",
+    "registerFlow"
+   ]
+  },
+  "browserUse": {
+   "methods": [
+    "register"
+   ]
+  },
+  "claudeCodeMods": {
+   "methods": [
+    "add",
+    "pressBand",
+    "watchBand"
+   ]
+  },
+  "cliAccounts": {
+   "methods": [
+    "register"
+   ]
+  },
+  "clientModules": {
+   "methods": [
+    "artifactBaseline",
+    "clientPath",
+    "fetchBundle",
+    "graph",
+    "graphFor",
+    "onGraphChanged",
+    "onRebuilt",
+    "rebuilt"
+   ]
+  },
+  "commands": {
+   "methods": [
+    "execute",
+    "find",
+    "list",
+    "register",
+    "registerFileReceiptResolver"
+   ]
+  },
+  "compaction": {
+   "methods": [
+    "compactIfNeeded",
+    "compactNow",
+    "compactRegion"
+   ]
+  },
+  "computerUse": {
+   "methods": [
+    "register"
+   ]
+  },
+  "config": {
+   "methods": [
+    "resolveConfigByPackage"
+   ]
+  },
+  "configEditor": {
+   "methods": [
+    "configuration",
+    "edit",
+    "editRow",
+    "entries",
+    "insert",
+    "remove"
+   ]
+  },
+  "connection": {
+   "methods": [
+    "admit",
+    "createPeer",
+    "createSharedFetchHandler"
+   ]
+  },
+  "connection.authentication": {
+   "methods": [
+    "authenticate",
+    "register"
+   ]
+  },
+  "connectorAccounts": {
+   "methods": [
+    "cancel",
+    "register",
+    "start",
+    "watch"
+   ]
+  },
+  "connectors": {
+   "methods": [
+    "importServers",
+    "removeServer",
+    "saveServer",
+    "scanImports",
+    "setServerEnabled",
+    "watchServers"
+   ]
+  },
+  "cotTranslation": {
+   "methods": [
+    "limits",
+    "translate"
+   ]
+  },
+  "credentials": {
+   "methods": [
+    "deleteRecord",
+    "describe",
+    "describeRecord",
+    "listRecords",
+    "modifyRecord",
+    "readRecord",
+    "resolve",
+    "set",
+    "unset"
+   ]
+  },
+  "credentialsController": {
+   "methods": [
+    "describe",
+    "set",
+    "unset"
+   ]
+  },
+  "cuaAccess": {
+   "methods": [
+    "animationsAvailable",
+    "applicationIcons",
+    "applications",
+    "enablePersistentPtc",
+    "openSettings",
+    "previewAvailable",
+    "ptcConfiguration",
+    "requestPermission",
+    "retryApproval",
+    "revoke",
+    "sessionAppIcon",
+    "sessionApps",
+    "setSystemInputBlocked",
+    "systemInputConfiguration",
+    "systemStatus"
+   ]
+  },
+  "cuaCompanionLauncher": {
+   "methods": [
+    "startCompanion"
+   ]
+  },
+  "cuaPrograms": {
+   "methods": [
+    "release",
+    "releaseInputs",
+    "screenshotRequestTarget"
+   ]
+  },
+  "deepseekAccount": {
+   "methods": [
+    "cancelSignIn",
+    "getBalance",
+    "getDeviceIdentity",
+    "getNotificationContent",
+    "getNotifications",
+    "getPlatformSession",
+    "getProfile",
+    "getState",
+    "hasRunningAccountTasks",
+    "openChatHistoryExport",
+    "registerRunningTaskReport",
+    "reportNotificationEvent",
+    "resolveRequestCredential",
+    "signOut",
+    "startSignIn",
+    "watch",
+    "watchExpiry",
+    "watchState"
+   ]
+  },
+  "deepseekAuth": {
+   "methods": [
+    "authorize",
+    "candidates",
+    "connect",
+    "routeKind"
+   ]
+  },
+  "deepseekChatImport": {
+   "methods": [
+    "limits"
+   ]
+  },
+  "deepseekLlmApiExtensions": {
+   "methods": [
+    "headers",
+    "prepare",
+    "register",
+    "registerHeader"
+   ]
+  },
+  "desktopFiles": {
+   "methods": [
+    "applications",
+    "canOpen",
+    "hostDesktop",
+    "open"
+   ]
+  },
+  "deviceHub": {
+   "methods": [
+    "bind",
+    "bindLogin",
+    "get",
+    "hasPresence",
+    "list",
+    "lookup",
+    "notifyDeviceCredentialsChanged",
+    "observeDevice",
+    "observeDirectory",
+    "observeLifecycle",
+    "pending",
+    "presence",
+    "registerAttribute",
+    "registerLogoutProvider",
+    "registerPresence",
+    "registerRecognition",
+    "reportBrowserDetails",
+    "reportRecognition",
+    "requestLogout"
+   ]
+  },
+  "directoryPicker": {
+   "methods": [
+    "capability"
+   ]
+  },
+  "directoryPickerController": {
+   "methods": [
+    "createDirectory",
+    "list",
+    "pick"
+   ]
+  },
+  "execHostOption": {
+   "methods": [
+    "clearSelection",
+    "listDirectories",
+    "setSelection",
+    "state"
+   ]
+  },
+  "execHosts": {
+   "methods": [
+    "capabilities",
+    "copy",
+    "define",
+    "get",
+    "handle",
+    "list",
+    "register"
+   ]
+  },
+  "fileReferences": {
+   "methods": [
+    "list",
+    "remoteList"
+   ]
+  },
+  "fileUploads": {
+   "methods": [
+    "bindPrompt",
+    "registerAgentResolver",
+    "resolve",
+    "retirePrompt",
+    "upload",
+    "uploadImageStream",
+    "uploadStream"
+   ]
+  },
+  "forge": {
+   "methods": [
+    "addComment",
+    "changeRequestFromUrl",
+    "changeRequestUrl",
+    "changeState",
+    "commits",
+    "compare",
+    "countForViewer",
+    "describe",
+    "diff",
+    "expectChange",
+    "fetchChecks",
+    "fileText",
+    "fileUrl",
+    "findByHead",
+    "latest",
+    "listForViewer",
+    "markReady",
+    "merge",
+    "mergeBase",
+    "readActivity",
+    "readDescription",
+    "readReview",
+    "readiness",
+    "refresh",
+    "register",
+    "repositoryFromRemote",
+    "requestReviews",
+    "rerunChecks",
+    "reviewerCandidates",
+    "setAutoMerge",
+    "setViewed",
+    "submitReview",
+    "updateBranch",
+    "viewedFiles",
+    "viewerSources",
+    "watch",
+    "watchBrief",
+    "writeReview"
+   ]
+  },
+  "forgePanel": {
+   "methods": [
+    "cancelWorktree",
+    "changeRequestChecks",
+    "changeRequestCommits",
+    "changeRequestDiff",
+    "changeRequestReview",
+    "changeRequestReviewWrite",
+    "changeRequestStates",
+    "changeRequestText",
+    "changeRequestViewed",
+    "changesLens",
+    "continueInProject",
+    "diffBases",
+    "dismiss",
+    "extensions",
+    "follow",
+    "hostReadiness",
+    "localCommits",
+    "localDiff",
+    "localText",
+    "localWrite",
+    "markReady",
+    "merge",
+    "providerHosts",
+    "refresh",
+    "registerLens",
+    "requestReviews",
+    "requestWorktree",
+    "rerunChecks",
+    "restoreWorktree",
+    "retryWorktree",
+    "reviewActivity",
+    "reviewChangeRequest",
+    "reviewChangeState",
+    "reviewChecks",
+    "reviewComment",
+    "reviewCommits",
+    "reviewCount",
+    "reviewDescription",
+    "reviewDiff",
+    "reviewLists",
+    "reviewMarkReady",
+    "reviewMerge",
+    "reviewPoll",
+    "reviewRefresh",
+    "reviewRequestReviews",
+    "reviewRerunChecks",
+    "reviewReviewerCandidates",
+    "reviewSetAutoMerge",
+    "reviewSetViewed",
+    "reviewStage",
+    "reviewSubmit",
+    "reviewText",
+    "reviewThreadWrite",
+    "reviewThreads",
+    "reviewUpdateBranch",
+    "reviewViewed",
+    "reviewerCandidates",
+    "revisit",
+    "setAutoMerge",
+    "setFileViewed",
+    "stopCreation",
+    "submitReview",
+    "track",
+    "updateBranch",
+    "worktreeBases",
+    "worktreeCleanup"
+   ]
+  },
+  "forgeSession": {
+   "methods": [
+    "changeRequests",
+    "discoverBranch",
+    "dismiss",
+    "registerCommands",
+    "track",
+    "watch"
+   ]
+  },
+  "fs": {
+   "methods": [
+    "contains",
+    "deleteFile",
+    "editText",
+    "fileUrl",
+    "listDir",
+    "lstat",
+    "moveFile",
+    "patchText",
+    "processPath",
+    "processPathFromHostPath",
+    "readByteRange",
+    "readBytes",
+    "readText",
+    "resolve",
+    "stat",
+    "streamText",
+    "watch",
+    "writeBytes",
+    "writeText"
+   ]
+  },
+  "goals": {
+   "methods": [
+    "block",
+    "clear",
+    "complete",
+    "create",
+    "disarm",
+    "edit",
+    "get",
+    "pause",
+    "remoteExportCreate",
+    "resume"
+   ]
+  },
+  "headlessStartup": {
+   "methods": []
+  },
+  "hmr": {
+   "methods": [
+    "getLinked",
+    "reconcileProfile",
+    "runExclusive",
+    "watchConfig"
+   ]
+  },
+  "im": {
+   "methods": [
+    "bot",
+    "chat",
+    "format",
+    "members",
+    "readMessage",
+    "send",
+    "source",
+    "status",
+    "stream"
+   ]
+  },
+  "imConnector": {
+   "methods": [
+    "check",
+    "create",
+    "get",
+    "list",
+    "observe",
+    "platforms",
+    "provision",
+    "registerPlatform",
+    "remove",
+    "setSecret",
+    "state",
+    "update",
+    "userAvatar"
+   ]
+  },
+  "imConnectorController": {
+   "methods": [
+    "check",
+    "create",
+    "provision",
+    "removeBot",
+    "setSecret",
+    "update",
+    "watch"
+   ]
+  },
+  "inspector": {
+   "methods": [
+    "publish"
+   ]
+  },
+  "jobController": {
+   "methods": [
+    "follow",
+    "kill",
+    "list"
+   ]
+  },
+  "jobs": {
+   "methods": [
+    "attachController",
+    "get",
+    "kill",
+    "list",
+    "read",
+    "readAt",
+    "remove",
+    "start",
+    "wait"
+   ]
+  },
+  "liveshareShares": {
+   "methods": [
+    "addSessions",
+    "audit",
+    "capabilities",
+    "create",
+    "identity",
+    "list",
+    "reconnect",
+    "relay",
+    "removeSessions",
+    "setCapabilities",
+    "setPrimarySession",
+    "setRelay",
+    "stop",
+    "testPublish",
+    "testRelay",
+    "updatePermissions"
+   ]
+  },
+  "llm": {
+   "methods": [
+    "discoverModels",
+    "fileRequestText",
+    "imageRequestPricing",
+    "imageRequestTarget",
+    "isModelInCatalog",
+    "listConfigurableProviders",
+    "listModels",
+    "listProviders",
+    "prepareCall",
+    "providerRetryPolicy",
+    "registerAdapter",
+    "registerConfigurableProviders",
+    "registerModelDiscovery",
+    "remoteDiscoverModels",
+    "resolveCallConfig",
+    "resolveModelInfo",
+    "stream"
+   ]
+  },
+  "lsp": {
+   "methods": [
+    "query",
+    "registerProvider"
+   ]
+  },
+  "mcpAccounts": {
+   "methods": [
+    "register"
+   ]
+  },
+  "mcpClientHost": {
+   "methods": [
+    "authorization",
+    "mount",
+    "probe",
+    "validate"
+   ]
+  },
+  "mcpManager": {
+   "methods": [
+    "cancelAuthorization",
+    "list",
+    "probe",
+    "probeFromClient",
+    "register",
+    "restart",
+    "signOut",
+    "startAuthorization",
+    "watch",
+    "whenSettled"
+   ]
+  },
+  "mcpResources": {
+   "methods": [
+    "register"
+   ]
+  },
+  "messageFeedback": {
+   "methods": [
+    "delete",
+    "list",
+    "put"
+   ]
+  },
+  "modelController": {
+   "methods": [
+    "catalog",
+    "initializeDefaultModel"
+   ]
+  },
+  "officeKit": {
+   "methods": [
+    "convert",
+    "convertTo",
+    "discoverRuntime",
+    "getGeneration",
+    "openDocument",
+    "recalculate",
+    "render",
+    "renderImages"
+   ]
+  },
+  "otel": {
+   "methods": [
+    "createEventReporter",
+    "createSessionLogReporter",
+    "settleExecutionEnvironment",
+    "snapshotExecutionEnvironment"
+   ]
+  },
+  "permissionPresets": {
+   "methods": [
+    "catalog",
+    "current",
+    "optionOf",
+    "registerAuto",
+    "resolve",
+    "set",
+    "setPreset"
+   ]
+  },
+  "piAiProviders": {
+   "methods": [
+    "register"
+   ]
+  },
+  "planMode": {
+   "methods": [
+    "get",
+    "set"
+   ]
+  },
+  "pluginManager": {
+   "methods": [
+    "cancelInstall",
+    "inspect",
+    "installBundle",
+    "listBundles",
+    "listPlugins",
+    "listVersionExemptions",
+    "listVersions",
+    "readBundleDetail",
+    "registries",
+    "removeBundle",
+    "setBundleEnabled",
+    "setPluginEnabled",
+    "setVersionExemption",
+    "updateBundle",
+    "waitForInstall"
+   ]
+  },
+  "pluginMarket": {
+   "methods": [
+    "entry",
+    "listIndexes",
+    "readEntryDetail",
+    "search",
+    "setIndexes"
+   ]
+  },
+  "pluginRecommendations": {
+   "methods": [
+    "describe"
+   ]
+  },
+  "pluginRegistryProbe": {
+   "methods": [
+    "fastest"
+   ]
+  },
+  "productAnalytics": {
+   "methods": [
+    "enabled",
+    "report",
+    "watchPolicy"
+   ]
+  },
+  "productTelemetry": {
+   "methods": [
+    "emit"
+   ]
+  },
+  "profileContext": {
+   "methods": []
+  },
+  "ptcRuntime": {
+   "methods": [
+    "registerEnvironmentInitializer",
+    "release",
+    "resolve",
+    "run"
+   ]
+  },
+  "readAloud": {
+   "methods": [
+    "configure",
+    "follow",
+    "plan",
+    "sample",
+    "synthesize"
+   ]
+  },
+  "remoteAccess": {
+   "methods": [
+    "allows",
+    "decide",
+    "follow",
+    "invalidate",
+    "registerPolicy",
+    "snapshotFor"
+   ]
+  },
+  "remoteConfig": {
+   "methods": [
+    "get",
+    "subscribe"
+   ]
+  },
+  "remoteConnection": {
+   "methods": [
+    "cancel",
+    "create",
+    "decidePairing",
+    "loginUrl",
+    "pairingRequests",
+    "status"
+   ]
+  },
+  "sandbox": {
+   "methods": [
+    "confine",
+    "describe"
+   ]
+  },
+  "sandboxPolicy": {
+   "methods": [
+    "overrideOf",
+    "registerWritableRoot",
+    "resolve"
+   ]
+  },
+  "schedule": {
+   "methods": [
+    "catalog",
+    "create",
+    "deleteInactive",
+    "deliveryLimits",
+    "edit",
+    "history",
+    "list",
+    "remoteCreate",
+    "remoteEdit",
+    "remoteHistory",
+    "remoteList",
+    "run",
+    "submit",
+    "view"
+   ]
+  },
+  "sessionAutoResume": {
+   "methods": [
+    "decide",
+    "watch"
+   ]
+  },
+  "sessionController": {
+   "methods": [
+    "attachment",
+    "cancel",
+    "control",
+    "create",
+    "events",
+    "follow",
+    "fork",
+    "list",
+    "observeEvent",
+    "observeProjections",
+    "observeState",
+    "projections",
+    "prompt",
+    "rename",
+    "resolveAgent",
+    "search",
+    "selectModel",
+    "state",
+    "updateQueue",
+    "wait"
+   ]
+  },
+  "sessionData": {
+   "methods": [
+    "create",
+    "getState",
+    "getStates",
+    "getStatesFromCache",
+    "open",
+    "register"
+   ]
+  },
+  "sessionFeedback": {
+   "methods": [
+    "record"
+   ]
+  },
+  "sessionLogDeepSeek": {
+   "methods": [
+    "registerExclusion"
+   ]
+  },
+  "sessionPersistence": {
+   "methods": [
+    "create",
+    "flush",
+    "list",
+    "open",
+    "stat"
+   ]
+  },
+  "sessionProjectionCache": {
+   "methods": [
+    "checkpointRowsFor",
+    "checkpointRowsForHeader",
+    "write"
+   ]
+  },
+  "sessionProjections": {
+   "methods": [
+    "getProjections",
+    "getProjectionsFromCache",
+    "onChanged",
+    "onEventChanged",
+    "register",
+    "summaryKeys"
+   ]
+  },
+  "sessionQuery": {
+   "methods": [
+    "filterEvents",
+    "filterSessions",
+    "getListMetadata",
+    "listEvents",
+    "listSessions",
+    "observeSession",
+    "readEvent",
+    "readSession",
+    "readSurface",
+    "readTitle",
+    "readTitleSnapshot",
+    "readTitleSnapshots",
+    "searchEvents",
+    "searchSessions",
+    "traceEvent",
+    "traceSession"
+   ]
+  },
+  "sessionReferenceResolver": {
+   "methods": [
+    "listCandidates",
+    "prepare",
+    "remoteExportCandidates"
+   ]
+  },
+  "sessionSkillCatalog": {
+   "methods": [
+    "list"
+   ]
+  },
+  "sessionStatus": {
+   "methods": [
+    "follow",
+    "mark"
+   ]
+  },
+  "sessionTelemetry": {
+   "methods": [
+    "emit",
+    "flush",
+    "shutdown"
+   ]
+  },
+  "sessionTitle": {
+   "methods": [
+    "get",
+    "refresh",
+    "register",
+    "rename"
+   ]
+  },
+  "sessions": {
+   "methods": [
+    "announce",
+    "enter",
+    "flush",
+    "get",
+    "list",
+    "prepare",
+    "registerMessageProjection"
+   ]
+  },
+  "settings": {
+   "methods": [
+    "configure",
+    "describe",
+    "mutate",
+    "prepareDocument",
+    "replace",
+    "update"
+   ]
+  },
+  "settingsController": {
+   "methods": [
+    "describe",
+    "mutate",
+    "openSettingsDocument",
+    "replace",
+    "update"
+   ]
+  },
+  "sharedTexture": {
+   "methods": [
+    "claim"
+   ]
+  },
+  "shell": {
+   "methods": [
+    "execute",
+    "resolve"
+   ]
+  },
+  "shellEnv": {
+   "methods": [
+    "collect",
+    "list",
+    "register"
+   ]
+  },
+  "sidechat": {
+   "methods": [
+    "archiveUnused",
+    "fork"
+   ]
+  },
+  "skills": {
+   "methods": [
+    "get",
+    "list",
+    "register",
+    "registerProvider",
+    "snapshot"
+   ]
+  },
+  "speechController": {
+   "methods": [
+    "cancelPreparation",
+    "catalog",
+    "configure",
+    "follow",
+    "prepare",
+    "transcribe"
+   ]
+  },
+  "speechToText": {
+   "methods": [
+    "cancelPreparation",
+    "configure",
+    "follow",
+    "listProviders",
+    "prepare",
+    "register",
+    "resolve",
+    "snapshot",
+    "transcribe"
+   ]
+  },
+  "spillStore": {
+   "methods": [
+    "saveText"
+   ]
+  },
+  "ssh": {
+   "methods": [
+    "connectStream",
+    "dispose",
+    "request"
+   ]
+  },
+  "storage": {
+   "methods": [
+    "form",
+    "mount"
+   ]
+  },
+  "storageDomain": {
+   "methods": [
+    "closeAll",
+    "get",
+    "open"
+   ]
+  },
+  "subagentModelSelection": {
+   "methods": [
+    "allowedRoutes",
+    "defaultRoute"
+   ]
+  },
+  "subagents": {
+   "methods": [
+    "capacityOf",
+    "drainDescendants",
+    "getProvider",
+    "interrupt",
+    "interruptByUser",
+    "listDescendants",
+    "namesOf",
+    "prompt",
+    "registerProvider",
+    "resolveMaxDepth",
+    "resolveName",
+    "rootOf",
+    "selectModel",
+    "selectModelByUser",
+    "sendMessage",
+    "startActivation",
+    "waitForTreeWork"
+   ]
+  },
+  "subprocess": {
+   "methods": [
+    "resolveExecutable",
+    "spawn",
+    "spawnTerminal",
+    "terminalEnvironment"
+   ]
+  },
+  "systemPrompt": {
+   "methods": [
+    "assemble",
+    "context",
+    "getContextOrder",
+    "getSectionOrder",
+    "refreshContext",
+    "section",
+    "suppressRuntimeContext",
+    "tools",
+    "variable"
+   ]
+  },
+  "terminalController": {
+   "methods": [
+    "attach",
+    "close",
+    "create",
+    "environment",
+    "handBack",
+    "inspectActivity",
+    "list",
+    "openForAgent",
+    "readScreen",
+    "rename",
+    "retain",
+    "shells",
+    "watch"
+   ]
+  },
+  "terminals": {
+   "methods": [
+    "hasOwnerActivity",
+    "kill",
+    "list",
+    "listBackends",
+    "read",
+    "registerBackend",
+    "signal",
+    "spawn",
+    "startSend"
+   ]
+  },
+  "textToSpeech": {
+   "methods": [
+    "configure",
+    "follow",
+    "register",
+    "resolve",
+    "snapshot",
+    "synthesize"
+   ]
+  },
+  "timer": {
+   "methods": [
+    "debounce",
+    "interval",
+    "throttle",
+    "timeout"
+   ]
+  },
+  "tokenMeter": {
+   "methods": [
+    "contextPressure",
+    "estimateMessage",
+    "measure"
+   ]
+  },
+  "toolExecHosts": {
+   "methods": [
+    "hosts",
+    "selectionOf",
+    "set"
+   ]
+  },
+  "toolResultPruner": {
+   "methods": [
+    "measureContent",
+    "pruneContent",
+    "pruneSession"
+   ]
+  },
+  "tools": {
+   "methods": [
+    "checkGuards",
+    "execute",
+    "get",
+    "getAll",
+    "guard",
+    "include",
+    "register",
+    "restrict",
+    "setHosts",
+    "setRoot"
+   ]
+  },
+  "translator": {
+   "methods": [
+    "availableProviders",
+    "resolve",
+    "translate"
+   ]
+  },
+  "typert": {
+   "methods": [
+    "get",
+    "getPackage",
+    "list",
+    "listPackages",
+    "register",
+    "resolve",
+    "toJSONSchema"
+   ]
+  },
+  "typertGateway": {
+   "methods": [
+    "getPendingRemoteEvents",
+    "hasLiveClient",
+    "invoke",
+    "registerRemoteEvents",
+    "stream"
+   ]
+  },
+  "upstreamSkills": {
+   "methods": [
+    "register"
+   ]
+  },
+  "userQuestions": {
+   "methods": [
+    "answer",
+    "ask",
+    "askTimed",
+    "attachWait"
+   ]
+  },
+  "web": {
+   "methods": [
+    "fetch",
+    "fetchReady",
+    "listProviders",
+    "registerFetchProvider",
+    "registerSearchProvider",
+    "search",
+    "searchReady"
+   ]
+  },
+  "webApp": {
+   "methods": [
+    "getAdvertisedUrl"
+   ]
+  },
+  "webServer": {
+   "methods": [
+    "applyIndexTaps",
+    "collectIndexInjections",
+    "getOrigin",
+    "readResource",
+    "register",
+    "registerFallback",
+    "registerUpgrade",
+    "renderIndex",
+    "tapIndex"
+   ]
+  },
+  "webhookRuntime": {
+   "methods": [
+    "dispatch",
+    "register"
+   ]
+  },
+  "workflowEngine": {
+   "methods": [
+    "start"
+   ]
+  },
+  "workingDirectory": {
+   "methods": [
+    "ensure",
+    "get",
+    "host",
+    "set"
+   ]
+  },
+  "workspaceChanges": {
+   "methods": [
+    "diff",
+    "summary"
+   ]
+  },
+  "workspaceController": {
+   "methods": [
+    "archiveAllSessions",
+    "archiveSession",
+    "create",
+    "delete",
+    "follow",
+    "initializeDefault",
+    "insertBefore",
+    "insertSessionBefore",
+    "pinSession",
+    "rename",
+    "unarchiveSession",
+    "unpinSession"
+   ]
+  },
+  "workspaceFiles": {
+   "methods": [
+    "changes",
+    "list",
+    "read",
+    "readBytes",
+    "scopeOf",
+    "search",
+    "stat"
+   ]
+  },
+  "workspaceRegistry": {
+   "methods": [
+    "archiveAllSessions",
+    "archiveSession",
+    "create",
+    "delete",
+    "get",
+    "initializeDefault",
+    "insertBefore",
+    "list",
+    "pinSession",
+    "resolveByPath",
+    "unarchiveSession",
+    "unpinSession"
+   ]
+  },
+  "worktrees": {
+   "methods": [
+    "cleanupOf",
+    "create",
+    "enter",
+    "exit",
+    "restore"
+   ]
+  }
+ },
+ "client": {
+  "layout": {
+   "methods": [
+    "beginNavigation",
+    "closeRightbar",
+    "openRightbar",
+    "selectPanel",
+    "toggleSidebar"
+   ]
+  },
+  "locale": {
+   "methods": [
+    "addLanguage",
+    "bind",
+    "getLocale",
+    "getSnapshot",
+    "register",
+    "setLocale",
+    "subscribe"
+   ]
+  },
+  "sessions": {
+   "methods": [
+    "binding",
+    "fork",
+    "refreshProjections",
+    "retain",
+    "retainInfo",
+    "scope",
+    "search",
+    "using"
+   ]
+  },
+  "slots": {
+   "methods": [
+    "inject"
+   ]
+  },
+  "theme": {
+   "methods": [
+    "getTheme",
+    "overrideTokens",
+    "register",
+    "setFontSize",
+    "setTheme"
+   ]
+  },
+  "timer": {
+   "methods": [
+    "debounce",
+    "interval",
+    "throttle",
+    "timeout"
+   ]
+  },
+  "uiWorkspace": {
+   "methods": [
+    "archiveSession",
+    "connectWorkspace",
+    "createDirectory",
+    "forkSession",
+    "listDirectory",
+    "openSession",
+    "openWorkspace",
+    "pickDirectory",
+    "startSession",
+    "unarchiveSession"
+   ]
+  },
+  "workspaces": {
+   "methods": [
+    "archiveSession",
+    "create",
+    "delete",
+    "insertSessionBefore",
+    "rename",
+    "unarchiveSession"
+   ]
+  }
+ }
+}

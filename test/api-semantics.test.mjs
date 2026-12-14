@@ -1003,3 +1003,146 @@ test("rc.5 reports located search and refusal guidance only for proved DSH recei
     assert.doesNotMatch(notes(other), /CONTENT_REFUSED|Messages/);
   }
 });
+
+test("0.3 distinguishes private, removed and deprecated APIs at located calls", () => {
+  const source = `export function apply(ctx) {
+    ctx.agentLoop.createAgent({}); ctx.agentLoop.createFromData(d); ctx.agentLoop.resume({});
+    ctx.sessions.create("x"); ctx.sessions.fork("x");
+    ctx.sessionProjections.snapshot(s); ctx.sessionProjections.hydrate(s);
+    ctx.deepseekAccount.resolveToken(); ctx.deepseekAccount.rejectToken();
+    ctx.tools.selectExecutor(a); ctx.tools.resolve(a); ctx.connection.requestRejection(req);
+  }`;
+  const v = "0.3.0-rc.2";
+  const r = evaluate(source, { version: v, side: "host" }).p;
+  for (const pattern of [
+    /agentLoop.createAgent @ index.js:2 .*私有.*ctx.agents.create/,
+    /agentLoop.createFromData .*ctx.agents.createFromData/,
+    /agentLoop.resume .*ctx.agents.resume/,
+    /sessions.create .*sessionData.create/,
+    /sessions.fork .*parentData.fork/,
+    /sessionProjections.snapshot .*弃用.*getProjections/,
+    /sessionProjections.hydrate .*已移除/,
+    /deepseekAccount.resolveToken .*deepseekAuth.authorize/,
+    /deepseekAccount.rejectToken .*私有/,
+    /tools.selectExecutor .*setRoot/,
+    /tools.resolve .*ToolStep.capture/,
+    /connection.requestRejection .*peer/,
+  ])
+    assert.match(notes(r), pattern);
+  assert(!r.findings.some((x) => x.method === "snapshot"));
+  for (const version of ["0.2.2-rc.5", "0.3.0-rc.1", "0.3.0", "9.9.9"])
+    assert.doesNotMatch(
+      notes(evaluate(source, { version, side: "host" }).p),
+      /ToolStep.capture|parentData.fork|deepseekAuth.authorize|私有方法/,
+    );
+});
+test("registry registration requires a known legacy option and the client slot needs a fixed name", () => {
+  const version = "0.3.0-rc.2";
+  const tools = (expr) =>
+    notes(
+      evaluate(`export function apply(ctx){ctx.tools.register(tool,${expr})}`, {
+        version,
+        side: "host",
+      }).p,
+    );
+  assert.match(tools("{when: check}"), /AgentToolRegistry/);
+  for (const expr of [
+    "undefined",
+    "{}",
+    "{other:true}",
+    "dynamic",
+    "{...other}",
+  ])
+    assert.doesNotMatch(tools(expr), /AgentToolRegistry/);
+  assert.match(tools("dynamic"), /注册条件未知/);
+  const call = (arg) =>
+    `export function apply(ctx){ctx.slots.register({name:${arg}}, view)}`;
+  const old = call("'settings.plugins.tab'");
+  assert.match(
+    notes(evaluate(old, { version }).p),
+    /settings.plugins.tab.*plugins.tab/,
+  );
+  assert.doesNotMatch(
+    notes(evaluate(old, { version: "0.2.2-rc.5" }).p),
+    /新版侧栏/,
+  );
+  assert.doesNotMatch(
+    notes(evaluate(old, { version, side: "host" }).p),
+    /新版侧栏/,
+  );
+  assert.doesNotMatch(
+    notes(evaluate(call("'plugins.tab'"), { version }).p),
+    /新版侧栏/,
+  );
+  assert.match(notes(evaluate(call("dynamic"), { version }).p), /槽位覆盖限制/);
+  assert.doesNotMatch(
+    notes(evaluate(call("dynamic"), { version }).p),
+    /新版侧栏/,
+  );
+});
+test("the exact agent-loop patch is rejected by rc.1 and ignored by rc.2, with no config values retained", () => {
+  const patch =
+    "- insert:\n    - id: agent-loop\n      name: '@deepseek-ai/dsh-agent-loop'\n      config:\n        agents: [{id: never-export-me}]\n";
+  const inspect = (value, version) => {
+    const f = packageFixture("", { files: { "cordis.patch.yml": value } });
+    try {
+      const { catalog } = loadCatalog(root, version);
+      const { report } = extractWithProvenance(f.nm, {
+        catalog,
+        dshVersion: version,
+      });
+      assert(!JSON.stringify(report).includes("never-export-me"));
+      return notes(
+        buildVerdicts({ report, rules, catalog, dshVersion: version }).plugins
+          .sample,
+      );
+    } finally {
+      f.cleanup();
+    }
+  };
+  const v = "0.3.0-rc.2";
+  assert.match(inspect(patch, "0.3.0-rc.1"), /配置拒绝.*cordis.patch.yml:5/);
+  assert.match(
+    inspect(patch, v),
+    /配置已弃用.*cordis.patch.yml:5.*忽略.*不再据此创建/,
+  );
+  for (const version of [v, "0.3.0-rc.1"]) {
+    const group =
+      "- insert:\n    - id: parent\n      name: 'cordis:group'\n      group: true\n      config:\n        - {id: child, name: original}\n";
+    const children =
+      "        - id: child\n          name: '@deepseek-ai/dsh-agent-loop'\n          config: {agents: []}\n";
+    const replacement = group + "- id: parent\n  config:\n" + children;
+    assert.match(inspect(replacement, version), /配置已弃用|配置拒绝/);
+    assert.doesNotMatch(
+      inspect(replacement + "- id: child\n  disabled: true\n", version),
+      /配置已弃用|配置拒绝/,
+    );
+    for (const name of ["cordis:group", "@deepseek-ai/cordis-plugin-group"]) {
+      assert.match(
+        inspect(
+          "- insert:\n    - name: '" + name + "'\n      config:\n" + children,
+          version,
+        ),
+        /配置已弃用|配置拒绝/,
+      );
+    }
+  }
+  assert.match(inspect(patch, "0.3.0"), /配置语义未审查/);
+  assert.doesNotMatch(inspect(patch, "0.2.2-rc.5"), /配置拒绝|配置已弃用/);
+  for (const other of [
+    patch.replace("dsh-agent-loop", "other"),
+    patch.replace("config:", "disabled: true\n      config:"),
+    patch + "- id: agent-loop\n  config: {}\n",
+    patch.replace("agents:", "ids:"),
+  ])
+    assert.doesNotMatch(inspect(other, v), /配置已弃用/);
+  for (const value of ["null", "~", ""]) {
+    const empty = patch.replace("[{id: never-export-me}]", value);
+    for (const version of [v, "0.3.0-rc.1"])
+      assert.doesNotMatch(inspect(empty, version), /配置已弃用|配置拒绝/);
+  }
+  assert.match(
+    inspect("- id: agent-loop\n  config: { agents: [] }\n", v),
+    /配置覆盖限制/,
+  );
+});

@@ -1,6 +1,6 @@
 # 规则与固定源码参考
 
-规则与目录适用于**0.2.7**。审查步骤见[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查)，验收范围见[current-state](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)。
+规则与目录适用于**0.2.8**。审查步骤见[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查)，验收范围见[current-state](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)。
 
 ## 文件与消费者
 
@@ -8,10 +8,10 @@
 |---|---|
 | severity.json | services下的方法严重度/影响与端侧约束；apiSemantics下的精确客户端参数、弃用和生命周期参考 |
 | dsh-api-catalog.json / dsh-api-catalog-<版本>.json | 分别固定 0.2.0-rc.2 与后续登记版目录，精确集合以 `CATALOG_REFERENCES` 为准 |
-| dsh-<版本>-review.json / dsh-<版本>-semantics-review.json | 各版固定来源、签名与语义证据。0.2.2-rc.5 对照 rc.4，宿主 109 服务/640 方法，客户端 8/46 |
+| dsh-<版本>-review.json / dsh-<版本>-semantics-review.json | 各版固定来源、签名与语义证据。0.3.0-rc.2 宿主 138 个服务、840 个方法名，客户端 8 个服务、46 个方法名 |
 | usage-inventory.json | 带日期、版本、profile和完整性标记的历史AST库存，不是当前覆盖率 |
 
-普通检查从 `lib/contracts.mjs.CATALOG_REFERENCES` 选择不高于目标的最新目录，低于最旧版本或版本无效/缺失时用 0.2.0-rc.2，显式覆盖优先。升级预检仅接受八个登记精确版本。回退或自定义目录保留未认证提示。
+普通检查从 `lib/contracts.mjs.CATALOG_REFERENCES` 选择不高于目标的最新目录，低于最旧版本或版本无效/缺失时用 0.2.0-rc.2，显式覆盖优先。升级预检仅接受九个登记精确版本。回退或自定义目录保留未认证提示。
 
 ## 判定与解释
 
@@ -25,6 +25,8 @@
 | 固定客户端参数类型/枚举不符 | 非致命静态风险；未知值弃权，弃用/生命周期提醒仅作覆盖说明 |
 
 0.2.1-rc.5目录已补齐abstract/装饰器签名漏项，新增126项方法（291→417）；来源审查不等于运行时验收。方法自身layer优先、服务layer回退，客户端规则不能套宿主同名方法。提供方声明只是候选，不能掩盖明确absent；present服务上的方法缺失另判。certainty与impactBasis分别描述证据和影响，弱Context/别名保留suspected。没有语义依据的方法缺失明确“影响面未知”，不猜替代API或修复版本。
+
+DSH 0.3.0-rc.2 单独登记了 Agent 生命周期、会话数据与投影、授权、工具注册和客户端槽位的迁移提示。动态参数或无法归属的包只记覆盖限制。`agent-loop.agents` 在 0.3.0-rc.1 被拒绝，rc.2 忽略该项。rc.1 仍未登记为精确目录。
 
 DSH≥0.2.1-rc.1优先engines.dsh，缺失回退官方peer，旧目标保留旧策略。独立compatibility.json仅按插件/DSH精确版本豁免；非法字段和无效豁免保留风险/限制。
 

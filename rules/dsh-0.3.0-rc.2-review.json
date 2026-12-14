@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "dshVersion": "0.3.0-rc.2",
+  "reviewedAt": "2026-12-14",
+  "reviewer": "Codex",
+  "upstream": {
+    "tag": "dsh-v0.3.0-rc.2",
+    "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+    "release": "https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2",
+    "sourceArchiveUrl": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.2",
+    "sourceArchiveSha256": "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220",
+    "npm": {
+      "dsh": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.3.0-rc.2",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.2.tgz",
+        "sha256": "ea7632ce50de572d55abd24ca347287a04d11c8b3025140a3e65281ed2bcf439",
+        "integrity": "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A=="
+      },
+      "dsh-app-boot": {
+        "name": "@deepseek-ai/dsh-app-boot",
+        "version": "0.3.0-rc.2",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.3.0-rc.2.tgz",
+        "sha256": "606d9abd053766856a25191bb75fe3ceb63983b098e6bb375d573c9d4352d197",
+        "integrity": "sha512-Uu3PVBeXVWp27GcLuEZR+a1sap/k7mncNAbmxiHrKLt3hkYxGKHFT0wJr+L+C8yPDS5kVzSrcVG6XpVdbBqOJA=="
+      },
+      "runners": {
+        "host": {
+          "name": "@deepseek-ai/dsh-cordis-host-runner",
+          "version": "0.3.0-rc.2",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-host-runner/-/dsh-cordis-host-runner-0.3.0-rc.2.tgz",
+          "integrity": "sha512-cicjahEMffH6IrAjcXzhVdcoFqRKsjWBdgLhCKohdAOMN5JfFmY94tGl5yBFR5fmAdRwc2dmoql/fiscTBquBg==",
+          "catalogueSha256": "c81a5c07a8cbdc724955dd6c63be5c1983e308a59b4400778c88c4efff1387e3"
+        },
+        "client": {
+          "name": "@deepseek-ai/dsh-cordis-client-runner",
+          "version": "0.3.0-rc.2",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-client-runner/-/dsh-cordis-client-runner-0.3.0-rc.2.tgz",
+          "integrity": "sha512-hulLBwUqsY6cle488fbGFKd/l+cey+7HFXg+5kYIVySwQkT3mmIl13QV/RP35rUZfPtlSlgAAreSgTnVyYmH7g==",
+          "catalogueSha256": "6cd2f85c2e3a67a00b3a9f4766cfe490a647c0fa5a625991bcef3f49fa737647"
+        }
+      }
+    }
+  },
+  "desktop": {
+    "url": "https://download.deepseek.com/dsh-desk/bin/mac-arm64/stable/deepseek-harness-0.3.0-rc.2-mac-arm64.zip",
+    "bytes": 376552652,
+    "zipSha256": "d774c0f3ca10023d71c5d68071374a72dd675889760251b13b645a27d77da30d",
+    "feedSha512": "PxrlZ99uOaPXKTlGDt2Hb0xnGXb79ZYFcna4rgK8+K00Lgj3Hxj3INFmLFMTvbR3wFNM4P3bX2vMWYhGWEPJSQ==",
+    "feedSha512Verified": true,
+    "asarBytes": 245909818,
+    "asarSha256": "680295f6d60ac5a85f253ade83ba17d1b6620a803eca2a96dd7f69c495c81c54",
+    "installedAsarMatchesOfficialArchive": true,
+    "files": {
+      "host": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js",
+        "sha256": "c81a5c07a8cbdc724955dd6c63be5c1983e308a59b4400778c88c4efff1387e3"
+      },
+      "client": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js",
+        "sha256": "6cd2f85c2e3a67a00b3a9f4766cfe490a647c0fa5a625991bcef3f49fa737647"
+      }
+    }
+  },
+  "catalogue": {
+    "file": "rules/dsh-api-catalog-0.3.0-rc.2.json",
+    "sha256": "748d9a2abae423c6596298b86e33f1ad2afb9f8b2258e50f57cadd19da52c24c",
+    "sourceVerified": true,
+    "counts": {
+      "host": {
+        "services": 138,
+        "methods": 840
+      },
+      "client": {
+        "services": 8,
+        "methods": 46
+      }
+    },
+    "signatureAudit": {
+      "host": {
+        "properties": [
+          "agentLoop.config",
+          "attachments.imageLimits",
+          "connection.rpc",
+          "connection.fetch",
+          "connection.browserPeer",
+          "connection.allowsRemoteAuthorities",
+          "connection.authentication",
+          "deviceHub.hostId",
+          "execHosts.limits",
+          "headlessStartup.task",
+          "headlessStartup.sessionId",
+          "headlessStartup.json",
+          "headlessStartup.permissionMode",
+          "headlessStartup.approvalPolicy",
+          "headlessStartup.additionalWritableRoots",
+          "hmr.baseDir",
+          "hmr.getOuterStack",
+          "im.store",
+          "im.media",
+          "im.formatter",
+          "im.agentHost",
+          "im.sessions",
+          "im.sender",
+          "im.intake",
+          "im.dispatchers",
+          "im.sources",
+          "im.activity",
+          "inspector.cordis",
+          "inspector.stalls",
+          "jobs.events",
+          "officeKit.generation",
+          "officeKit.outputDirectory",
+          "profileContext.packageManager",
+          "profileContext.startedBundles",
+          "profileContext.overlayPaths",
+          "profileContext.telemetryDisabledEnv",
+          "ptcRuntime.language",
+          "ptcRuntime.isolation",
+          "sandboxPolicy.defaultMode",
+          "sandboxPolicy.workspaceRoot",
+          "sandboxPolicy.additionalWritableRoots",
+          "sessionPersistence.identity",
+          "sessions.messageProjections",
+          "sessionTelemetry.sharing",
+          "ssh.ready",
+          "storage.backend",
+          "toolResultPruner.config",
+          "typertGateway.wireStream",
+          "workingDirectory.defaultDirectory"
+        ],
+        "overloads": [
+          "sessionData.create",
+          "sessionData.open",
+          "sessionProjections.register",
+          "subagents.startActivation",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": [
+          "execHostOption.state",
+          "forgePanel.reviewRefresh",
+          "forgePanel.reviewPoll",
+          "forgePanel.reviewStage"
+        ],
+        "deltaFromRc5": {
+          "services": {
+            "added": 30,
+            "removed": 1
+          },
+          "signatures": {
+            "added": 278,
+            "removed": 61
+          },
+          "methods": {
+            "added": 234,
+            "removed": 34
+          }
+        }
+      },
+      "client": {
+        "properties": ["slots.register", "slots.registerFactory"],
+        "overloads": [
+          "locale.register",
+          "locale.bind",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": [],
+        "deltaFromRc5": {
+          "services": {
+            "added": 0,
+            "removed": 0
+          },
+          "signatures": {
+            "added": 2,
+            "removed": 2
+          },
+          "methods": {
+            "added": 0,
+            "removed": 0
+          }
+        }
+      }
+    }
+  },
+  "comparison": {
+    "baseline": "0.2.2-rc.5",
+    "layout": "packages/extensions/{hostRunner}/src/api-catalog.ts and packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+    "basis": "Each delta counts additions and removals relative to the immediately preceding tag. A changed signature removes one old string and adds one new string. Ordered SHA-256 digests cover the raw [service, signature] pairs and the three literal arrays [SERVICE_API, EVENT_API, TYPE_API].",
+    "history": [
+      {
+        "version": "0.2.2-rc.5",
+        "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+        "sourceArchiveSha256": "4e24e132a9fc267d5cdc5724525873db2575680e073fd2db4519b92553614215",
+        "bytes": 42885661,
+        "hostRunner": "tool-cordis",
+        "host": {
+          "sourceSha256": "ccb944166821cda40f8f3be36c7845378e0ca9fb83d11a4eed61f7620d6ccc2e",
+          "services": 109,
+          "signatures": 678,
+          "properties": 34,
+          "overloads": 4,
+          "methods": 640,
+          "events": 94,
+          "types": 1278,
+          "signaturesSha256": "2761d8835bb99fb0d6f6b2f2beaa807e1e07420e76102221eb3ab6324aab4aa1",
+          "arraysSha256": "49ab190e21e866ca39ecc21b755b7214b3e1779bfafc2cd882ea38605bb703ec"
+        },
+        "client": {
+          "sourceSha256": "bc374ee698a01fc7c4709c6a9c228fa4fd19bd33cbc3aa802af087ccaebe4f4b",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 157,
+          "signaturesSha256": "3872c2990225455f1e00d0e8efa2bc8c11d8899ba39214b36a52366e232cbc69",
+          "arraysSha256": "4d2ff160d013536b2792eff532749ce91fc6cee817b09feeb78ed41e74f161c0"
+        }
+      },
+      {
+        "version": "0.2.3-alpha.1",
+        "commit": "d98f5d68519215da48f3002da2cb9c9d2068d81d",
+        "sourceArchiveSha256": "b2ab6a47f9e8f0833f022d357443385f3403be510ffe8a320ec25de9c851f72c",
+        "bytes": 46785917,
+        "hostRunner": "tool-cordis",
+        "host": {
+          "sourceSha256": "e30b177e476aa0a6708a27fcff7709c9561f9de8f3b4a5865337a190998851df",
+          "services": 120,
+          "signatures": 751,
+          "properties": 35,
+          "overloads": 4,
+          "methods": 712,
+          "events": 100,
+          "types": 1408,
+          "signaturesSha256": "1ff0e3df56d2e29d415f642d97a7d7e82166be09533cb5d0267dc59973158f6f",
+          "arraysSha256": "41b4c42d400d73e434d6bb2347e844b826d5767fe85fb38bc41c8b777fe83624",
+          "delta": {
+            "services": {
+              "added": 11,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 96,
+              "removed": 23
+            },
+            "methods": {
+              "added": 80,
+              "removed": 8
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "7d3c2119d82502cc65bc08f13e4c6562e2f03096582766919b04d6302ca71b95",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 159,
+          "signaturesSha256": "3872c2990225455f1e00d0e8efa2bc8c11d8899ba39214b36a52366e232cbc69",
+          "arraysSha256": "893d2d477f119389be53b3ae4674199fd71188dc4608fcc3e418a5da5d604c29",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.2.3-alpha.2",
+        "commit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
+        "sourceArchiveSha256": "e3ae29a992f19f85294806e95b1bc0fef750ca23ce06b2d88944b4bc2a2b3064",
+        "bytes": 46789984,
+        "hostRunner": "tool-cordis",
+        "host": {
+          "sourceSha256": "e30b177e476aa0a6708a27fcff7709c9561f9de8f3b4a5865337a190998851df",
+          "services": 120,
+          "signatures": 751,
+          "properties": 35,
+          "overloads": 4,
+          "methods": 712,
+          "events": 100,
+          "types": 1408,
+          "signaturesSha256": "1ff0e3df56d2e29d415f642d97a7d7e82166be09533cb5d0267dc59973158f6f",
+          "arraysSha256": "41b4c42d400d73e434d6bb2347e844b826d5767fe85fb38bc41c8b777fe83624",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "7d3c2119d82502cc65bc08f13e4c6562e2f03096582766919b04d6302ca71b95",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 159,
+          "signaturesSha256": "3872c2990225455f1e00d0e8efa2bc8c11d8899ba39214b36a52366e232cbc69",
+          "arraysSha256": "893d2d477f119389be53b3ae4674199fd71188dc4608fcc3e418a5da5d604c29",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.2.3-alpha.3",
+        "commit": "841f76d3c51966375ebed9b25512ebce4ac02079",
+        "sourceArchiveSha256": "14788b15080419a4e477ccbb2877a69ab89ec4c6b486effa20712c609ad57e58",
+        "bytes": 50069714,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "a03520dad94e21c3ff5107841f41fd64c73e84b6726c67963c10bd01cc0c83d0",
+          "services": 127,
+          "signatures": 814,
+          "properties": 45,
+          "overloads": 4,
+          "methods": 765,
+          "events": 112,
+          "types": 1552,
+          "signaturesSha256": "78f62387d65ac6bbc732ab0ed3020857c99f16f61573b8cf917f7d71c37b7626",
+          "arraysSha256": "bdc16ef27d3cad091e2c41d5100be9acf93000b5738e5f1323f14432399b0142",
+          "delta": {
+            "services": {
+              "added": 7,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 77,
+              "removed": 14
+            },
+            "methods": {
+              "added": 58,
+              "removed": 5
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "ca28c0cc6345707b9f5c4d114da70ccacc12cfd2aa246d6266c7c552368674c2",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 167,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "72c7775c2f7437f1c566c713bf78ee3230038d080a41a098e7ac7c92c71fbd75",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 2,
+              "removed": 2
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.2.3-alpha.4",
+        "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+        "sourceArchiveSha256": "6f42079f17b65b3052fa56ffe2cfa07f262da27318092469324fc2fb8b9d09e9",
+        "bytes": 51821354,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "38a407284faf9ca3950879754bde80a6cdbf32b75eec0c367e3e7895536bd655",
+          "services": 136,
+          "signatures": 860,
+          "properties": 47,
+          "overloads": 6,
+          "methods": 807,
+          "events": 112,
+          "types": 1635,
+          "signaturesSha256": "75c6a75be282efed503a10577faa20cafa5fae2c19f20c3dcdb5379cb7032ab5",
+          "arraysSha256": "c451dc2eb4e2c9d9d36b00ff476d73666cd321cc53776b573b8f5c55553c6494",
+          "delta": {
+            "services": {
+              "added": 10,
+              "removed": 1
+            },
+            "signatures": {
+              "added": 63,
+              "removed": 17
+            },
+            "methods": {
+              "added": 51,
+              "removed": 9
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "5eb1db16bdda275add4f2d1598ac4ef4e423772728c2cbad61b41c7c3d7b7dfe",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "4520e074b110acd7b042faa6c79d0180756c2a992b42a0359f94c0b7e5a35054",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.3.0-alpha.1",
+        "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
+        "sourceArchiveSha256": "4966a55784188c1c7c47f494e59ea42acdcc1f0b621143e21683d73255ddab3b",
+        "bytes": 56346520,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "5f4d6050d6ccba92f736b57c119f5d362716c425a5e06e78c1cc153259b6b383",
+          "services": 139,
+          "signatures": 895,
+          "properties": 49,
+          "overloads": 6,
+          "methods": 840,
+          "events": 113,
+          "types": 1713,
+          "signaturesSha256": "59e64742a4b6c1d5d9811bb719e7f8289967bfd196ab7ef0039c12850fa75e29",
+          "arraysSha256": "8fcd5f211ef342eac68be4128d7f25a356d100e2a7154f8d50815d0e12509184",
+          "delta": {
+            "services": {
+              "added": 6,
+              "removed": 3
+            },
+            "signatures": {
+              "added": 67,
+              "removed": 32
+            },
+            "methods": {
+              "added": 62,
+              "removed": 29
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "3ba79077de4138ecefdbcf46b3c08f70d271ddd394eacf4e48bb1394206c6e12",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "cc566c8e4d85a8865c877c0cb9ce5a7fc83f4650ae060e0cce44747c7083c99f",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.3.0-rc.1",
+        "commit": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
+        "sourceArchiveSha256": "e2063db02072bce3ccd73f5f60d467f6cdddbe34b5b6a7a671a80184aa0b0deb",
+        "bytes": 56344410,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "b393d52a27b33db027fd123b8c62bf71cbc365fdd770fb4ff2d35f74fa283787",
+          "services": 138,
+          "signatures": 895,
+          "properties": 49,
+          "overloads": 6,
+          "methods": 840,
+          "events": 113,
+          "types": 1711,
+          "signaturesSha256": "6c624811fc1eb2e1d9a1921b7c09820fca5d9ed9b30fed55887f1978e5e95c18",
+          "arraysSha256": "d1c4fe29230bb8e851917a8548f13bbe310a1beb379be0c1a39de2de44755a2b",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 1
+            },
+            "signatures": {
+              "added": 1,
+              "removed": 1
+            },
+            "methods": {
+              "added": 1,
+              "removed": 1
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "3ba79077de4138ecefdbcf46b3c08f70d271ddd394eacf4e48bb1394206c6e12",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "cc566c8e4d85a8865c877c0cb9ce5a7fc83f4650ae060e0cce44747c7083c99f",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      },
+      {
+        "version": "0.3.0-rc.2",
+        "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+        "sourceArchiveSha256": "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220",
+        "bytes": 57069188,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "6b51e65e065fc7b3586e1faf5f46ea744996a320f64245212a0e7f00d32cc0e4",
+          "services": 138,
+          "signatures": 895,
+          "properties": 49,
+          "overloads": 6,
+          "methods": 840,
+          "events": 113,
+          "types": 1711,
+          "signaturesSha256": "6c624811fc1eb2e1d9a1921b7c09820fca5d9ed9b30fed55887f1978e5e95c18",
+          "arraysSha256": "0f56c40b8d33d2dad6a3bc0dbd992a4c09af947fe3a1b8b040bfcefbffabf5c3",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "3ba79077de4138ecefdbcf46b3c08f70d271ddd394eacf4e48bb1394206c6e12",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "cc566c8e4d85a8865c877c0cb9ce5a7fc83f4650ae060e0cce44747c7083c99f",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "semanticReview": "dsh-0.3.0-rc.2-semantics-review.json",
+  "integrationAcceptance": "The candidate passed isolated UI checks on both macOS launchers. Release evidence is tracked separately.",
+  "scope": "The tagged source and the npm and Desktop builds of 0.3.0-rc.2 have identical literal arrays on both sides. The two endpoint catalogues match every independently parsed method. Intermediate tags locate changes only. Property declarations and overloads are counted separately. Registration does not establish runtime availability, business outcomes or publication."
+}

@@ -1,5 +1,6 @@
 /** JSON arguments, output schema and strict serialization for compat_check. */
 import { SUPPORTED_PREVIEW_VERSIONS } from "./upgrade-contract.js";
+import { verdictSummaryText } from "./report-contract.js";
 
 export function strictToolJson(value, location = "$", ancestors = new Set()) {
   const reject = (reason) => {
@@ -67,7 +68,7 @@ export function toolResult(compat, text) {
     cache: compat.cache || null,
     reviews: compat.reviews || null,
     summary: compat.ok
-      ? `可用 ${s.ok || 0} / 部分可用 ${s.partial || 0} / 不兼容 ${s.broken || 0}；覆盖有限 ${s.limited || 0}；无已验证调用 ${s.vacuousOk || 0}`
+      ? `${verdictSummaryText(s, " / ")}；覆盖有限 ${s.limited || 0}；无已验证调用 ${s.vacuousOk || 0}`
       : "无法判定",
     nodeModules: compat.nodeModules || "",
     hasRuntimeSurface: !!compat.report?.hasRuntimeSurface,
