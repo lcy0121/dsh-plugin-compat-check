@@ -2,6 +2,14 @@
 
 当前工具版本为**0.2.7**。本页记录上游市场与发行入口。宿主和制品验收见[current-state](current-state.json)。
 
+## 2026-11-25入口复查
+
+dshmarket 的 GitHub 最新发行和 npm `latest` 均为 **1.84.1**，标签与 npm `gitHead` 同为 `b8147f2fa67fa22085372458f66d09f16cc8ced1`。[GitHub 发行](https://github.com/dsh-market/dsh-market/releases/tag/v1.84.1) · [npm 元数据](https://registry.npmjs.org/dshmarket/1.84.1)
+
+- **中断恢复（#928）。** 维护者于 11 月 24 日关闭问题，说明 1.66.47 开始在更新和卸载前记录意图，1.73.3 修正了仅凭文件存在就判定恢复完成的问题。恢复失败原因的展示转由仍开放的 #984 跟进。在 1.84.1 上仍需用 Desktop 验证缺少 bundle 行后连续重启两次的服务状态和恢复记录，以及手动移除再安装后请求是否完成、服务是否激活。[关闭说明](https://github.com/dsh-market/dsh-market/issues/928#issuecomment-7134742928) · [#984](https://github.com/dsh-market/dsh-market/issues/984)
+- **新装告警（#1047，已关闭）。** 在 1.84.1 标签源码中，两次 npm 元数据查询均失败且未指定版本时，普通即时新装回退到裸包名，未见针对该回退的警告日志或 `versionUnverified` 响应字段。更新路径会记录警告并返回该字段。新版 HTTP 响应、日志和界面提示仍待实测。[原问题](https://github.com/dsh-market/dsh-market/issues/1047) · [新装目标](https://github.com/dsh-market/dsh-market/blob/b8147f2fa67fa22085372458f66d09f16cc8ced1/src/routes.ts#L9392-L9400) · [新装响应](https://github.com/dsh-market/dsh-market/blob/b8147f2fa67fa22085372458f66d09f16cc8ced1/src/routes.ts#L9910-L9931) · [更新日志](https://github.com/dsh-market/dsh-market/blob/b8147f2fa67fa22085372458f66d09f16cc8ced1/src/routes.ts#L6922-L6934) · [更新响应](https://github.com/dsh-market/dsh-market/blob/b8147f2fa67fa22085372458f66d09f16cc8ced1/src/routes.ts#L8101-L8105)
+- **1024 商店（#22，仍开放）。** 详情 API 的 `installMethods` 只有 GitHub 子目录，状态为 `unknown/not_checked`，`checkedAt` 为 `null`。本插件在 npm 的公开版本为 0.2.7，已声明 `repository.directory=plugin`。待商店列出对应的 npm 包和版本，再按该入口全新安装并核对兼容性报告。[1024 #22](https://github.com/imsai-sh/dsh-1024store/issues/22) · [商店详情 API](https://deepseek1024.com/api/v2/plugins/lcy0121/dsh-plugin-compat-check/plugin) · [npm 元数据](https://registry.npmjs.org/dsh-plugin-compat-check/0.2.7)
+
 ## 2026-11-23入口复查
 
 dshmarket [GitHub 发行](https://github.com/dsh-market/dsh-market/releases/tag/v1.80.0)和 [npm](https://www.npmjs.com/package/dshmarket/v/1.80.0)均为 1.80.0，标签与 npm gitHead 均指向 `8747e07367df7f16d6186e1c9047daecee3e8174`。[#928](https://github.com/dsh-market/dsh-market/issues/928)仍 open，[#1047](https://github.com/dsh-market/dsh-market/issues/1047)仍 closed。此版本的重启恢复、自救与新装告警尚待实测。
