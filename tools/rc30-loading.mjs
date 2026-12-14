@@ -115,7 +115,7 @@ async function inspect() {
   const root=dirname(fileURLToPath(import.meta.url));
   const name=JSON.parse(readFileSync(root+'/package.json')).name;
   const id=ctx.fiber.entry.id;
-  const data={id,packageName:name,packageVersion:JSON.parse(readFileSync(root+'/package.json')).version,
+  const data={id,packageName:name,entryFile:relative(root,fileURLToPath(import.meta.url)),packageVersion:JSON.parse(readFileSync(root+'/package.json')).version,
     packagePath:relative(NM,root).replaceAll("\\","/")};
   if(id.endsWith('shared-first')){
     const event=Symbol('owned'),calls=[];
@@ -134,10 +134,18 @@ async function inspect() {
  }`
     .replace("NM", JSON.stringify(nm))
     .replace("RECEIPT", JSON.stringify(receipt));
+  const addSubpath = (dir, subpath) => {
+    const file = path.join(dir, "package.json");
+    const metadata = read(file);
+    metadata.exports["./" + subpath] = "./" + subpath + ".js";
+    write(file, metadata);
+    fs.writeFileSync(path.join(dir, subpath + ".js"), fixtureBody);
+  };
   for (const module of [shared, fallback]) {
     pkg.dependencies[module] = "1.0.0";
     fixture(path.join(nm, module), module, 1, {}, fixtureBody);
   }
+  addSubpath(path.join(nm, fallback), "active");
   for (const [index, tag] of ["first", "second"].entries()) {
     const owner = "@dsc-check/" + tag,
       base = path.join(nm, owner);
@@ -157,20 +165,28 @@ async function inspect() {
       {},
       fixtureBody,
     );
+    addSubpath(path.join(base, "node_modules", shared), "unused");
     fs.writeFileSync(
       path.join(base, "cordis.patch.yml"),
-      "- insert:\n  - id: shared-" +
-        tag +
-        "\n    name: '" +
-        shared +
-        "'\n" +
-        (index ? "" : "  - id: fallback-row\n    name: '" + fallback + "'\n"),
+      `- insert:
+  - id: shared-${tag}
+    name: '${shared}'
+` +
+        (index
+          ? "- id: unused-row\n  disabled: true\n"
+          : `  - id: fallback-row
+    name: '${fallback}/active'
+  - id: unused-row
+    name: '${shared}/unused'
+`),
     );
   }
   write(packageFile, pkg);
   const { report } = extractWithProvenance(nm, { dshVersion: version });
   assert.equal(report.perPlugin[shared].version, "2.0.0");
   assert.equal(report.perPlugin[fallback].version, "1.0.0");
+  assert.deepEqual(report.perPlugin[shared].entryFiles, ["index.js"]);
+  assert.deepEqual(report.perPlugin[fallback].entryFiles, ["active.js"]);
   assert.equal(
     fs.readdirSync(owned.root).filter((f) => f.startsWith("receipt.json-"))
       .length,
@@ -187,11 +203,15 @@ async function inspect() {
       8000,
     );
     const observations = files().map((f) => read(path.join(owned.root, f)));
-    for (const row of observations)
+    for (const row of observations) {
+      assert.deepEqual(report.perPlugin[row.packageName].entryFiles, [
+        row.entryFile,
+      ]);
       assert.ok(
         matchesLoadedPackage(report.perPlugin[row.packageName], row),
         JSON.stringify(row),
       );
+    }
     const first = observations.find((row) => row.calls);
     assert.deepEqual(first.calls, [1, 2, 3, 3]);
     assert.deepEqual(first.errors, ["first", "second"]);

@@ -592,8 +592,7 @@ test("an admitted layer with only its own disabled row does not activate the pac
   }
 });
 
-test("disabled external rows keep binding priority without activating a disabled export", async (t) => {
-  const { nm, profile, scan } = sample(t);
+function addUnusedExport(nm) {
   const selected = path.join(nm, "first/node_modules/shared");
   const file = path.join(selected, "package.json");
   const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -603,6 +602,11 @@ test("disabled external rows keep binding priority without activating a disabled
     path.join(selected, "unused.js"),
     "export function apply(ctx){ctx.sessionProjections.register({stateVersion:'bad'})}",
   );
+}
+
+test("disabled external rows keep binding priority without activating a disabled export", async (t) => {
+  const { nm, profile, scan } = sample(t);
+  addUnusedExport(nm);
   const disabled = "{id: extra, name: shared/unused, disabled: true}";
   const active = "- insert: [{id: extra, name: shared/unused}]\n";
   // The second layer always inserts the main row and declares shared@3.
@@ -648,6 +652,129 @@ test("disabled external rows keep binding priority without activating a disabled
     (await preview(nm)).targetReport.plugins.shared.findings,
     [],
   );
+});
+
+test("later layers can disable and re-enable an external export without changing its selected copy", async (t) => {
+  const { nm, scan } = sample(t);
+  addUnusedExport(nm);
+  for (const [initiallyDisabled, finallyDisabled, hasMain] of [
+    [false, true, true],
+    [true, false, true],
+    [false, true, false],
+  ]) {
+    const enabled = !finallyDisabled;
+    fs.writeFileSync(
+      path.join(nm, "first/cordis.patch.yml"),
+      "- insert: [{id: extra, name: shared/unused, disabled: " +
+        initiallyDisabled +
+        "}]\n",
+    );
+    fs.writeFileSync(
+      path.join(nm, "second/cordis.patch.yml"),
+      "- id: extra\n  disabled: " +
+        finallyDisabled +
+        "\n" +
+        (hasMain ? "- insert: [{name: shared}]\n" : ""),
+    );
+    const { shared } = scan().report.perPlugin;
+    assert.equal(shared.packageSelection.owner, "first");
+    assert.equal(shared.version, "2.0.0");
+    assert.equal(shared.fallback, false);
+    assert.deepEqual([...shared.entryFiles].sort(), [
+      ...(hasMain ? ["index.js"] : []),
+      ...(enabled ? ["unused.js"] : []),
+    ]);
+    if (!hasMain) assert.deepEqual(shared.callSites, []);
+    const { targetReport } = await preview(nm);
+    const plugin = targetReport.plugins.shared;
+    assert.deepEqual(plugin.packageSelection, shared.packageSelection);
+    assert.equal(
+      plugin.checked.some((r) => r.method === "method2"),
+      hasMain,
+    );
+    assert.equal(
+      plugin.findings.some((f) => f.category === "api-argument-invalid"),
+      enabled,
+    );
+  }
+});
+
+test("a later self-only layer can disable an earlier layer's self row by id", async (t) => {
+  const { nm, scan } = sample(t);
+  for (const owner of ["first", "second"]) {
+    writePackageFixture(
+      path.join(nm, owner),
+      {
+        name: owner,
+        version: "1.0.0",
+        main: "index.js",
+        dsh: { bundle: { patch: "cordis.patch.yml" } },
+      },
+      "export function apply(ctx){ctx.jobs." + owner + "()}",
+      "- insert: [{id: " +
+        owner +
+        "-self, name: " +
+        owner +
+        "}]\n" +
+        (owner === "second" ? "- id: first-self\n  disabled: true\n" : ""),
+    );
+  }
+  const { first, second } = scan().report.perPlugin;
+  assert.equal(first.fallback, false);
+  assert.deepEqual(first.entryFiles, []);
+  assert.deepEqual(first.callSites, []);
+  assert.deepEqual(second.entryFiles, ["index.js"]);
+  assert.deepEqual(second.calls.jobs, ["second"]);
+  const { targetReport } = await preview(nm);
+  assert.ok(
+    !targetReport.plugins.first.checked.some((row) => row.method === "first"),
+  );
+  assert.ok(
+    targetReport.plugins.second.checked.some((row) => row.method === "second"),
+  );
+});
+
+test("same-named patch and module files retain their layer-specific relative directories", async (t) => {
+  const { nm, scan } = sample(t);
+  const paths = [
+    ["first", "left"],
+    ["second", "right"],
+  ];
+  for (const [owner, subdir] of paths) {
+    const root = path.join(nm, owner);
+    writePackageFixture(
+      root,
+      {
+        name: owner,
+        version: "1.0.0",
+        main: "index.js",
+        dsh: { bundle: { patch: subdir + "/cordis.patch.yml" } },
+      },
+      "export function apply(ctx){ctx.jobs.wrongRoot()}",
+    );
+    fs.mkdirSync(path.join(root, subdir));
+    fs.writeFileSync(
+      path.join(root, subdir, "cordis.patch.yml"),
+      "- insert: [{id: " + owner + "-local, name: './entry.js'}]\n",
+    );
+    fs.writeFileSync(
+      path.join(root, subdir, "entry.js"),
+      "export function apply(ctx){ctx.jobs." + owner + "()}",
+    );
+  }
+  const { perPlugin } = scan().report;
+  const { targetReport } = await preview(nm);
+  for (const [owner, subdir] of paths) {
+    assert.deepEqual(perPlugin[owner].entryFiles, [subdir + "/entry.js"]);
+    assert.deepEqual(perPlugin[owner].calls.jobs, [owner]);
+    const calls = targetReport.plugins[owner].checked.filter(
+      (row) => row.service === "jobs",
+    );
+    assert.deepEqual(
+      calls.map((row) => row.method),
+      [owner],
+    );
+  }
 });
 
 test("an undeclared subpath falls back to the profile without inventing an owner and follows a later binding", async (t) => {
