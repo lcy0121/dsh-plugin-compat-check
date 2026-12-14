@@ -1,12 +1,12 @@
 {
   "toolVersion": "0.2.8",
-  "recordedAt": "2026-12-14T15:03:40.598Z",
+  "recordedAt": "2026-12-14T15:50:03.878Z",
   "testFiles": 107,
-  "tests": 1437,
+  "tests": 1443,
   "repositoryFiles": {
-    "total": 470,
+    "total": 471,
     "fixtures": 100,
-    "other": 370
+    "other": 371
   },
   "verification": {
     "platform": "darwin",
@@ -39,6 +39,57 @@
       "Private execution profiles are not OS sandboxes; account/model execution needs its own authorization.",
       "CI applies to the exact GitHub commit; formal publication must use the accepted archive."
     ],
+    "regression028": {
+      "version": "0.2.8",
+      "verifiedAt": "2026-12-14T15:49:58.070Z",
+      "sourceCommit": "107127ab16229b45a5da88bbdde123711b891f2a",
+      "sourceSha256": "6305800060951f663f03f7780ca8c149919b2a0dccd08f7ae7d5e4d2ff07436c",
+      "artifactSha256": "caff483214839d9fa3c422a5482d4fe32fc0622d862427d98844a532a8b417a7",
+      "scope": "Local arm64, Node 24.22.3, isolated profiles, real browser.",
+      "hosts": {
+        "0.3.0-rc.2": [
+          "macOS Desktop ASAR",
+          "macOS npm",
+          "Debian 13 npm"
+        ],
+        "0.2.2-rc.5": [
+          "macOS npm",
+          "Debian 13 npm"
+        ]
+      },
+      "uiGatesPerHost": 9,
+      "largeSource": {
+        "partial": true,
+        "cacheHit": true,
+        "baselineUnchanged": true,
+        "oversizedBytes": 2097153,
+        "limit": 2097152
+      },
+      "businessMacNpm": {
+        "0.3.0-rc.2": {
+          "reportSha256": "2c9b931c551e90a6dba7a9aa0973919b2d057e303c9b94b2c6a81595e78c2cf3",
+          "runs": 2,
+          "scored": 42,
+          "rejectedSeparately": 8,
+          "staticFalsePositives": 0,
+          "naturalMisses": 0,
+          "injectedMisses": 18,
+          "driverErrors": 0,
+          "validationErrors": 0
+        },
+        "0.2.2-rc.5": {
+          "reportSha256": "9e97d9b3796e17d2960947736ebe20e1a8650e7ada0c04be2c7f3890ff0da0c1",
+          "runs": 1,
+          "scored": 24,
+          "rejectedSeparately": 0,
+          "staticFalsePositives": 0,
+          "naturalMisses": 2,
+          "injectedMisses": 10,
+          "driverErrors": 0,
+          "validationErrors": 0
+        }
+      }
+    },
     "regression027": {
       "version": "0.2.7",
       "verifiedAt": "2026-11-23T11:33:55.386Z",
@@ -198,7 +249,7 @@
       ]
     },
     "localSuite": {
-      "passed": 1428,
+      "passed": 1434,
       "skipped": 9,
       "failed": 0
     }

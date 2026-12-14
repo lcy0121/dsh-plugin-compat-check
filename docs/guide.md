@@ -51,7 +51,7 @@ node tools/functional-health.mjs --manifest <清单.json> --artifact <本地插�
 }
 ```
 
-HTTP仅同一自有loopback origin的GET，可加JSON pointer/标量断言，拒绝重定向。DOM以`type:dom`、path、selector、minCount/maxCount声明只读数量断言，不接受作者脚本。清单身份绑定包名、精确版本、tgz摘要及本机DSH精确版本。
+执行器使用自有宿主的签名会话，仅允许同源回环 GET，拒绝重定向。HTTP 可检查状态码和 JSON 指针指定的标量值。DOM 检查（`"type": "dom"`）要求主文档返回 2xx，按 `path`、`selector` 和 `minCount`/`maxCount` 核对元素数量，不接受作者脚本。清单绑定包名、精确版本、tgz 摘要和本机 DSH 精确版本。
 
 | 资源 | 上限 |
 |---|---|
@@ -124,7 +124,7 @@ review锁使用相同入口。只有同主机/用户、完整匹配元数据且�
 
 0.3.0-rc.2 的四组路由都要求宿主鉴权，并校验处理器收到的 `peer` 身份为 `owner` 且会话有效。旧版走 `connection.requestRejection(req)`。未认证或凭据失效返回 401，非 owner 或来源不符返回 403，鉴权不可用返回 503。拒绝时不计算报告或写盘。
 
-标记不能替代会话。无 Origin 的本机工具也须带标记和有效凭据。401 时从宿主登录入口换取 Cookie，勿把登录 URL、令牌或 Cookie 贴入报告。静态 CLI 和进程内工具不走 HTTP。
+标记不能替代会话。无 Origin 的本机工具也须带标记和有效凭据。无法确认回环地址时返回 403。401 时从宿主登录入口换取 Cookie，勿把登录 URL、令牌或 Cookie 贴入报告。静态 CLI 和进程内工具不走 HTTP。
 
 旧版验收中，同 profile、同地址端口重启后未过期的签名 Cookie 仍有效。启动令牌限当次进程，跨端口由 audience 隔离。回归覆盖跨端口图片、同源恢复与过期凭据。结论限本机，可信插件与系统用户沿用宿主权限，反向代理另验。
 
