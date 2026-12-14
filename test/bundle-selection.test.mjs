@@ -429,6 +429,264 @@ test("an inserted package subpath contributes the selected export's actual calls
   assert.deepEqual([...both.calls.jobs].sort(), ["list", "method2"]);
 });
 
+test("owner fallback never attributes either nested copy to the bundle itself", async (t) => {
+  const { nm, scan } = sample(t);
+  fs.writeFileSync(
+    path.join(nm, "second/node_modules/shared/index.js"),
+    "export function apply(ctx){ctx.sessionProjections.register({stateVersion:'bad'})}",
+  );
+  const { perPlugin } = scan().report;
+  assert.deepEqual(perPlugin.shared.calls.jobs, ["method2"]);
+  const result = await preview(nm);
+  for (const owner of ["first", "second"]) {
+    assert.deepEqual(perPlugin[owner].callSites, [], owner);
+    const plugin = result.targetReport.plugins[owner];
+    assert.equal(
+      plugin.findings.some((f) => f.category === "api-argument-invalid"),
+      false,
+      owner,
+    );
+    assert.equal(
+      plugin.checked.some((row) => row.method === "method2"),
+      false,
+      owner,
+    );
+  }
+});
+
+test("automatic client discovery stays outside dependencies and their links while following explicit imports", (t) => {
+  const { nm, layer, scan } = sample(t);
+  layer(
+    "first",
+    2,
+    "dependencies",
+    "- insert: [{name: './index.js'}, {name: shared}]\n",
+  );
+  const root = path.join(nm, "first");
+  const dependency = path.join(root, "node_modules/vendor");
+  fs.mkdirSync(dependency);
+  fs.writeFileSync(
+    path.join(root, "index.js"),
+    "import './node_modules/vendor/imported.js'",
+  );
+  fs.writeFileSync(
+    path.join(dependency, "imported.js"),
+    "export function apply(ctx){ctx.jobs.explicit()}",
+  );
+  fs.writeFileSync(
+    path.join(dependency, "client.js"),
+    "export function apply(ctx){ctx.jobs.foreign()}",
+  );
+  fs.writeFileSync(
+    path.join(root, "client-own.js"),
+    "export function apply(ctx){ctx.jobs.own()}",
+  );
+  linkDirectory(dependency, path.join(root, "linked"));
+  const { first } = scan().report.perPlugin;
+  assert.deepEqual(first.files["client-extra"], ["client-own.js"]);
+  assert.ok(
+    first.files["host-entry"].includes("node_modules/vendor/imported.js"),
+  );
+  assert.deepEqual(first.calls.jobs, ["explicit", "own"]);
+});
+
+test("a selected row uses its own patch only when the exact same directory is also a profile layer", async (t) => {
+  const { nm, profile, scan } = sample(t);
+  const nested = path.join(nm, "first/node_modules/shared");
+  for (const [root, version] of [
+    [nested, "2.0.0"],
+    [path.join(nm, "shared"), "1.0.0"],
+  ]) {
+    writePackageFixture(
+      root,
+      {
+        name: "shared",
+        version,
+        main: "index.js",
+        dsh: { bundle: { patch: "cordis.patch.yml" } },
+      },
+      "export function apply(ctx){ctx.jobs.list()}",
+      "- insert: [{name: './layer.js'}, {name: '@deepseek-ai/dsh-agent-loop', config: {agents: []}}]\n",
+    );
+    fs.writeFileSync(
+      path.join(root, "layer.js"),
+      "export function apply(ctx){ctx.sessionProjections.register({stateVersion:'bad'})}",
+    );
+  }
+  const check = async (version, isLayer) => {
+    const { shared } = scan().report.perPlugin;
+    assert.equal(shared.version, version);
+    assert.deepEqual(
+      [...shared.entryFiles].sort(),
+      isLayer ? ["index.js", "layer.js"] : ["index.js"],
+    );
+    assert.equal(
+      (shared.semanticSites ?? []).some(
+        (s) => s.config === "agent-loop.agents",
+      ),
+      isLayer,
+    );
+    const { targetReport } = await preview(nm);
+    assert.equal(targetReport.plugins.shared.version, version);
+    assert.equal(
+      targetReport.plugins.shared.findings.some(
+        (f) => f.category === "api-argument-invalid",
+      ),
+      isLayer,
+    );
+  };
+  profile(["first"]);
+  await check("2.0.0", false);
+  // Different roots carrying the same package name cannot share one report.
+  profile(["first", "shared"]);
+  const { report } = scan();
+  const collision = report.perPlugin.shared;
+  assert.equal(collision.packageSelection.uncertain, true);
+  assert.equal(collision.version, null);
+  assert.deepEqual(collision.callSites, []);
+  const ordinary = buildVerdicts({
+    report,
+    catalog,
+    rules: {},
+    dshVersion: next,
+  });
+  for (const plugin of [
+    ordinary.plugins.shared,
+    (await preview(nm)).targetReport.plugins.shared,
+  ]) {
+    assert.equal(plugin.verdict, "unknown");
+    assert.equal(plugin.packageSelection.uncertain, true);
+    assert.equal(plugin.coverage.status, "limited");
+    assert.ok(plugin.coverage.limitations.length > 0);
+    assert.deepEqual(plugin.findings, []);
+  }
+  fs.rmSync(nested, { recursive: true });
+  await check("1.0.0", true);
+});
+
+test("an admitted layer with only its own disabled row does not activate the package entry", async (t) => {
+  const { nm, profile, layer, scan } = sample(t);
+  profile(["first"]);
+  for (const disabled of [true, false]) {
+    layer(
+      "first",
+      2,
+      "dependencies",
+      "- insert: [{id: self, name: first, disabled: " + disabled + "}]\n",
+    );
+    fs.writeFileSync(
+      path.join(nm, "first/index.js"),
+      "export function apply(ctx){ctx.sessionProjections.register({stateVersion:'bad'})}",
+    );
+    const { first } = scan().report.perPlugin;
+    assert.equal(first.fallback, false);
+    assert.deepEqual(first.entryFiles, disabled ? [] : ["index.js"]);
+    assert.equal(first.callSites.length, disabled ? 0 : 1);
+    const { targetReport } = await preview(nm);
+    assert.equal(
+      targetReport.plugins.first.findings.some(
+        (f) => f.category === "api-argument-invalid",
+      ),
+      !disabled,
+    );
+  }
+});
+
+test("disabled external rows keep binding priority without activating a disabled export", async (t) => {
+  const { nm, profile, scan } = sample(t);
+  const selected = path.join(nm, "first/node_modules/shared");
+  const file = path.join(selected, "package.json");
+  const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+  pkg.exports = { ".": "./index.js", "./unused": "./unused.js" };
+  fs.writeFileSync(file, JSON.stringify(pkg));
+  fs.writeFileSync(
+    path.join(selected, "unused.js"),
+    "export function apply(ctx){ctx.sessionProjections.register({stateVersion:'bad'})}",
+  );
+  const disabled = "{id: extra, name: shared/unused, disabled: true}";
+  const active = "- insert: [{id: extra, name: shared/unused}]\n";
+  // The second layer always inserts the main row and declares shared@3.
+  // Even a disabled first insertion determines which physical copy it gets.
+  for (const [patch, usesExtra] of [
+    ["- insert: [{name: shared}, " + disabled + "]\n", false],
+    ["- insert: [" + disabled + "]\n", false],
+    [active + "- id: extra\n  disabled: true\n", false],
+    [active, true],
+  ]) {
+    fs.writeFileSync(path.join(nm, "first/cordis.patch.yml"), patch);
+    const { shared } = scan().report.perPlugin;
+    assert.equal(shared.packageSelection.owner, "first", patch);
+    assert.equal(shared.version, "2.0.0", patch);
+    assert.deepEqual(shared.calls.jobs, ["method2"], patch);
+    assert.deepEqual(
+      [...shared.entryFiles].sort(),
+      usesExtra ? ["index.js", "unused.js"] : ["index.js"],
+      patch,
+    );
+    const { targetReport } = await preview(nm);
+    const plugin = targetReport.plugins.shared;
+    assert.deepEqual(plugin.packageSelection, shared.packageSelection, patch);
+    assert.equal(
+      plugin.findings.some(
+        (finding) => finding.category === "api-argument-invalid",
+      ),
+      usesExtra,
+      patch,
+    );
+  }
+  profile(["first"]);
+  fs.writeFileSync(
+    path.join(nm, "first/cordis.patch.yml"),
+    "- insert: [" + disabled + "]\n",
+  );
+  const onlyDisabled = scan().report.perPlugin.shared;
+  assert.equal(onlyDisabled.packageSelection.owner, "first");
+  assert.equal(onlyDisabled.fallback, false);
+  assert.deepEqual(onlyDisabled.entryFiles, []);
+  assert.deepEqual(onlyDisabled.callSites, []);
+  assert.deepEqual(
+    (await preview(nm)).targetReport.plugins.shared.findings,
+    [],
+  );
+});
+
+test("an undeclared subpath falls back to the profile without inventing an owner and follows a later binding", async (t) => {
+  const { nm, profile, layer, scan } = sample(t);
+  layer("first", 2, "peerDependencies", "- insert: [{name: 'shared/alt'}]\n");
+  const addExport = (dir, method) => {
+    const file = path.join(dir, "package.json");
+    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    pkg.exports = { ".": "./index.js", "./alt": "./alt.js" };
+    fs.writeFileSync(file, JSON.stringify(pkg));
+    fs.writeFileSync(
+      path.join(dir, "alt.js"),
+      "export function apply(ctx){ctx.jobs." + method + "()}",
+    );
+  };
+  addExport(path.join(nm, "shared"), "profileExport");
+  addExport(path.join(nm, "second/node_modules/shared"), "nestedExport");
+  profile(["first"], { shared: "*" });
+  const fallback = scan().report.perPlugin.shared;
+  assert.equal(fallback.version, "1.0.0");
+  assert.equal(fallback.packageSelection, undefined);
+  assert.deepEqual(fallback.calls.jobs, ["profileExport"]);
+  const { targetReport, artifact } = await preview(nm);
+  const shared = targetReport.plugins.shared;
+  assert.equal(shared.packageSelection, undefined);
+  assert.ok(!artifact.bundleRows?.some((row) => row.name === "shared"));
+  assert.ok(shared.checked.some((row) => row.method === "profileExport"));
+  profile(["first", "second"], { shared: "*" });
+  const bound = scan().report.perPlugin.shared;
+  assert.equal(bound.packageSelection.owner, "second");
+  assert.deepEqual(bound.calls.jobs, ["method3", "nestedExport"]);
+  const reverse = await preview(nm, next, previous);
+  assert.ok(
+    reverse.currentReport.plugins.shared.checked.some(
+      (row) => row.method === "nestedExport",
+    ),
+  );
+});
+
 test("WSL-only layers require Linux and WSL evidence, and malformed platform lists cannot bind", (t) => {
   const { nm } = sample(t);
   const file = path.join(nm, "first", "package.json");
