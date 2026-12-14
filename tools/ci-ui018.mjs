@@ -37,6 +37,10 @@ export function validateUi018Evidence(
   );
   const capabilities = acceptanceCapabilities(expectedVersion);
   if (capabilities.registry) {
+    expect(
+      result.rc3Navigation?.itemAndRowOwnership === true,
+      "item and row ownership",
+    );
     validateRegistry(result.registry, "registry");
     validateRegistry(result.registryDisabled, "registry-disabled");
     validateRegistry(result.registryRestored, "registry-restored");

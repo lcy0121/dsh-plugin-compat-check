@@ -6,11 +6,11 @@ import { toJSON } from "../lib/report.mjs";
 import { renderIssueReport } from "../bin/issue-report.mjs";
 import { REPO } from "./helpers.mjs";
 import { panelHarness } from "./support/panel-harness.mjs";
-function sample() {
+function sample(dshVersion = "0.2.1-rc.2") {
   const report = toJSON(
     run({
       nm: path.join(REPO, "test/fixtures/labels"),
-      dshVersion: "0.2.1-rc.2",
+      dshVersion,
       baseline: false,
       _ignoreAutoProbe: true,
     }),
@@ -361,6 +361,43 @@ test("all report disclosures use explicit shared expand/collapse buttons and pre
       h.render();
       assert.equal(h.field("展开" + title).props["aria-expanded"], false);
     }
+  } finally {
+    h.dispose();
+  }
+});
+
+test("shipped rc.2 details and badges resolve live item owners and drop stale or ambiguous matches", async () => {
+  const id = "@label/broken-client";
+  const entry = { options: { id }, module: "@label/healthy", registrant: id };
+  let entries = [entry];
+  const h = await panelHarness(sample("0.3.0-rc.2"), {
+    slotEntries(name) {
+      assert.equal(name, "plugins.item");
+      return entries;
+    },
+    views: ["plugins.detail.section", "plugins.detail.badge"].map((slot) => ({
+      slot,
+      props: { subject: { kind: "item", id } },
+    })),
+  });
+  const owners = () =>
+    ["data-compat-detail", "data-compat-detail-badge"].map(
+      (key) => h.find((n) => n.props[key])?.props[key],
+    );
+  try {
+    assert.deepEqual(owners(), ["@label/healthy", "@label/healthy"]);
+    for (entries of [
+      [],
+      [{ options: { id }, registrant: id }],
+      [entry, { options: { id } }],
+      [entry, { ...entry, module: id }],
+    ]) {
+      h.render();
+      assert.deepEqual(owners(), [undefined, undefined]);
+    }
+    entries = [entry];
+    h.render();
+    assert.deepEqual(owners(), ["@label/healthy", "@label/healthy"]);
   } finally {
     h.dispose();
   }

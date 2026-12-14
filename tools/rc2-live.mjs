@@ -623,6 +623,7 @@ try {
       );
       await evalx(`${welcome}.click()`);
       await poll(() => evalx(`!${welcome}`), "Welcome dialog did not close");
+      const registry = acceptanceCapabilities(version).registry;
       if (extendedAcceptance(version)) {
         const workspace = path.join(profile, "rc3-workspace");
         fs.mkdirSync(workspace);
@@ -630,9 +631,9 @@ try {
           evalx,
           poll,
           workspace,
+          { registry },
         );
       }
-      const registry = acceptanceCapabilities(version).registry;
       const tabByText = (label) =>
         `[...document.querySelectorAll('[role="tab"]')].find(b=>b.innerText===${JSON.stringify(label)})`;
       const openCompatibility = async () => {

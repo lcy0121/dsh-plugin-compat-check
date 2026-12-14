@@ -94,7 +94,7 @@ var SLOT_DETAIL = "plugins.detail.section";
 var SLOT_DETAIL_BADGE = "plugins.detail.badge";
 
 // 渲染侧标记：只在我们的组件体里设置。页面上出现同名文字**不能**证明
-// 是我们渲染的，这个标记能 —— 验收要经得起这个追问（docs/Plan.md §7.2.1 ③）。
+// 是我们渲染的，验收还会检查组件本身留下的 DOM 标记。
 function mark(extra) {
   try {
     var prev = window.__COMPAT_CHECK__ || {};
@@ -518,6 +518,7 @@ function Progress({ label }) {
 function apply(ctx) {
   console.log("[dsh-plugin-compat-check] CLIENT-HALF-APPLIED");
   const store = createReportStore({ validate: acceptPayload });
+  const itemEntries = () => ctx.slots.entries?.("plugins.item");
   const registered = new Set();
   function register(name, id, Comp, tag, options) {
     const spec = { name, id, ...options };
@@ -532,7 +533,12 @@ function apply(ctx) {
         Scope,
         { inline: tag === "detail-badge", onVisibilityChange: setVisible },
         mounted.current
-          ? h(Comp, { ...props, reportStore: store, reportVisible: visible })
+          ? h(Comp, {
+              ...props,
+              itemEntries,
+              reportStore: store,
+              reportVisible: visible,
+            })
           : h("span", {
               "aria-hidden": true,
               style: { display: "inline-block", height: "1px", width: "1px" },

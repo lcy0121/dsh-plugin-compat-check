@@ -12,6 +12,7 @@ export async function panelHarness(
     fetcher,
     timers,
     views,
+    slotEntries,
     clientFile,
     logger = console,
   } = {},
@@ -113,6 +114,7 @@ export async function panelHarness(
     .apply({
       slots: {
         inject: (_s, cb) => cb(),
+        entries: slotEntries,
         register: (spec, Comp) => {
           components[spec.name] = Comp;
         },

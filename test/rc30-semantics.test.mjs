@@ -172,6 +172,16 @@ test(
       /retain\(target: SessionTarget, options: SessionRetainOptions\): SessionReference/,
     );
     assert.match(text("client:slots.register"), /'plugins\.tab':/);
+    const renderer = official()(
+      "packages/client/ui-renderer/src/client/registry.ts",
+    ).toString();
+    assert.match(renderer, /module: entryName\(this\.ctx\)/);
+    assert.match(renderer, /return fiber\.entry\.options\.name\.replace/);
+    const ledger = official()(
+      "packages/client/ui-plugin-manager/src/client/config-ledger.ts",
+    ).toString();
+    assert.match(ledger, /ctx\.slots\.entries\('plugins\.item'\)\.map/);
+    assert.match(ledger, /id: entry\.options\.id/);
     assert.doesNotMatch(
       text("client:slots.register"),
       /'settings\.plugins\.tab':/,

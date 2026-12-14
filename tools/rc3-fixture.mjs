@@ -51,7 +51,15 @@ export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle
   );
   fs.writeFileSync(
     path.join(dir, "lib/client.js"),
-    `window.__ModuleLoader__.load({id:'@acceptance/rc3',factory:()=>({inject:['uiWorkspace','sessions','workspaces','conversation','layout','slots','pluginNavigation'],apply(ctx){window.__DSC_RC3__=ctx;ctx.effect(()=>()=>{delete window.__DSC_RC3__})}})});`,
+    `window.__ModuleLoader__.load({id:'@acceptance/rc3',factory:()=>({inject:['uiWorkspace','sessions','workspaces','conversation','layout','slots','pluginNavigation'],apply(ctx){
+      window.__DSC_RC3__=ctx;
+      ctx.effect(()=>()=>{delete window.__DSC_RC3__});
+      if (${JSON.stringify(registry)}) {
+        // An item id deliberately collides with a different scanned package.
+        ctx.slots.inject('plugins.item',()=>ctx.slots.register({name:'plugins.item',id:'@label/healthy',label:()=> 'Owned item'},()=>null));
+        ctx.slots.inject('plugins.row.config',()=>ctx.slots.register({name:'plugins.row.config',key:'@acceptance/rc3#acceptance-rc3'},()=>null));
+      }
+    }})});`,
   );
   const file = path.join(profile, "package.json"),
     pkg = JSON.parse(fs.readFileSync(file));

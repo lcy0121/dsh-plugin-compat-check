@@ -1,5 +1,10 @@
 /** Actual owned browser context and stable region/role selectors; never submit. */
-export async function verifyRc3Navigation(evaluate, poll, workspace) {
+export async function verifyRc3Navigation(
+  evaluate,
+  poll,
+  workspace,
+  { registry = false } = {},
+) {
   const requireTrue = (v, m) => {
     if (!v) throw Error(m);
   };
@@ -246,6 +251,46 @@ export async function verifyRc3Navigation(evaluate, poll, workspace) {
         ),
       "rc.3 plugin detail/badge missing",
     );
+    if (registry) {
+      // Require both results inside the new page, excluding hidden/stale
+      // results from the bundle detail visited above.
+      const verifyOwner = async (page) => {
+        const root = `document.querySelector(${JSON.stringify(page)})`;
+        await poll(
+          () =>
+            evaluate(
+              `Boolean(${root}?.querySelector('[data-compat-detail-badge="@acceptance/rc3"]'))`,
+            ),
+          "Missing item or row owner badge on " + page,
+        );
+        await evaluate(
+          `${root}.querySelector('div.dsc-ui')?.scrollIntoView({block:'center'})`,
+        );
+        await poll(
+          () =>
+            evaluate(
+              `Boolean(${root}?.querySelector('[data-compat-detail="@acceptance/rc3"]'))`,
+            ),
+          "Missing item or row owner detail on " + page,
+        );
+      };
+      await evaluate(
+        "window.__DSC_RC3__.pluginNavigation.openItem('@label/healthy')",
+      );
+      await verifyOwner('[data-plugin-item-detail="@label/healthy"]');
+      await evaluate(
+        "window.__DSC_RC3__.pluginNavigation.openBundle('@acceptance/rc3')",
+      );
+      const config = `document.querySelector('[data-plugin-row$="acceptance-rc3"] button[type="button"]:not([role="switch"])')`;
+      await poll(
+        () => evaluate(`Boolean(${config})`),
+        "Fixture row control missing",
+      );
+      await evaluate(`${config}.click()`);
+      await verifyOwner(
+        '[data-plugin-row-detail="@acceptance/rc3#acceptance-rc3"]',
+      );
+    }
     // Preserve the runner's Conversation handoff: a hidden plugin report must
     // not compete with the later Settings report's DOM controls.
     await evaluate("window.__DSC_RC3__.layout.selectPanel(null)");
@@ -253,6 +298,7 @@ export async function verifyRc3Navigation(evaluate, poll, workspace) {
     return {
       menus,
       detailAndBadge: true,
+      ...(registry ? { itemAndRowOwnership: true } : {}),
       blankReuse: true,
       newSessionSelected: true,
       presetIsolation: true,

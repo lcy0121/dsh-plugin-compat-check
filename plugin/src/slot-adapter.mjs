@@ -82,12 +82,27 @@ export function resolveSubject(data, props) {
     return { name, plugin };
   }
   function byItem(id) {
-    if (typeof id !== "string" || !id || !Array.isArray(report.items))
-      return null;
+    if (typeof id !== "string" || !id) return null;
     const packages = new Set();
-    for (const item of report.items) {
+    for (const item of Array.isArray(report.items) ? report.items : []) {
       if (item?.id === id)
         packages.add(item.packageName ?? item.package ?? item.name);
+    }
+    // rc.2's renderer supplies StoredEntry.module from the Loader. Its
+    // registrant label and the server's loader row ids are not package names.
+    if (report.dshVersion === "0.3.0-rc.2" && props?.itemEntries) {
+      try {
+        const entries = props.itemEntries();
+        if (Array.isArray(entries)) {
+          for (const entry of entries) {
+            if (entry?.options?.id !== id) continue;
+            if (!entry.module) return null;
+            packages.add(entry.module);
+          }
+        }
+      } catch {
+        return null;
+      }
     }
     return packages.size === 1 ? byName([...packages][0]) : null;
   }
@@ -96,10 +111,13 @@ export function resolveSubject(data, props) {
     if (subject.kind === "item") return byItem(subject.id);
     if (!["bundle", "row", "package"].includes(subject.kind)) return null;
     const pkg = subject.pkg;
-    if (pkg?.installed === false||pkg?.availability==="missing") return null;
+    if (pkg?.installed === false || pkg?.availability === "missing")
+      return null;
     return typeof pkg === "string"
       ? byName(pkg)
       : byName(pkg?.name, pkg?.version);
   }
-  return byItem(props?.id) ?? byName(props?.id);
+  // A legacy id can be a contribution id. Only the ledger can identify its
+  // package, even when the string is also an installed package name.
+  return byItem(props?.id);
 }

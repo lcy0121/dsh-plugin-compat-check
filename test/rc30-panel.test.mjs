@@ -74,8 +74,8 @@ test("package and row subjects bind to their own version and item IDs require on
     for (const bad of [
       { ...pkg, version: "2.0.0" },
       { ...pkg, installed: false },
-      { ...pkg,availability:"missing" },
-      { name:"p",installed:true,availability:"missing" },
+      { ...pkg, availability: "missing" },
+      { name: "p", installed: true, availability: "missing" },
       { name: "missing" },
       { name: "constructor" },
       null,
@@ -85,7 +85,53 @@ test("package and row subjects bind to their own version and item IDs require on
   }
   assert.equal(resolve({ kind: "item", id: "p" }), "q");
   assert.equal(resolve({ kind: "item", id: "q" }), undefined);
+  const legacy = (id) => resolveSubject({ report }, { id })?.name;
+  assert.equal(legacy("p"), "q");
+  assert.equal(
+    legacy("q"),
+    undefined,
+    "an item id alone cannot prove ownership",
+  );
   report.items.push({ id: "p", packageName: "p" });
   assert.equal(resolve({ kind: "item", id: "p" }), undefined);
+  assert.equal(
+    legacy("p"),
+    undefined,
+    "an ambiguous ledger must stay unmatched",
+  );
   assert.equal(resolve({ kind: "other", pkg }), undefined);
+});
+test("only the reviewed rc.2 host supplies trustworthy client module ownership", () => {
+  const report = { dshVersion: "0.3.0-rc.2", plugins: { a: {}, b: {} } };
+  const entry = { module: "a", options: { id: "b" } };
+  const resolve = (itemEntries) =>
+    resolveSubject(
+      { report },
+      { subject: { kind: "item", id: "b" }, itemEntries },
+    )?.name;
+  assert.equal(
+    resolve(() => [entry]),
+    "a",
+  );
+  assert.equal(
+    resolve(() => {
+      throw Error("retired");
+    }),
+    undefined,
+  );
+  report.items = [{ id: "b", packageName: "b" }];
+  assert.equal(
+    resolve(() => [entry]),
+    undefined,
+  );
+  report.dshVersion = "0.2.2-rc.5";
+  assert.equal(
+    resolve(() => [entry]),
+    "b",
+  );
+  delete report.items;
+  assert.equal(
+    resolve(() => [entry]),
+    undefined,
+  );
 });
