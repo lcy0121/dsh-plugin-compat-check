@@ -1,4 +1,5 @@
 import { bounded } from "../../lib/async-boundary.mjs";
+import { responseError } from "./http-errors.mjs";
 /** Shared, lifecycle-bound client reports. No React or DOM mutation required. */
 export function createReportStore({
   fetch = globalThis.fetch,
@@ -75,7 +76,7 @@ export function createReportStore({
         credentials: "same-origin",
         ...(signal ? { signal } : {}),
       });
-      if (!response.ok) throw Error("HTTP " + response.status);
+      if (!response.ok) throw await responseError(response);
       return response.json();
     };
     const metadataMatches = (data) => {

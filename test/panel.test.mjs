@@ -36,6 +36,28 @@ function change(h, label, value) {
   f.props.onChange({ target: { value } });
   h.render();
 }
+test("an expired report session explains how to sign in and allows an explicit retry", async () => {
+  const data = sample();
+  let calls = 0;
+  const h = await panelHarness(data, {
+    fetcher: async () =>
+      ++calls === 1
+        ? new Response("unauthorized", { status: 401 })
+        : Response.json(data),
+  });
+  try {
+    assert.match(h.text(), /HTTP 401.*登录/);
+    assert.doesNotMatch(h.text(), /unauthorized|Unexpected/);
+    assert.equal(calls, 1);
+    h.button("重试").props.onClick();
+    await h.settle();
+    assert.equal(calls, 2);
+    assert.equal(h.rows().length, 4);
+    assert.doesNotMatch(h.text(), /HTTP 401/);
+  } finally {
+    h.dispose();
+  }
+});
 test("panel search and combined verdict/certainty/verification filters change visible rows without altering report", async () => {
   const data = sample(),
     before = JSON.stringify(data);

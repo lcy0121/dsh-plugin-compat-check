@@ -1,5 +1,6 @@
 import { t } from "../i18n/runtime.mjs";
 import { evidenceNote } from "../i18n/presentation.mjs";
+import { responseError } from "../http-errors.mjs";
 /** Explicit static upgrade comparison, isolated from ordinary report state. */
 import * as React from "react";
 import {
@@ -285,7 +286,7 @@ function UpgradePreview(p) {
           },
         },
       );
-      if (!response.ok) throw Error("HTTP " + response.status);
+      if (!response.ok) throw await responseError(response);
       var result;
       try {
         result = UpgradeContract.assertUpgradePreview(await response.json());

@@ -121,9 +121,10 @@ export const translate = (key, params, locale) =>
     params,
   );
 export const t = (key, params) => translate(key, params, localeStore.locale());
+export const hasMessage = (key) => messageIds.has(key);
 /** Use only for known built-in labels/guidance, never for user-entered text or findings. */
 export const builtin = (value) =>
-  typeof value === "string" && messageIds.has(value) ? t(value) : value;
+  typeof value === "string" && hasMessage(value) ? t(value) : value;
 
 // Operation confirmations retain message identity so later locale changes can reformat them.
 export const uiMessage = (key, params) => ({ uiMessage: true, key, params });

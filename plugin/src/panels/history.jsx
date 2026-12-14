@@ -1,4 +1,5 @@
 import { t, builtin, uiMessage, messageText } from "../i18n/runtime.mjs";
+import { responseError } from "../http-errors.mjs";
 /** Explicit local history controls. Closed panels never fetch or mount large records. */
 import * as React from "react";
 import {
@@ -129,9 +130,9 @@ function useHistoryActions(data) {
           }),
           signal: controller.signal,
         });
+        if (!response.ok) throw await responseError(response);
         const value = await response.json();
-        if (!response.ok || !value.ok)
-          throw Error(value.error || t("本地历史操作失败"));
+        if (!value.ok) throw Error(value.error || t("本地历史操作失败"));
         results.push(validateResult(spec.action, value.result));
       }
       if (owner.current === context && sequence.current === token) {

@@ -84,7 +84,7 @@ test("preflight is explicit and sends only version context to a separate same-or
     fetcher: async (url, options) => {
       requests.push({ url, options });
       if (String(url).includes("/upgrade-preview"))
-        return { ok: false, status: 503 };
+        return new Response("authentication unavailable", { status: 503 });
       return { ok: true, json: async () => structuredClone(data) };
     },
   });
@@ -103,7 +103,8 @@ test("preflight is explicit and sends only version context to a separate same-or
     new Headers(requests[1].options.headers).get("X-DSH-Compat-Request"),
     "1",
   );
-  assert.match(h.text(), /HTTP 503/);
+  assert.match(h.text(), /HTTP 503.*鉴权/);
+  assert.doesNotMatch(h.text(), /authentication unavailable|Unexpected/);
   assert.equal(h.rows().length, 4);
   assert.equal(JSON.stringify(data), before);
 });

@@ -608,6 +608,55 @@ test("identity navigation crosses both plugin and finding pages while filtered d
   }
 });
 
+test("review and history surface host denials while keeping drafts and JSON conflict and busy errors", async () => {
+  const data = withReviewItems(sample());
+  const busy = "历史管理正在处理其他请求，请稍后重试";
+  const stale = "处置报告已变化，请重新加载";
+  const writes = [
+    new Response("forbidden", { status: 403 }),
+    Response.json({ ok: false, error: stale }, { status: 409 }),
+  ];
+  const reads = [
+    new Response("authentication unavailable", { status: 503 }),
+    Response.json({ ok: false, error: busy }, { status: 503 }),
+  ];
+  const h = await panelHarness(data, {
+    fetcher: async (url) =>
+      url.endsWith("/reviews")
+        ? writes.shift()
+        : url.endsWith("/history")
+          ? reads.shift()
+          : Response.json(data),
+  });
+  try {
+    const item = data.reviews.items[0];
+    const label =
+      item.pluginName + " 发现 " + (item.findingIndex + 1) + " 核实依据";
+    const draft = "保留核实依据";
+    h.field(label).props.onChange({ target: { value: draft } });
+    h.render();
+    for (const expected of [/HTTP 403.*owner/, new RegExp(stale)]) {
+      await h.button("保存人工处置").props.onClick();
+      await h.settle();
+      assert.match(h.text(), expected);
+      assert.doesNotMatch(h.text(), /Unexpected|forbidden|人工处置已保存/);
+      assert.equal(h.field(label).props.value, draft);
+    }
+    openAdvanced(h);
+    h.field("展开本地历史报告与趋势").props.onClick();
+    h.render();
+    for (const expected of [/HTTP 503.*鉴权/, new RegExp(busy)]) {
+      h.button("加载历史报告").props.onClick();
+      await h.settle();
+      assert.match(h.text(), expected);
+      assert.doesNotMatch(h.text(), /Unexpected|authentication unavailable/);
+    }
+    assert.doesNotMatch(h.text(), /HTTP 503/);
+    assert.equal(h.rows().length, 4);
+  } finally {
+    h.dispose();
+  }
+});
 test("history panels stay folded and perform no background reads; snapshots and archives open only on explicit action", async () => {
   const data = sample(),
     requests = [];

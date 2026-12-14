@@ -74,6 +74,8 @@ test("package and row subjects bind to their own version and item IDs require on
     for (const bad of [
       { ...pkg, version: "2.0.0" },
       { ...pkg, installed: false },
+      { ...pkg,availability:"missing" },
+      { name:"p",installed:true,availability:"missing" },
       { name: "missing" },
       { name: "constructor" },
       null,

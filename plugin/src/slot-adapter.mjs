@@ -96,7 +96,7 @@ export function resolveSubject(data, props) {
     if (subject.kind === "item") return byItem(subject.id);
     if (!["bundle", "row", "package"].includes(subject.kind)) return null;
     const pkg = subject.pkg;
-    if (pkg?.installed === false) return null;
+    if (pkg?.installed === false||pkg?.availability==="missing") return null;
     return typeof pkg === "string"
       ? byName(pkg)
       : byName(pkg?.name, pkg?.version);

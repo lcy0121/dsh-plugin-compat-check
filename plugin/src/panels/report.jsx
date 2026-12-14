@@ -13,6 +13,7 @@ import {
 } from "../i18n/runtime.mjs";
 import { renderIssueReport } from "../../../lib/issue-report.mjs";
 import { HistoryTools } from "./history.jsx";
+import { responseError } from "../http-errors.mjs";
 /** Ordinary report layout, filters, export and auxiliary panels. */
 import * as React from "react";
 import {
@@ -233,8 +234,9 @@ export function createReportPanels({
       },
       body: JSON.stringify(body),
     });
+    if (!response.ok) throw await responseError(response);
     var result = await response.json();
-    if (!response.ok || !result.ok || result.reviews?.error)
+    if (!result.ok || result.reviews?.error)
       throw new Error(
         result.error || result.reviews?.error || t("人工处置保存失败"),
       );

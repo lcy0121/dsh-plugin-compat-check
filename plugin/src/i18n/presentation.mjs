@@ -5,11 +5,23 @@ import {
   SLOT_UNREVIEWED_NOTICE,
 } from "../../../lib/finding-guidance.mjs";
 /** Only known producer-owned status fields are localized; arbitrary diagnostics remain verbatim. */
-import { t, builtin } from "./runtime.mjs";
+import { t, builtin, hasMessage } from "./runtime.mjs";
 // Only producer-owned explanation fields use this formatter. Finding text,
 // source excerpts, user notes and unknown diagnostics are never passed here.
+// Require an exact translated template on both sides of the source location.
+// This also works after the build replaces dictionary keys with compact IDs.
+const locatedAdvice =
+  /^(迁移提示|配置覆盖限制|配置拒绝|配置已弃用|配置语义未审查|语义提示·(?:弃用|生命周期|选项)|语义未审查（参数\/弃用\/生命周期）|参数未能静态确定)：([\w./-]+ @ .+:\d+ \[DSH [^\]\r\n]+\](?: settings\.plugins\.tab)?)(.+)$/s;
 const service = "([\\p{L}\\p{N}_.$/@:-]+)";
 const explanationPatterns = [
+  [
+    /^参数未能静态确定：(uiWorkspace\.startSession @ .+:\d+ \[DSH [^\]\r\n]+\]) 的 (prompt|agentPreset|clearPreviousDraft|whenDraftExists)；不猜测运行时值$/s,
+    "参数未能静态确定：{p0} 的 {p1}；不猜测运行时值",
+  ],
+  [
+    /^宿主选用的副本发生变化，差异可能来自插件代码：(.+) → (.+)$/,
+    "宿主选用的副本发生变化，差异可能来自插件代码：{p0} → {p1}",
+  ],
   [
     /^语义未审查（事件契约）：(.+)；不借用邻近版本的回调契约$/,
     "语义未审查（事件契约）：{p0}；不借用邻近版本的回调契约",
@@ -67,6 +79,12 @@ const explanationPatterns = [
 ];
 export function evidenceNote(value) {
   if (typeof value !== "string") return value;
+  const located = locatedAdvice.exec(value);
+  if (located && !/\{p\d+\}/.test(located[3])) {
+    const [, label, context, advice] = located;
+    const template = label + "：{p0}" + advice;
+    if (hasMessage(template)) return t(template, { p0: context });
+  }
   const skipped =
     /^已跳过超限文件 ([\s\S]+)（(\d+) 字节，上限 (\d+) 字节）$/.exec(value);
   if (skipped)
