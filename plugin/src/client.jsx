@@ -1,4 +1,9 @@
 import {
+  watchPanel,
+  resolveSubject as pickPlugin,
+  SETTINGS_TAB,
+} from "./slot-adapter.mjs";
+import {
   baselineText,
   evidenceNote,
   baselineDetail,
@@ -82,18 +87,9 @@ const { Table } = createReportPanels({
   FunctionalHealthPanel,
   Badge,
 });
-var SLOT = "settings.plugins.tab";
+var SLOT = SETTINGS_TAB;
 var LABEL = t("兼容性");
 var ROUTE = "/plugin-compat-check/report";
-// C3：单插件视图的两个槽位。实测（docs/Plan.md §5 C3）：
-//   - 详情页不是「抽屉」，是侧栏插件面板**换了 React 视图状态**：
-//     侧栏轨道按钮 [class*="panelRow"][aria-label="插件"] → 卡片标题
-//     button[class*="cardOpen"][aria-label="查看 <名字>"] → 返回用 button[class*="crumb"]。
-//     没有 URL/hash 路由，所以只能靠点击驱动。
-//   - `plugins.item` 是**列表卡片**的槽：角标挂在这里，用户不用点进去就能扫一眼。
-// `plugins.item` **不注册**（原因见 apply 里的注释）：它拿不到插件身份。
-// 我们自己那个配置页条目的 id，仅用于台账兜底。
-var SELF_ITEM_ID = "dsh-plugin-compat-check";
 var SLOT_DETAIL = "plugins.detail.section";
 var SLOT_DETAIL_BADGE = "plugins.detail.badge";
 
@@ -142,13 +138,12 @@ function acceptPayload(data) {
   }
 }
 
-const reportStore = createReportStore({ validate: acceptPayload });
-function useCompatibility(active = true, route = ROUTE) {
-  const entry = reportStore.target(route);
+function useCompatibility(store, active = true, route = ROUTE) {
+  const entry = store.target(route);
   const state = React.useState({ route, value: entry.snapshot() });
   const subscription = React.useRef(null);
   React.useEffect(() => {
-    const current = reportStore.target(route);
+    const current = store.target(route);
     const handle = current.subscribe((value) => state[1]({ route, value }), {
       visible: active,
     });
@@ -157,13 +152,13 @@ function useCompatibility(active = true, route = ROUTE) {
       handle.unsubscribe();
       if (subscription.current === handle) subscription.current = null;
     };
-  }, [route]);
+  }, [route, store]);
   React.useEffect(() => {
     subscription.current?.setVisible(active);
   }, [active]);
   const reload = React.useCallback(
-    (force = true) => reportStore.target(route).refresh(force),
-    [route],
+    (force = true) => store.target(route).refresh(force),
+    [route, store],
   );
   return {
     value: state[0].route === route ? state[0].value : entry.snapshot(),
@@ -173,89 +168,6 @@ function useCompatibility(active = true, route = ROUTE) {
 
 // Presentation-only pages retain the full canonical arrays for export and counts.
 
-/**
- * 从槽位给的 props 里解析出「这是哪个插件」。
- *
- * ## 契约（读自宿主源码 + 实测印证；三种形态都见过）
- *
- * 详情页的 `subject` 按**条目种类**有两个分支：
- *
- * | 条目种类 | subject 形态 | 对应谁 |
- * |---|---|---|
- * | 安装的包 | `{ kind: "package", pkg: { name, version, … } }` | **社区插件卡**（最该有角标的） |
- * | 官方 bundle | `{ kind: "bundle", pkg: { name, version, rows: […] } }` | 官方 bundle 卡 |
- * | 面板条目 | `{ kind: "item", id }` | 第三方配置页注册的条目（id 不是包名） |
- *
- * 这两种形态是**踩出来的**，不是猜的：
- *   - 第一版按 `props.name` / `props.entry.name` 猜 → 一条都没匹配上，
- *     角标全部**静默不渲染**（页面看起来正常，只是少了个东西）；
- *   - 第二版按 `subject.id` → 打开官方 bundle 卡时拿到
- *     `{kind:"bundle", pkg:{...}}`，`subject.id` 是 undefined，于是又一次静默失败。
- *
- * 解析顺序：`subject.pkg.name` → `subject.id`（是包名）→ 台账（id → 包名）
- * → `props.id` 同上 → 自家条目 id。都不中返回 null，**角标不渲染**：
- * 渲染一个猜的结论比不渲染更糟 —— 用户会当真。
- */
-function pickPlugin(data, props) {
-  var report = data && data.report;
-  if (!report || !report.plugins) return null;
-  var plugins = report.plugins;
-
-  var byPkg = function (name, how) {
-    if (typeof name !== "string" || name === "") return null;
-    return plugins[name]
-      ? { name: name, plugin: plugins[name], how: how }
-      : null;
-  };
-
-  var subj = props && props.subject;
-  if (subj && typeof subj === "object") {
-    var pkg = subj.pkg;
-    var direct =
-      typeof pkg === "string"
-        ? pkg
-        : pkg && typeof pkg === "object"
-          ? pkg.name
-          : null;
-    var hit = byPkg(direct, "subject.pkg.name");
-    if (hit) return hit;
-    hit = byPkg(subj.id, t("subject.id=包名"));
-    if (hit) return hit;
-    hit = lookupLedger(report, subj.id);
-    if (hit) return hit;
-  }
-  if (props && typeof props === "object") {
-    var hit2 = byPkg(props.id, t("props.id=包名"));
-    if (hit2) return hit2;
-    hit2 = lookupLedger(report, props.id);
-    if (hit2) return hit2;
-    if (props.view) {
-      hit2 = byPkg(SELF_ITEM_ID, t("自家条目 id"));
-      if (hit2) return hit2;
-    }
-  }
-  return null;
-}
-
-/** 条目 id → 关联包名（台账由宿主半边的 computeReport 采集） */
-function lookupLedger(report, id) {
-  if (typeof id !== "string" || id === "") return null;
-  var items = report.items || [];
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i];
-    if (!it || it.id !== id) continue;
-    var pkg = it.packageName || it.package || it.name;
-    if (typeof pkg === "string" && report.plugins[pkg]) {
-      return {
-        name: pkg,
-        plugin: report.plugins[pkg],
-        how: t("台账条目 {p0} → {p1}", { p0: id, p1: pkg }),
-      };
-    }
-  }
-  return null;
-}
-
 /** 结论档位 → 角标的颜色与文字（多处共用，避免文案分叉） */
 function verdictOf(plugin) {
   if (!plugin) return null;
@@ -264,7 +176,7 @@ function verdictOf(plugin) {
 
 /** 详情页要的是**单个插件**的结论；数据源与总览表同一个路由，所以不可能两边不一致。 */
 function usePluginState(props) {
-  return useCompatibility(props?.reportVisible !== false);
+  return useCompatibility(props.reportStore, props.reportVisible !== false);
 }
 
 /**
@@ -430,7 +342,7 @@ function DetailSectionBody(props) {
   mark({ detailSectionRendered: true, detailFor: hit ? hit.name : null });
 
   if (st.value.phase === "loading") {
-    return h("div", { style: styles.hint }, t("正在体检…"));
+    return h(Progress, { label: t("正在体检…") });
   }
   if (st.value.phase === "error" || !data || data.ok === false) {
     return h(
@@ -510,7 +422,7 @@ function DetailBadge(props) {
 }
 
 function Panel(props) {
-  var st = useCompatibility(props?.reportVisible !== false);
+  var st = useCompatibility(props.reportStore, props.reportVisible !== false);
   var value = st.value;
   mark({
     state: value.phase,
@@ -534,7 +446,7 @@ function Panel(props) {
     return h(
       "div",
       { style: styles.root },
-      h("div", { style: styles.hint }, t("正在体检已装插件……")),
+      h(Progress, { label: t("正在体检已装插件……") }),
     );
   }
   if (value.phase === "error") {
@@ -594,100 +506,77 @@ function Panel(props) {
   });
 }
 
-function apply(ctx) {
-  console.log("[dsh-plugin-compat-check] CLIENT-HALF-APPLIED");
-  // 最外层 try：注册失败也**绝不能**把客户端启动带崩 ——
-  // 那正好是本工具要检测的那类故障（健康检查插件自己制造故障）。
-  try {
-    if (typeof ctx.effect === "function")
-      ctx.effect(() => () => reportStore.dispose());
-    registerSlot(
-      ctx,
-      SLOT,
-      {
-        name: SLOT,
-        id: "dsh-plugin-compat-check",
-        order: 1,
-        label: () => t("兼容性"),
-      },
-      Panel,
-      "tab",
-    );
-    // C3：**详情页**的两个槽位。各自独立注册 —— 一个槽位在某个版本上不存在时，
-    // 另一个照常工作，而不是一起静默消失。
-    //
-    // ⚠️ 为什么不注册 `plugins.item`（曾经注册过）：
-    // 实测它的 props 是 `{view:"summary"}`，**没有插件身份**（宿主用
-    // `renderSlot("plugins.item", {view}, {only: entryId})` 限定，只对匹配的
-    // 条目渲染，而那个 entryId 是**配置页注册时给的 id**，不是包名）。
-    // 也就是说它加不到"社区插件卡"上 —— 想给某插件的卡片加角标，需要知道那个
-    // 卡片的 entry id，而我们无从得知。硬撑只会得到一个永不出现的组件，
-    // 或者一个挂在自己配置页上的角标。**概览本来就有地方放**：
-    // `settings.plugins.tab`（设置 → 内置插件 → 兼容性）。
-    registerSlot(
-      ctx,
-      SLOT_DETAIL,
-      { name: SLOT_DETAIL, id: "dsh-plugin-compat-check/detail", order: 1 },
-      DetailSection,
-      "detail",
-    );
-    registerSlot(
-      ctx,
-      SLOT_DETAIL_BADGE,
-      {
-        name: SLOT_DETAIL_BADGE,
-        id: "dsh-plugin-compat-check/detail-badge",
-        order: 1,
-      },
-      DetailBadge,
-      "detail-badge",
-    );
-  } catch (error) {
-    console.warn(
-      "[dsh-plugin-compat-check] REGISTER-THREW (outer) " + String(error),
-    );
-  }
+function Progress({ label }) {
+  return h(
+    "div",
+    { role: "status", "aria-busy": true, style: styles.hint },
+    h("progress", { "aria-label": label, style: { width: "100%" } }),
+    label,
+  );
 }
 
-var registered = [];
-
-/**
- * 注册一个槽位，并把结果**记在标记里**。
- *
- * 为什么要记账：注册失败必须是**响的**。静默失败会让人以为"这个槽位不渲染"，
- * 而真相是"我们没注册上" —— 两者要查的方向完全不同。实测（docs/Plan.md §5 C3）
- * 三个 detail 槽位都真的渲染，所以一旦它们不出现，第一个该怀疑的是注册。
- */
-function registerSlot(ctx, slot, spec, Comp, tag) {
-  try {
-    ctx.slots.inject(slot, function () {
-      return ctx.slots.register(spec, function ThemedSlot(props) {
-        useLocale();
-        const [visible, setVisible] = React.useState(
-          typeof IntersectionObserver !== "function",
-        );
-        const mounted = React.useRef(false);
-        if (visible) mounted.current = true;
-        return h(
-          Scope,
-          { inline: tag === "detail-badge", onVisibilityChange: setVisible },
-          mounted.current
-            ? h(Comp, { ...props, reportVisible: visible })
-            : h("span", {
-                "aria-hidden": true,
-                style: { display: "inline-block", height: "1px", width: "1px" },
-              }),
-        );
-      });
+function apply(ctx) {
+  console.log("[dsh-plugin-compat-check] CLIENT-HALF-APPLIED");
+  const store = createReportStore({ validate: acceptPayload });
+  const registered = new Set();
+  function register(name, id, Comp, tag, options) {
+    const spec = { name, id, ...options };
+    const dispose = ctx.slots.register(spec, function ThemedSlot(props) {
+      useLocale();
+      const [visible, setVisible] = React.useState(
+        typeof IntersectionObserver !== "function",
+      );
+      const mounted = React.useRef(false);
+      if (visible) mounted.current = true;
+      return h(
+        Scope,
+        { inline: tag === "detail-badge", onVisibilityChange: setVisible },
+        mounted.current
+          ? h(Comp, { ...props, reportStore: store, reportVisible: visible })
+          : h("span", {
+              "aria-hidden": true,
+              style: { display: "inline-block", height: "1px", width: "1px" },
+            }),
+      );
     });
-    registered.push(slot);
-    console.log("[dsh-plugin-compat-check] REGISTERED " + slot);
-  } catch (error) {
-    console.warn(
-      "[dsh-plugin-compat-check] REGISTER-THREW " + slot + " " + String(error),
-    );
+    if (tag === "tab") SLOT = name;
+    registered.add(name);
+    mark({ slot: SLOT, registered: [...registered] });
+    console.log("[dsh-plugin-compat-check] REGISTERED " + name);
+    return () => {
+      registered.delete(name);
+      mark({ registered: [...registered] });
+      if (typeof dispose === "function") dispose();
+    };
   }
-  mark({ registered: registered.slice() });
+  const stop = watchPanel(ctx.slots, (name) =>
+    register(name, "dsh-plugin-compat-check", Panel, "tab", {
+      order: 1,
+      label: () => t("兼容性"),
+    }),
+  );
+  if (typeof ctx.effect === "function")
+    ctx.effect(() => () => {
+      stop();
+      store.dispose();
+    });
+  for (const [name, tag, Comp] of [
+    [SLOT_DETAIL, "detail", DetailSection],
+    [SLOT_DETAIL_BADGE, "detail-badge", DetailBadge],
+  ]) {
+    try {
+      ctx.slots.inject(name, () =>
+        register(name, "dsh-plugin-compat-check/" + tag, Comp, tag),
+      );
+    } catch (error) {
+      console.warn(
+        "[dsh-plugin-compat-check] REGISTER-THREW " +
+          name +
+          " " +
+          String(error),
+      );
+    }
+  }
 }
 
 export { apply };

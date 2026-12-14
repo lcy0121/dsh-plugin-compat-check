@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { watchPanel, resolveSubject } from "../plugin/src/slot-adapter.mjs";
+
+const oldTab = "settings.plugins.tab",
+  newTab = "plugins.tab";
+
+test("only one tab is active across late declarations, collapse, reload and unload", async () => {
+  for (const order of [
+    [oldTab, newTab],
+    [newTab, oldTab],
+  ]) {
+    const watchers = new Map(),
+      mounted = new Set();
+    const dispose = watchPanel(
+      {
+        inject(key, setup) {
+          watchers.set(key, setup);
+          return () => watchers.delete(key);
+        },
+      },
+      (name) => {
+        assert.equal(mounted.size, 0);
+        mounted.add(name);
+        return () => mounted.delete(name);
+      },
+    );
+    const first = watchers.get(order[0])();
+    assert.deepEqual([...mounted], [order[0]]);
+    const second = watchers.get(order[1])();
+    assert.deepEqual([...mounted], [oldTab]);
+    (order[0] === oldTab ? first : second)();
+    await Promise.resolve();
+    assert.deepEqual([...mounted], [newTab]);
+    const removeOld = watchers.get(oldTab)();
+    assert.deepEqual([...mounted], [oldTab]);
+    removeOld();
+    dispose();
+    await Promise.resolve();
+    assert.equal(mounted.size, 0);
+    assert.equal(watchers.size, 0);
+  }
+});
+test("an undeclared or unsupported legacy slot does not block the new tab", () => {
+  let active;
+  const dispose = watchPanel(
+    {
+      inject(name, cb) {
+        if (name === oldTab) throw Error("unavailable");
+        return cb();
+      },
+    },
+    (name) => {
+      active = name;
+      return () => {
+        active = null;
+      };
+    },
+  );
+  assert.equal(active, newTab);
+  dispose();
+  assert.equal(active, null);
+});
+test("package and row subjects bind to their own version and item IDs require one ledger match", () => {
+  const report = {
+    plugins: { p: { version: "1.0.0" }, q: { version: "2.0.0" } },
+    items: [{ id: "p", packageName: "q" }],
+  };
+  const resolve = (subject) =>
+    resolveSubject({ report }, { subject, id: "q" })?.name;
+  const pkg = { name: "p", version: "1.0.0", installed: true };
+  for (const kind of ["package", "bundle", "row"]) {
+    assert.equal(resolve({ kind, pkg, row: { moduleName: "q" } }), "p");
+    for (const bad of [
+      { ...pkg, version: "2.0.0" },
+      { ...pkg, installed: false },
+      { name: "missing" },
+      { name: "constructor" },
+      null,
+    ]) {
+      assert.equal(resolve({ kind, pkg: bad }), undefined);
+    }
+  }
+  assert.equal(resolve({ kind: "item", id: "p" }), "q");
+  assert.equal(resolve({ kind: "item", id: "q" }), undefined);
+  report.items.push({ id: "p", packageName: "p" });
+  assert.equal(resolve({ kind: "item", id: "p" }), undefined);
+  assert.equal(resolve({ kind: "other", pkg }), undefined);
+});
