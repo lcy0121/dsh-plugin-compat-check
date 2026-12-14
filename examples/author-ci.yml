@@ -1,13 +1,13 @@
-# Default reviewed source matrix: 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5; not host execution.
+# Default reviewed source matrix: 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2; static analysis only.
 # Copy into the plugin author's .github/workflows/ after reviewing this file.
-# Required: publish/review a tool commit containing --report/HTML; supply its full SHA.
+# Supply the full SHA of a reviewed, published tool commit that supports all nine versions and HTML replay.
 # Adapt npm run build and SELECTED_PACKAGE to the SAME built directory you distribute.
 name: Plugin author static compatibility
 on:
   workflow_dispatch:
     inputs:
       tool_ref:
-        description: Reviewed published lcy0121/dsh-plugin-compat-check commit (40 hex, contains HTML/report support)
+        description: Reviewed published lcy0121/dsh-plugin-compat-check commit (40 hex, DSH 0.3.0-rc.2 and HTML replay required)
         required: true
         type: string
 permissions:
@@ -23,6 +23,7 @@ jobs:
       TOOL_DIR: ${{ github.workspace }}/.compat-tool
       SELECTED_PACKAGE: ${{ github.workspace }}/dist-plugin
       RESULTS_DIR: ${{ github.workspace }}/compatibility-results
+      DSH_VERSIONS: "0.2.0-rc.2,0.2.1-rc.2,0.2.1-rc.3,0.2.1-rc.5,0.2.2-rc.1,0.2.2-rc.2,0.2.2-rc.3,0.2.2-rc.5,0.3.0-rc.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -58,7 +59,7 @@ jobs:
         run: |
           mkdir -p "$RESULTS_DIR"
           code=0
-          node "$TOOL_DIR/tools/author-ci.mjs" --package "$SELECTED_PACKAGE" > "$RESULTS_DIR/compatibility.json" 2> "$RESULTS_DIR/scan.stderr.log" || code=$?
+          node "$TOOL_DIR/tools/author-ci.mjs" --package "$SELECTED_PACKAGE" --versions "$DSH_VERSIONS" > "$RESULTS_DIR/compatibility.json" 2> "$RESULTS_DIR/scan.stderr.log" || code=$?
           printf '%s\n' "$code" > "$RESULTS_DIR/gate-exit-code.txt"
           render_code=0
           node "$TOOL_DIR/tools/author-ci.mjs" --report "$RESULTS_DIR/compatibility.json" --format html > "$RESULTS_DIR/compatibility.html" 2> "$RESULTS_DIR/render.stderr.log" || render_code=$?

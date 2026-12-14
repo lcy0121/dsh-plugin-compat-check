@@ -1,12 +1,12 @@
 {
-  "toolVersion": "0.2.7",
-  "recordedAt": "2026-11-23T12:27:39.297Z",
-  "testFiles": 101,
-  "tests": 1368,
+  "toolVersion": "0.2.8",
+  "recordedAt": "2026-12-14T14:35:39.325Z",
+  "testFiles": 107,
+  "tests": 1424,
   "repositoryFiles": {
-    "total": 446,
+    "total": 470,
     "fixtures": 100,
-    "other": 346
+    "other": 370
   },
   "verification": {
     "platform": "darwin",
@@ -24,7 +24,8 @@
         "0.2.2-rc.1",
         "0.2.2-rc.2",
         "0.2.2-rc.3",
-        "0.2.2-rc.5"
+        "0.2.2-rc.5",
+        "0.3.0-rc.2"
       ],
       "scope": "Exact catalogue bytes only; dated host/artifact acceptance below. No future-host or general-business certification."
     },
@@ -197,8 +198,7 @@
       ]
     },
     "localSuite": {
-      "profileInput": "empty private snapshot",
-      "passed": 1359,
+      "passed": 1415,
       "skipped": 9,
       "failed": 0
     }

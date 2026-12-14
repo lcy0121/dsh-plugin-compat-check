@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import YAML from "yaml";
+import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
 import { writePackageFixture } from "./fixture-utils.mjs";
 
 test("copyable workflow runs a single scan, renders its saved evidence, archives failures and preserves gate exit", (t) => {
@@ -40,9 +41,16 @@ test("copyable workflow runs a single scan, renders its saved evidence, archives
     "export function apply(ctx){ ctx.noSuchService.missing(); }",
   );
   const step = steps.find((s) => s.id === "scan");
+  const versions = CATALOG_REFERENCES.map(({ version }) => version);
+  assert.equal(
+    workflow.jobs.compatibility.env.DSH_VERSIONS,
+    versions.join(","),
+  );
+  assert.match(step.run, /--versions "\$DSH_VERSIONS"/);
   const env = {
     ...process.env,
     TOOL_DIR: path.resolve(new URL("..", import.meta.url).pathname),
+    DSH_VERSIONS: workflow.jobs.compatibility.env.DSH_VERSIONS,
     SELECTED_PACKAGE: selected,
     RESULTS_DIR: path.join(root, "results"),
   };
@@ -56,6 +64,10 @@ test("copyable workflow runs a single scan, renders its saved evidence, archives
     fs.readFileSync(path.join(env.RESULTS_DIR, "compatibility.json"), "utf8"),
   );
   assert.equal(m.gate.exitCode, r.status);
+  assert.deepEqual(
+    m.cells.map((cell) => cell.dshVersion),
+    versions,
+  );
   assert.match(
     fs.readFileSync(path.join(env.RESULTS_DIR, "compatibility.html"), "utf8"),
     /workflow-fixture/,
@@ -88,6 +100,7 @@ test("failed workflow scan archives the same tool error in JSON and HTML and exi
   const env = {
     ...process.env,
     TOOL_DIR: path.resolve("."),
+    DSH_VERSIONS: workflow.jobs.compatibility.env.DSH_VERSIONS,
     SELECTED_PACKAGE: path.join(root, "missing-package"),
     RESULTS_DIR: path.join(root, "results"),
   };

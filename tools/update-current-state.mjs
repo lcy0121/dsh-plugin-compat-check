@@ -5,6 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
 import { TOOL_VERSION } from "../lib/version.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export function repositoryCounts(files) {
@@ -18,14 +19,29 @@ export function repositoryCounts(files) {
 export function successfulTestCount(log) {
   const tests = Number(/^(?:#|ℹ) tests (\d+)/m.exec(log)?.[1]);
   const failed = Number(/^(?:#|ℹ) fail (\d+)/m.exec(log)?.[1]);
-  if (!Number.isSafeInteger(tests) || tests <= 0 || failed !== 0)
+  const cancelled = Number(/^(?:#|ℹ) cancelled (\d+)/m.exec(log)?.[1] ?? 0);
+  if (
+    !Number.isSafeInteger(tests) ||
+    tests <= 0 ||
+    failed !== 0 ||
+    cancelled !== 0
+  )
     throw new Error("Refusing to record a missing or failing test result");
   return tests;
+}
+export function suiteResult(log) {
+  const tests = successfulTestCount(log);
+  const passed = Number(/^(?:#|ℹ) pass (\d+)/m.exec(log)?.[1]);
+  const skipped = Number(/^(?:#|ℹ) skipped (\d+)/m.exec(log)?.[1]);
+  if (passed + skipped !== tests)
+    throw Error("Refusing an incomplete test summary");
+  return { passed, skipped, failed: 0 };
 }
 function main(argv) {
   if (argv.length !== 2 || argv[0] !== "--test-summary")
     throw new Error("Supply --test-summary <successful TAP log>");
-  const tests = successfulTestCount(fs.readFileSync(argv[1], "utf8"));
+  const localSuite = suiteResult(fs.readFileSync(argv[1], "utf8"));
+  const tests = localSuite.passed + localSuite.skipped;
   const files = [
     ...new Set(
       execFileSync(
@@ -50,6 +66,13 @@ function main(argv) {
     repositoryFiles: repositoryCounts(files),
     verification: {
       ...previous.verification,
+      localSuite,
+      catalogueScope: {
+        ...previous.verification.catalogueScope,
+        certifiedExactVersions: CATALOG_REFERENCES.map(
+          (entry) => entry.version,
+        ),
+      },
       platform: process.platform,
       arch: process.arch,
       optionalProfiles: Object.fromEntries(

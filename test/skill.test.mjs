@@ -147,8 +147,30 @@ describe('skill：它说的每件事，工具都真的做得到', () => {
     void MICRO_SURFACE
   })
 
-  test('skill 里给出的命令形态真的能跑（用免基线的只读形态）', () => {
-    // 从 skill 正文里抽出一条 --nm 命令，按它的形态跑一次，断言不是用法错误。
+  test('skill 与脚本帮助标明实际宿主版本，普通检查和故障报告区分精确目录与未知版本回退', () => {
+    const examples = readSkill().split(/\r?\n/).filter((line) =>
+      line.startsWith('node bin/compat-check.mjs --nm ') && !line.includes('--upgrade-to'))
+    const shell = spawnSync('bash', [SCRIPT, '--help'], { encoding: 'utf8' })
+    assert.equal(shell.status, 0)
+    for (const flag of ['--json', '--issue-report']) {
+      const example = examples.find((line) => line.includes(flag))
+      assert.ok(example, flag)
+      assert.ok(shell.stderr.includes(example), example)
+      assert.doesNotMatch(example, /--no-baseline/)
+      assert.match(example, /--dsh-version 0\.3\.0-rc\.2\b/)
+    }
+    // 只把示例中的版本传给受控夹具，不执行文档中的 shell 文本。
+    const version = /--dsh-version (\S+)/.exec(examples[0])[1]
+    const exact = ['--nm', MICRO, '--dsh-version', version]
+    const report = JSON.parse(runCLI([...exact, '--no-baseline', '--json']).out)
+    assert.equal(report.catalog.verified, true)
+    assert.equal(report.catalog.targetVersion, version)
+    assert.equal(report.catalog.referenceVersion, version)
+    assert.ok(runCLI([...exact, '--issue-report']).out.includes('DSH 目标版本: `' + version + '`'))
+    const fallback = JSON.parse(runCLI(['--nm', MICRO, '--no-baseline', '--json']).out)
+    assert.equal(fallback.catalog.verified, false)
+    assert.equal(fallback.catalog.referenceVersion, '0.2.0-rc.2')
+    assert.match(runCLI(['--nm', MICRO, '--issue-report']).out, /目录警告: .*未认证/)
     const r = runCLI(['--nm', MICRO, '--probe', MICRO_SURFACE, '--dsh-version', '0.2.0-rc.2', '--no-baseline', '--quiet'])
     assert.notEqual(r.code, 3, `以 --quiet 跑应当是**插件的结论**而不是"这次体检没得出结果"：${r.err}`)
     assert.match(r.out, /结论:/)

@@ -214,11 +214,14 @@ test('version facts reject missing, future or stale author defaults without bann
 });
 
 test('current-state generator counts all fixture forms and refuses incomplete or failed test summaries', async () => {
-  const {repositoryCounts,successfulTestCount} = await import('../tools/update-current-state.mjs');
+  const {repositoryCounts,successfulTestCount,suiteResult} = await import('../tools/update-current-state.mjs');
   assert.equal(typeof repositoryCounts,'function');
   assert.deepEqual(repositoryCounts(['README.md','test/fixtures/static-batch.json','test/fixtures/labels/demo/cordis.patch.yml','test/support/helper.mjs']),{total:4,fixtures:2,other:2});
   assert.equal(successfulTestCount('# tests 1121\n# fail 0\n'),1121);
   assert.equal(successfulTestCount('ℹ tests 1121\nℹ fail 0\n'),1121);
+  assert.deepEqual(suiteResult('# tests 3\n# pass 2\n# fail 0\n# skipped 1\n'),{passed:2,skipped:1,failed:0});
+  assert.throws(()=>suiteResult('# tests 5\n# pass 2\n# fail 0\n# skipped 1\n'),/incomplete/);
+  assert.throws(()=>successfulTestCount('# tests 3\n# fail 0\n# cancelled 1\n'),/missing or failing/);
   for(const log of ['# tests 4\n# fail 1\n','# tests 4\n',''])assert.throws(()=>successfulTestCount(log),/missing or failing/);
 });
 

@@ -129,7 +129,7 @@ test(
 
 test(
   "rc.2 live cancellation removes its private host and directory",
-  { skip: process.platform === "win32", timeout: 10000 },
+  { skip: process.platform === "win32", timeout: 20000 },
   async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-rc2-cancel-"));
     const marker = path.join(root, "owned.json");
@@ -146,11 +146,21 @@ test(
           ...process.env,
           PATH: root + path.delimiter + process.env.PATH,
           DSC_CANCEL_MARKER: marker,
+          DSC_ACCEPTANCE_DSH_VERSION: "0.2.1-rc.2",
         },
         stdio: "ignore",
       });
       const exited = once(runner, "exit");
-      for (let i = 0; i < 150 && !fs.existsSync(marker); i++) await delay(20);
+      // This assertion concerns cleanup after launch. Account for cold Node
+      // processes under CI load, and stop immediately if the launcher failed.
+      const deadline = performance.now() + 12000;
+      while (
+        runner.exitCode === null &&
+        runner.signalCode === null &&
+        !fs.existsSync(marker) &&
+        performance.now() < deadline
+      )
+        await delay(20);
       assert.ok(fs.existsSync(marker), "owned fake host must reach startup");
       owned = JSON.parse(fs.readFileSync(marker));
       runner.kill("SIGTERM");
@@ -165,8 +175,13 @@ test(
         "detached host must stop",
       );
     } finally {
-      if (runner?.exitCode === null && runner?.signalCode === null)
-        kill(runner.pid);
+      if (runner?.exitCode === null && runner?.signalCode === null) {
+        const closed = once(runner, "exit");
+        runner.kill("SIGTERM");
+        await Promise.race([closed, delay(3000)]);
+        if (runner.exitCode === null && runner.signalCode === null)
+          kill(runner.pid);
+      }
       if (owned) {
         kill(owned.pid, true);
         fs.rmSync(owned.root, { recursive: true, force: true });

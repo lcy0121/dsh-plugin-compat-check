@@ -1,6 +1,6 @@
 # 开发计划与维护约定
 
-当前版本为**0.2.7**，以 `lib/version.mjs` 为准。本文维护产品契约与待办。操作见[指南](guide.md)，验收流程见[维护指南](maintaining.md)，带日期的证据见[docs/current-state.json](current-state.json)。
+当前开发版本为**0.2.8**，以 `lib/version.mjs` 为准。操作见[指南](guide.md)，验收流程见[维护指南](maintaining.md)，带日期的验收证据见[docs/current-state.json](current-state.json)。
 
 ## 1. 项目定位与交付状态
 
@@ -14,7 +14,7 @@ npm交付面板、详情/角标、`compat_check`、skill和内核，无CLI bin�
 
 AST 按 host/client/shared 保留真实位置，按宿主规则解析入口。动态、变异、遮蔽、逃逸、异步或超限时保守推断或弃权。能力守卫须控制实际调用。静态分析不执行目标、保存 prompt 或遍历任意服务。详见[语义](guide.md#参数与生命周期语义)及[提取](maintaining.md#提取器与探针维护)。
 
-已登记[0.2.2-rc.5](../rules/dsh-0.2.2-rc.5-review.json)，宿主109服务/640方法、客户端8/46，保留旧目录。0.2.2-rc.4用于独立来源差分。语义边界和实机回执见[维护指南](maintaining.md#026rc5适配)。
+已登记 [DSH 0.3.0-rc.2](../rules/dsh-0.3.0-rc.2-review.json)，宿主 138 个服务、840 个方法名，客户端 8 个服务、46 个方法名。五个 Alpha 与 rc.1 只作差分。按[语义来源](../rules/dsh-0.3.0-rc.2-semantics-review.json)提示 Agent、会话、认证、工具与槽位迁移。旧 `agent-loop.agents` 列表在 rc.1 被拒，rc.2 忽略它，不会自动创建 Agent。
 
 历史目录修正及推理槽位 `rawText`、`text` 的使用见[来源记录](../rules/dsh-0.2.1-rc.5-review.json)和[语义指南](guide.md#参数与生命周期语义)。
 
@@ -34,11 +34,11 @@ certainty与impactBasis独立；ok且无已验证调用标vacuous，保留covera
 
 ### 2.4 DSH接入要点
 
-三槽位为`settings.plugins.tab`、`plugins.detail.section / .badge`；无可靠身份不作包级判断。客户端用ModuleLoader id/factory，tool required为顶层数组，skill经provider注册。界面入口见[README](../README.md#界面各板块怎么用)，UI真源/组件来源见[维护指南](maintaining.md#维护入口与语法覆盖)。
+新版侧栏「插件 → 兼容性」使用 `plugins.tab`，旧版保留 `settings.plugins.tab`。同一宿主只注册一次。详情和角标区分包、行与配置项，归属不明时隐藏。rc.2 的 Native / PTC 使用 `ToolStep.capture` 和 `tools.execute`，skill 经 provider 注册。见[维护指南](maintaining.md#维护入口与语法覆盖)。
 
 主结果按依赖、处置、预检展开，辅助区默认收起，明细每页50项。三语只译固定模板。共享可见性轮询取消隐藏任务并丢弃迟到结果。
 
-[HTTP](guide.md#本地http边界)先核本地/完整同源和请求标记，再调用宿主connection.requestRejection；未认证401、鉴权不可用503，拒绝早于计算/写入。私有profile不是OS沙箱，只认证登记的精确版本/目录；[新目录](maintaining.md#api目录候选审查)须另审另验。
+[HTTP](guide.md#本地http边界) 要求本机回环、完整同源与请求标记。新版四个路由启用强制鉴权并验证有效 owner peer，旧版调用 `connection.requestRejection`。401/403/503 在计算和写入前返回。私有 profile 不提供系统级隔离。
 
 ### 2.5 有限静态批量契约
 
@@ -46,13 +46,13 @@ certainty与impactBasis独立；ok且无已验证调用标vacuous，保留covera
 
 ### 2.6 真实故障回归与呈现
 
-[固定回归](maintaining.md#真实插件回归)锁定精确DSH/目录、五个制品及24项期望，先封存预测，再取独立HTTP/DOM/磁盘真值，核身份/时序/清理。静态/service-only、自然/受控、FP/FN及驱动错误分列；绿色只表示期望重现，不是全部业务通过或生态准确率。hash不是签名，不猜替代API或修复版本。
+[固定回归](maintaining.md#真实插件回归)按宿主分别锁定目录、制品与期望。rc.2 的四个制品共 21 项业务动作，另查四次版本拒装。旧 rc.5 的五个制品保留 24 项。先封存预测，再取独立 HTTP、DOM 或磁盘结果。分列静态与服务观测、自然与受控、误报漏报与驱动错误。未安装的样本不参与业务评分。
 
 ### 2.7 升级前静态预检契约
 
-`runUpgradePreview`仅支持精确**0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5**，其余读输入前退出3。对同组私有字节分别判定，捕获/分析/清理受监督，清理失败不成功；不安装/升级/执行宿主，不借运行时、豁免、普通缓存或基线。
+`runUpgradePreview`仅支持精确**0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2**，其余读输入前退出3。对同组私有字节分别判定，捕获/分析/清理受监督，清理失败不成功；不安装/升级/执行宿主，不借运行时、豁免、普通缓存或基线。
 
-[预检schema1](../lib/upgrade-contract.mjs)：**0/1/2为无/非致命/致命新增或变重风险，3为无法预检**；旧风险及coverage/vacuous保留。CLI给nm/当前版本/upgrade-to，agent当前版本取宿主；返回upgradePreview，普通report为null。输入/目标/身份变化撤销旧比较，过时响应丢弃；[参数与预算](guide.md#升级预检与有限批量)统一维护。
+[预检 schema 1](../lib/upgrade-contract.mjs) 用 0、1、2 分别表示无新增或加重风险、有非致命或有致命风险。3 表示无法预检。rc.2 对声明且插入同名包的组合包按 profile 顺序取首个，保留相对路径、所属组合包和版本。两侧可从同一快照选取不同副本。路径或版本不明时不借用同名运行状态。见[参数与预算](guide.md#升级预检与有限批量)。
 
 ### 2.8 健康检查、人工处置与历史
 
@@ -62,7 +62,7 @@ certainty与impactBasis独立；ok且无已验证调用标vacuous，保留covera
 
 ### 2.9 插件作者CI
 
-默认矩阵包含`0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`，只读同一构建包；默认阻断发现、未知、覆盖不足及vacuous。显式策略不放行工具错误，new须已审查且身份相容的JSON。各格式保留完整证据，超限失败；策略码与内核码分开，0仅表示满足策略。参数、预算及工作流统一见[作者流程](author-ci.md)。
+默认矩阵包含`0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`，只读同一构建包；默认阻断发现、未知、覆盖不足及vacuous。显式策略不放行工具错误，new须已审查且身份相容的JSON。各格式保留完整证据，超限失败；策略码与内核码分开，0仅表示满足策略。参数、预算及工作流统一见[作者流程](author-ci.md)。
 
 ## 3. 开发与文档维护约定
 
@@ -70,7 +70,7 @@ certainty与impactBasis独立；ok且无已验证调用标vacuous，保留covera
 
 ## 4. 验收范围
 
-0.2.7 已发布至 [npm](https://www.npmjs.com/package/dsh-plugin-compat-check/v/0.2.7) 和 [GitHub](https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.7)，标签 `v0.2.7` 指向 `6641934`。开发分支、main 和标签各 12 项 CI 全部通过。两端公开下载的安装包与 macOS/Linux 验收归档逐字节一致，已在临时 DSH 0.2.2-rc.5 profile 中按固定版本安装并取得运行时观测。[发行回执](https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.7/RELEASE-VERIFICATION.json)
+公开发行记录保留 [0.2.7](https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.7) 及其[同包回执](https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.7/RELEASE-VERIFICATION.json)。0.2.8 的本地验证与公开发行分别记录。
 
 28 插件样本可查看跳过文件的路径、实际大小和上限，部分报告命中缓存并保留上次基线。Windows 实机仍待验收。[验收记录](current-state.json) · [操作指南](guide.md#日常检查与源码交付)
 
@@ -82,14 +82,7 @@ certainty与impactBasis独立；ok且无已验证调用标vacuous，保留covera
 
 这里只列未完成事项。
 
-1. **P0：0.2.8 优先适配 DSH 0.3.0-rc.2，审查双端 API 目录。** 以 `0.2.2-rc.5` 为基准，逐版比对 `0.2.3-alpha.1` 至 `0.2.3-alpha.4`、`0.3.0-alpha.1`、[rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)、[rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)。五个 Alpha 和 rc.1 先用于定位变更，纳入支持范围须分别验收。固定源码、npm 包和 Desktop `app.asar` 摘要，按版本处理[宿主目录迁移](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/cordis-inspect-providers-host-runner/guide.zh.md)（`dsh-tool-cordis` → `dsh-cordis-host-runner`），同步提取器和离线审查。逐项核对双端签名，补齐 `@Remote` 与方法间有注释时漏提取的 `execHostOption.state`、`forgePanel.reviewRefresh` 等方法并加回归测试。
-2. **P0：恢复新版插件页的兼容性入口。** 在新版侧栏「插件」接入 [`plugins.tab`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/client/ui-plugin-manager/src/client/slot-contract.ts#L154)，旧版保留 `settings.plugins.tab`，同一宿主只显示一个入口。核对详情区和角标收到的 `bundle`、`row`、`item`，仅对能确认包名的条目显示结论。用宿主 React 19 验证动态加载、样式挂载、脚本与样式隔离、三语、窄屏和进度提示，同步界面验收脚本及四份 README 的快速开始。
-3. **P0：适配本地 HTTP 鉴权。** 新版按[路由契约](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/host/webserver/src/index.ts#L635-L643)启用强制鉴权，校验处理器第三个参数 `peer` 有效且身份为 `owner`，旧版保留 `connection.requestRejection`。保留本机回环、完整同源和请求标记检查。对报告及元数据、升级预检、人工处置和历史，验证 Desktop 与 Web 合法请求不再误返 503，远程、跨源、凭据失效或鉴权不可用时按原因返回 401/403/503，拒绝请求不触发计算或写盘。
-4. **P0：迁移 Native/PTC 工具验收。** 按[工具注册表迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)更新探针和调用脚本，新版取消对 `selectExecutor`、`resolve` 等旧接口的依赖，用 `ToolStep.capture` 获取当步声明，交给 `tools.execute` 执行。验证 `compat_check` 经 Native 直接调用、经 PTC 的 `run_code` 间接调用，两条路径均覆盖普通检查、升级预检、参数校验、结构化错误、取消及卸载，并复验 skill 的注册与发现。
-5. **P0：按宿主实际加载的包判断插件状态。** 按桌面包内的 `@deepseek-ai/cordis` 4.2.0 和 Loader/Include 1.2.0 复核 YAML、patch、注入、事件聚合报错和热重载。按[同名包选择规则](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/bundle-row-package-selection/guide.zh.md)覆盖多个 bundle 声明依赖、可选依赖与 profile 回退，核对静态扫描、loader 和管理页的版本及路径。用升级至 rc.2 时[旧 CUA 组合包迁移](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.3.0-rc.1/cua-bundle-retired/guide.zh.md)前后的 profile 做回归，无法确定归属时只报覆盖限制。
-6. **P0：按精确版本补充迁移规则。** 审查 Agent 创建与恢复改用 `ctx.agents`、会话数据与投影拆分、`ctx.deepseekAuth`、工具注册及旧槽位调用。为 `agent-loop.agents` 补两组用例，验证 [rc.1 拒绝旧配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/agent-loop/src/index.ts#L180-L183)，[rc.2 忽略旧配置](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/agent-loop/src/index.ts#L164-L208)且不再据此创建 Agent。用跨版本正反例区分接口移除、弃用和行为变化，仅对可定位的调用或配置给出迁移提示，证据不足时保留未知。
-7. **P0：扩展宿主与作者 CI 矩阵。** 自 `0.2.3-alpha.2` 起按[运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)校验宿主实际使用的 Node.js（`^24.22.3 || >=26.13.1`），更新 Linux 验收环境并保留 Node 22 静态检查和旧宿主门禁。登记 `0.3.0-rc.2` 后默认矩阵将从 8 版增至 9 版，超过现有上限。用密集样本测定版本、时间和输出预算，验证默认与显式矩阵、JSON/SARIF/JUnit/HTML、旧报告回放和超限失败。
-8. **P0：完成 0.2.8 精确版本登记与同一制品验收。** 为 rc.2 单独固定真实插件回归预期，先在独立 profile 验收候选版本。来源、语义和实机审查通过后登记精确目录与语义基线，同步预检、文档和样例。用[同一 tgz](maintaining.md#同一制品发布核对)在 macOS Desktop 和 macOS/Linux npm 宿主复验安装、启停、升级回滚与清理。验证普通检查命中、`0.2.2-rc.5` 与 `0.3.0-rc.2` 双向预检，以及未登记版本的回退提示与预检退出码 3。记录误报漏报、超大文件部分报告、缓存和基线保护结果。
-9. **P1：继续交互评测与小规模真实用户试用。** 复核定位、字体、展开、主题/窄容器及误读、失败、误报与操作耗时；联系、收集、公开分别授权，不默认遥测。
-10. **P2：等待上游修复与发行入口更新。** dshmarket 1.84.1 已发行，#928 已关闭，恢复失败原因的展示转由 #984 跟进。待在 Desktop 连续重启两次验证恢复，并走通手动移除再安装。#1047 虽已关闭，普通新装在两次版本查询均失败时仍待复验告警。1024 #22 仍开放，待商店列出 npm 入口后验证全新安装。对外反馈另行授权。[11 月 25 日核验记录](upstream-verification.md#2026-11-25入口复查)
-11. **P2：Windows真实验收（依环境条件暂缓）。** 优先补本仓库issue #7–#10的Windows10 / DSH rc.5同一制品现场验证，记录版本、路径、启动方式及修复前后结果；同时验证安装、回收、权限、打包/诊断和自有资源清理。路径模拟及其它平台不替代实机结果，环境具备前保持未验收。
+1. **P0：完成 0.2.8 精确版本登记与同一制品验收。** 为 rc.2 单独固定真实插件回归预期，先在独立 profile 验收候选版本。来源、语义和实机审查通过后登记精确目录与语义基线，同步预检、文档和样例。用[同一 tgz](maintaining.md#同一制品发布核对)在 macOS Desktop 和 macOS/Linux npm 宿主复验安装、启停、升级回滚与清理。验证普通检查命中、`0.2.2-rc.5` 与 `0.3.0-rc.2` 双向预检，以及未登记版本的回退提示与预检退出码 3。记录误报漏报、超大文件部分报告、缓存和基线保护结果。
+2. **P1：继续交互评测与小规模真实用户试用。** 复核定位、字体、展开、主题/窄容器及误读、失败、误报与操作耗时；联系、收集、公开分别授权，不默认遥测。
+3. **P2：等待上游修复与发行入口更新。** dshmarket 1.84.1 已发行，#928 已关闭，恢复失败原因的展示转由 #984 跟进。待在 Desktop 连续重启两次验证恢复，并走通手动移除再安装。#1047 虽已关闭，普通新装在两次版本查询均失败时仍待复验告警。1024 #22 仍开放，待商店列出 npm 入口后验证全新安装。对外反馈另行授权。[11 月 25 日核验记录](upstream-verification.md#2026-11-25入口复查)
+4. **P2：Windows真实验收（依环境条件暂缓）。** 优先补本仓库issue #7–#10的Windows10 / DSH rc.5同一制品现场验证，记录版本、路径、启动方式及修复前后结果；同时验证安装、回收、权限、打包/诊断和自有资源清理。路径模拟及其它平台不替代实机结果，环境具备前保持未验收。

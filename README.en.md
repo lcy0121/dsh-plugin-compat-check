@@ -6,32 +6,32 @@ Checks **installed DSH plugins** against a target version, with source locations
 
 ## Quick start
 
-1. Run this command in a terminal. Replace `desktop` with your DSH profile name if you use a different one.
+1. [Build](plugin/README.md#从源码构建安装) the complete **0.2.8** archive or verify a copy you received. For Desktop, open the app once, quit it completely, then run the bundled `dsh` command from the archive’s directory. If you installed DSH via npm, replace `desktop` with `web` or another non-Desktop profile.
 
    ```sh
-   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.7
+   dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
    ```
 
-2. In the DSH window for that profile, open the bottom-left More (⋯) or avatar menu and select **Settings → Built-in plugins → Compatibility**.
-3. At the top of the page, you’ll see the number of installed plugins and the counts for Incompatible, Partially available, Unknown, and Available. Expand a plugin to see the evidence for its verdict.
+2. Reopen Desktop or start the corresponding web profile. In the DSH 0.3.0-rc.2 sidebar, select **Plugins → Compatibility**. On older hosts, open the bottom-left More (⋯) or avatar menu and select **Settings → Built-in plugins → Compatibility**.
+3. When the check finishes, the page shows the plugin total and counts for Incompatible, Partially available, Unknown and Available. Expand a plugin to see the evidence and coverage limits.
 
 ## Versions and entry points
 
-The current version is **0.2.7**. When a source file exceeds 2 MiB, the compatibility page skips that file and checks the rest. Expand the plugin’s coverage limits for the path, size in bytes and limit. Partial reports can be cached. The baseline retains the last complete result.
+The local **0.2.8** build adds DSH 0.3.0-rc.2 support. When a source file exceeds 2 MiB, the compatibility page skips that file and checks the rest. Expand the plugin’s coverage limits for the path, size in bytes and limit. Partial reports can be cached. The baseline retains the last complete result.
 
-Certified exact catalogues remain **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3 and 0.2.2-rc.5**. Node `^22.19.0 || >=24`; declared host minimum `>=0.2.0-rc.2` does not certify future hosts.
+Certified exact catalogues remain **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5 and 0.3.0-rc.2**. The plugin specifies Node `^22.19.0 || >=24` and DSH `>=0.2.0-rc.2`. DSH 0.3.0-rc.2 itself requires Node `^24.22.3 || >=26.13.1`. The minimum host version does not certify future releases.
 
 The npm plugin provides the page, details/badges, `compat_check` and skill. The CLI, install checks, batches, author CI and health runner ship in the repository. The npm package has no CLI bin. See [acceptance and release receipts](docs/current-state.json) and the dated [upstream checks](docs/upstream-verification.md).
 
 ## Install and use
 
-To install from a local archive, verify its digest before running this command.
+For the new sidebar, install the local build as shown in [Quick start](#quick-start). Before installing from npm, run `npm view dsh-plugin-compat-check version` to check the published version. If it returns 0.2.7, that release uses the older Settings page and has exact catalogues through DSH 0.2.2-rc.5. Use the profile name from step 1.
 
 ```sh
-dsh plugin --profile <profile> add file:/absolute/path/dsh-plugin-compat-check-0.2.7.tgz
+dsh plugin --profile desktop add dsh-plugin-compat-check
 ```
 
-For the npm install command and the path to the panel, see [Quick start](#quick-start). Agents can also call `compat_check`. To install from source, [build the complete tgz](plugin/README.md#从源码构建安装).
+Agents can also call `compat_check`. Details and badges show a verdict only when the entry can be matched to a specific package.
 
 ### Using each panel
 
@@ -46,7 +46,7 @@ The panel follows the host language and supports Chinese, English and Korean, wi
 | Advanced tools | Load review archives, save/compare snapshots or import health JSON on demand; no automatic execution, collection or upload. |
 | Footer information | Inspect tool version, sampling and target provenance. |
 
-Auxiliary content starts collapsed. Results/dependencies/findings/upgrade details show 50 items per page; wide tables scroll in narrow containers. Filters/pages never trim full exports. Details/badges show one plugin. On 401, reopen the host login entry; never share login URLs/cookies.
+Auxiliary content starts collapsed. Results/dependencies/findings/upgrade details show 50 items per page; wide tables scroll in narrow containers. Filters/pages never trim full exports. On 401, reopen the host login entry; never share login URLs/cookies.
 
 ### Manual review and history
 
@@ -62,17 +62,18 @@ Back up before archiving. Save snapshots explicitly and select two to compare. S
 
 ## Repository CLI
 
+Run these commands from the 0.2.8 source root. Replace the default `desktop` path with your profile’s actual directory.
+
 ```sh
-git clone --branch main https://github.com/lcy0121/dsh-plugin-compat-check.git
-cd dsh-plugin-compat-check
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/<profile> --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --no-baseline
 ```
 
 | Option | Purpose |
 |---|---|
 | `--nm <dir>` | Profile or node_modules; required |
 | `--dsh-version <v>` | Target DSH; current version in preview mode |
+| `--upgrade-to <v>` | Exact target version for static upgrade preview |
 | `--probe <json>` / `--probe-boot` | Read observations / explicitly launch a temporary host |
 | `--json` / `--quiet` | Full JSON / summary |
 | `--no-baseline` / `--dry-run` | No baseline reads/writes / compare without writing |
@@ -85,13 +86,14 @@ Ordinary static checks do not execute targets or use the network, but write thei
 
 ## Upgrade preview and verification
 
-Call `compat_check({"upgradeTo":"0.2.2-rc.5"})`; the current version comes from the host and results use `upgradePreview`. CLI requires both exact versions:
+Call `compat_check({"upgradeTo":"0.3.0-rc.2"})` to use the current host as the starting version. Read the comparison in `upgradePreview`. In the repository CLI, specify both exact versions in the desired order.
 
 ```sh
-node bin/compat-check.mjs --nm <profile> --dsh-version 0.2.2-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.2 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --upgrade-to 0.2.2-rc.5 --json
 ```
 
-Compare any pair of the eight registered versions; unknown versions exit 3. Preview statically compares the same private bytes without probes, exemptions or ordinary baselines. Preview codes 0/1/2 mean no/nonfatal/fatal new or worsened risks; 3 means unable to preview. Zero may retain old risks. Ordinary codes are **0 no conflict found, 1 partially usable or unknown, 2 incompatible, 3 tool/input error**.
+Compare any pair of the nine registered versions. Unregistered versions exit 3. Preview statically compares the same private bytes without probes, exemptions or ordinary baselines. Preview codes 0/1/2 mean no/nonfatal/fatal new or worsened risks; 3 means unable to preview. Zero may retain old risks. Ordinary codes are **0 no conflict found, 1 partially usable or unknown, 2 incompatible, 3 tool/input error**.
 
 Windows and general business functionality require separate acceptance. See [Plan](docs/Plan.md), [guide](docs/guide.md), [maintenance](docs/maintaining.md), [author CI](docs/author-ci.md), [rules](rules/README.md) and [skill](skill/README.md).
 

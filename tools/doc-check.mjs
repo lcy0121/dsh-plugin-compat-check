@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { suiteResult } from "./update-current-state.mjs";
 import { TOOL_VERSION } from "../lib/version.mjs";
 import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
 import { SUPPORTED_PREVIEW_VERSIONS } from "../lib/upgrade-contract.mjs";
@@ -277,11 +278,14 @@ function main(argv) {
         "Usage: node tools/doc-check.mjs [--test-summary <successful TAP log>]",
       );
     const log = fs.readFileSync(argv[1], "utf8");
-    const tests = Number(/^(?:#|ℹ) tests (\d+)/m.exec(log)?.[1]);
-    const failed = Number(/^(?:#|ℹ) fail (\d+)/m.exec(log)?.[1]);
-    if (!Number.isFinite(tests) || failed !== 0)
+    let suite;
+    try {
+      suite = suiteResult(log);
+    } catch {
       problems.push("Missing or failing test summary");
-    else {
+    }
+    if (suite) {
+      const tests = suite.passed + suite.skipped;
       summaryTests = tests;
       const profiles = current.verification?.optionalProfiles || {};
       const sameInputs = Object.entries(profiles).every(

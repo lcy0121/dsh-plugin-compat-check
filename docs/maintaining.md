@@ -1,6 +1,6 @@
 # 维护指南
 
-当前版本为**0.2.7**。本文涵盖目录、规则、依赖和验收。操作见[指南](guide.md)，契约和待办见[Plan](Plan.md)，验收及分发回执见[current-state](current-state.json)。
+当前版本为**0.2.8**。本文涵盖目录、规则、依赖和验收。操作见[指南](guide.md)，契约和待办见[Plan](Plan.md)，验收及分发回执见[current-state](current-state.json)。
 
 ## 维护入口与语法覆盖
 
@@ -10,7 +10,7 @@ npm test -- --test-reporter=tap > /tmp/dsc-tests.tap
 npm run test:issues -- /tmp/dsc-issues
 ```
 
-check离线核格式、文档/版本/链接、生成副本、许可证、语法矩阵和目录登记，不运行完整套件。test:issues必跑#7–#10及五版原始JSON/schema校验器，固定各源码URL/SHA-256；缺归档有界下载，坏来源或跳过均失败。CI在Node22.19/24.9均执行并保留TAP/摘要；成功TAP交给doc-check，宿主另验。
+check离线核格式、文档/版本/链接、生成副本、许可证、语法矩阵和目录登记，不运行完整套件。test:issues必跑#7–#10及六版原始JSON/schema校验器，固定各源码URL/SHA-256；缺归档有界下载，坏来源或跳过均失败。CI 在 Node 22.19.0 和 24.22.3 均执行并保留TAP/摘要；成功TAP交给doc-check，宿主另验。
 
 | 本地复用变量 | 官方源码版本 |
 |---|---|
@@ -19,6 +19,7 @@ check离线核格式、文档/版本/链接、生成副本、许可证、语法�
 | `DSC_RC22_2_SOURCE_ARCHIVE` | 0.2.2-rc.2 |
 | `DSC_RC22_3_SOURCE_ARCHIVE` | 0.2.2-rc.3 |
 | `DSC_RC22_5_SOURCE_ARCHIVE` | 0.2.2-rc.5 |
+| `DSC_RC30_2_SOURCE_ARCHIVE` | 0.3.0-rc.2 |
 
 宿主`plugin/index.js`编排加载/资源，`plugin/lib/host-{reports,reviews,http,upgrade,history}.js`分管各接口；`lib/review-sidecar-cache.mjs`仅缓存已校验派生上下文，不授权保存。客户端真源为`plugin/src/client.jsx`、`panels/`、`components/`和`styles.css`，纯契约/workflow共享`lib/*.mjs`。
 
@@ -32,7 +33,7 @@ UI词典位于`plugin/src/i18n/{zh,en,ko}.json`，用可读原文作为消息键
 
 ```sh
 node tools/ci-ui018.mjs --build-only <新构建目录>
-DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 \
+DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2 \
   DSC_RC2_ARTIFACT=<tgz绝对路径> \
   DSC_RC2_ARTIFACT_RECEIPT=<构建目录/summary.json> \
   node tools/ci-ui018.mjs <另一自有验收目录>
@@ -42,7 +43,7 @@ DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 \
 
 九项门禁包括面板、布局/主题/键盘、分页/完整导出、超时恢复/草稿、HTTP 会话、采样预算、处置定位、历史与中英韩界面。合成密集报告核第123条发现定位、12px间距、短结论及历史报告/基线不变。窄列布局用夹具，单跑处置定位须启用 hardening。
 
-输出保留提交、源码与归档摘要、报告、日志、截图、SHA256SUMS及清理结果，存入忽略的 tmp 或仓库外目录。CI 使用干净检出，由 `tools/acceptance-target.mjs` 生成 Linux 精确版本矩阵。完整 UI 覆盖 0.2.1-rc.3/rc.5 和 0.2.2-rc.1/rc.2/rc.3/rc.5，旧两宿主保留集成门禁。`ui018` 是沿用的脚本和证据字段名称。
+输出保留提交、源码与归档摘要、报告、日志、截图、SHA256SUMS及清理结果，存入忽略的 tmp 或仓库外目录。CI 使用干净检出，由 `tools/acceptance-target.mjs` 生成 Linux 精确版本矩阵。完整 UI 覆盖 0.2.1-rc.3/rc.5、0.2.2-rc.1/rc.2/rc.3/rc.5 和 0.3.0-rc.2，旧两宿主保留集成门禁。`ui018` 是沿用的脚本和证据字段名称。
 
 组件回归覆盖三槽位、共享订阅/可见性及迟到响应；`tools/ui018-performance.mjs`仅测1000插件合成hook树，不是浏览器性能门禁。语法矩阵由`test/fixtures/syntax-matrix.json`和`tools/syntax-matrix.mjs`记录/执行supported、inferred、abstained、excluded，核包名、调用对/跨度、确定性与诊断，不以解析成功代替结论或据业务答案调严重度。
 
@@ -56,18 +57,18 @@ DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 \
 4. 按对应DSH/平台、独立profile/Chrome验收激活、双端调用、HTTP/DOM、故障恢复、身份及清理；未观测项保持未验收。
 5. 审查/验收完成后独立提交目录、CATALOG_REFERENCES、选择策略与SUPPORTED_PREVIEW_VERSIONS，同步契约/文档，保留旧目录及回退路径。
 
-`0.3.0-rc.1`仅为未认证候选示例：
+下例以 0.2.2-rc.5 为基准复核 0.3.0-rc.2。只提取候选文件，避免覆盖登记目录。
 
 ```sh
 review_dir="$(mktemp -d "${TMPDIR:-/tmp}/dsh-catalog-candidate.XXXXXX")"
 asar='/绝对路径/目标版本/app.asar'
-candidate="$review_dir/dsh-api-catalog-0.3.0-rc.1.candidate.json"
+candidate="$review_dir/dsh-api-catalog-0.3.0-rc.2.candidate.json"
 shasum -a 256 "$asar" > "$review_dir/app-asar.sha256"
 python3 -I tools/catalog/extract-host-api.py "$asar" "$candidate"
 node tools/catalog-review.mjs --before rules/dsh-api-catalog-0.2.2-rc.5.json --candidate "$candidate" --asar "$asar" --json > "$review_dir/catalog-review.json"
 ```
 
-候选须有_dshVersion、固定双端_source路径、原始字节_sourceSha256及方法列表。检查重新提取版本、路径、摘要与API内容，给出两目录SHA-256和稳定排序的双端增删。退出0只表示sourceVerified，semanticReview/integrationAcceptance仍pending、certification为not-granted；退出3是参数/输入/来源/内容/资源或提取错误，不能当无差分。
+候选须有 `_dshVersion`、双端 `_source` 路径、原始字节 `_sourceSha256` 及方法列表。宿主路径从 0.2.3-alpha.3 起改用 `dsh-cordis-host-runner`，此前用 `dsh-tool-cordis`。检查重新提取版本、路径、摘要与API内容，给出两目录SHA-256和稳定排序的双端增删。退出0只表示sourceVerified，semanticReview/integrationAcceptance仍pending、certification为not-granted；退出3是参数/输入/来源/内容/资源或提取错误，不能当无差分。
 
 工具不改输入或支持范围：JSON各2MiB、ASAR4GiB/头8MiB、三个选定packed条目各8MiB；拒绝链接、FIFO、特殊文件及越界。Python隔离子进程10秒、输出1MiB，回收后清自有临时目录。前后身份不是原子快照、签名、防协同篡改、硬实时或RSS保证；使用稳定归档。
 
@@ -93,24 +94,27 @@ npm audit固定公共registry，任何公告级别（含未知）均阻断，无
 
 ## 真实插件回归
 
-固定清单覆盖0.2.1的[rc.2](../tools/real-regression-manifest.json)、[rc.3](../tools/real-regression-manifest-rc3.json)、[rc.5](../tools/real-regression-manifest-rc5.json)及0.2.2的[rc.1](../tools/real-regression-manifest-rc22.json)、[rc.2](../tools/real-regression-manifest-rc22-2.json)、[rc.3](../tools/real-regression-manifest-rc22-3.json)、[rc.5](../tools/real-regression-manifest-rc22-5.json)，分别绑定DSH/目录、五个制品/摘要和每轮24项期望，互不借结果。独立holdout为`dsh-pomodoro@0.5.5`与`dsh-global-todo@0.13.2`，先选无需账户/模型且可审阅的操作，再封存预测，不能据结果调规则。重复运行不增加独立样本数。
+各版本独立固定 DSH、目录、制品摘要及期望。先选择可审阅且无需账号或模型的操作，再封存预测，不据结果调规则。重复运行不增加独立样本数。
+
+- 0.2.1 的 [rc.2](../tools/real-regression-manifest.json)、[rc.3](../tools/real-regression-manifest-rc3.json)、[rc.5](../tools/real-regression-manifest-rc5.json) 和 0.2.2 的 [rc.1](../tools/real-regression-manifest-rc22.json)、[rc.2](../tools/real-regression-manifest-rc22-2.json)、[rc.3](../tools/real-regression-manifest-rc22-3.json)、[rc.5](../tools/real-regression-manifest-rc22-5.json) 各固定 5 个制品、每轮 24 项动作。独立样本为 `dsh-pomodoro@0.5.5` 和 `dsh-global-todo@0.13.2`。
+- [0.3.0-rc.2](../tools/real-regression-manifest-rc30-2.json) 每轮 21 项业务动作。编辑器 `dsh-better-sidebar` 0.34.1 和 0.35.1 分别 2 项和 6 项，`dshmarket@1.88.2` 10 项，`dsh-global-todo@0.13.2` 3 项。另验 4 次按版本声明拒绝安装，覆盖编辑器 0.26.1、0.28.0、市场 1.66.37 和番茄钟 0.5.5。拒绝安装单列，未运行的动作不计入业务通过率、误报或漏报。
 
 业务真值来自实际动作及独立后置条件：Pomodoro核localStorage revision/deadline与新文档恢复；Todo核POST/create、私有JSON及重载DOM。受控故障分别删主按钮或仅令该POST返回503，恢复另验；GET配置或元素出现不代替功能通过，无通知/模型/外部采集。
 
-启动前封存静态预测；appReady后、Chrome/动作前封存原始service-only root。回放重算标签及动作时序，不信任保存的布尔值，不据业务/loader答案倒填服务观测。静态/service-only、自然/受控、FP/FN与驱动错误分列，clientVerified:false保留。旧sidebar两项HTTP405与动态patch挂载限制仍为limited/FN；绿色仅表示固定期望重现，不是生态准确率。
+启动前封存静态预测；appReady后、Chrome/动作前封存原始service-only root。回放重算标签及动作时序，不信任保存的布尔值，不据业务/loader答案倒填服务观测。静态/service-only、自然/受控、FP/FN与驱动错误分列，clientVerified:false保留。旧版本 sidebar 的两项 HTTP 405 与动态 patch 挂载限制保留为历史 limited/FN；绿色仅表示固定期望重现，不是生态准确率。
 
 ```sh
-DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 node tools/real-regression.mjs --live --repeat 1 --out-dir <新空目录>
-DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 node tools/real-regression.mjs --replay <证据根或单队列>
-node tools/business-labels.mjs --live --suite holdout-pomodoro --observe-services --out-dir <新空目录> --json
-node tools/business-labels.mjs --live --suite holdout-todo --observe-services --out-dir <另一新空目录> --json
+DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2 node tools/real-regression.mjs --live --repeat 1 --out-dir <新空目录>
+DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2 node tools/real-regression.mjs --replay <证据根或单队列>
+DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 node tools/business-labels.mjs --live --suite holdout-pomodoro --observe-services --out-dir <新空目录> --json
+DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2 node tools/business-labels.mjs --live --suite holdout-todo --observe-services --out-dir <另一新空目录> --json
 ```
 
-另有market/sidebar/sidebar-ui/sidebar-ui-previous队列；旧三suite索引不证明五suite已跑，旧driver缺时序时不得冒充完整证据。固定回归退出0期望重现、1业务/证据不符、3驱动错误；业务度量退出0无错配、1含FP/FN或不计分项、3输入/驱动错误。
+旧索引只覆盖记录过的队列，时序缺失时不得声称证据完整。固定回归退出0期望重现、1业务/证据不符、3驱动错误；业务度量退出0无错配、1含FP/FN或不计分项、3输入/驱动错误。
 
 真实运行需当次下载/执行授权，不复制账户或用户文件；每队列10分钟、清理宽限15秒、最多两轮/64证据文件。确认自有宿主/Chrome停止后再清目录，清理未确认即失败。sidebar-model另需账户/模型授权：工具关闭、两次首步、无重试/标题、每步256token，不属默认CI。
 
-浏览器驱动必须等待独立就绪条件：市场重载等本次GET installed响应及渲染，不以卡片或健康业务值代替；升级面板等loader扫描/F2完成及设置页显式重检；语义提示分别展开覆盖限制和发现区再检查可见文本。失败不放宽后置条件，不保留鉴权或私有报告正文。
+浏览器驱动必须等待独立就绪条件：市场重载等本次GET installed响应及渲染，不以卡片或健康业务值代替；升级面板等 loader 扫描、F2 完成及兼容性页显式重检；语义提示分别展开覆盖限制和发现区再检查可见文本。失败不放宽后置条件，不保留鉴权或私有报告正文。
 
 rc.3固定来源/签名/语义见[审查记录](../rules/dsh-0.2.1-rc.3-review.json)。三处更多、插件主列表、空白复用及preset/草稿策略有实际驱动；模型列表用私有环境、只请求受控loopback列表，不继承密钥，失败/超时不等于模型不可用。0.2.0-rc.2保留其它真实门禁，rc.2/rc.3/rc.5执行面板；显式宿主不符为错误，不以缺浏览器跳过求绿。
 
@@ -126,7 +130,7 @@ rc.3固定来源/签名/语义见[审查记录](../rules/dsh-0.2.1-rc.3-review.j
 
 ## 参数语义基线维护
 
-`rules/severity.json.apiSemantics`登记0.2.1-rc.2/rc.3/rc.5及0.2.2-rc.1/rc.2/rc.3/rc.5，由`lib/api-semantics.mjs.SEMANTIC_VERSIONS`独立限范围，不从目录或规则自报版本扩张。
+`rules/severity.json.apiSemantics`登记 0.2.1-rc.2/rc.3/rc.5、0.2.2-rc.1/rc.2/rc.3/rc.5 和 0.3.0-rc.2，由`lib/api-semantics.mjs.SEMANTIC_VERSIONS`独立限范围，不从目录或规则自报版本扩张。
 
 修改前锁定官方tag/归档，逐文件核哈希、公开契约、实现与行为；只读源码，不执行目标。类型/枚举、弃用与所有权分别审查，保留别名/改写、闭包副作用和跨版本正反例；clearPreviousDraft仍是兼容选项。check:catalogs只核登记结构，不代替人工审查或宿主验证。
 
@@ -175,7 +179,7 @@ rc.5额外要求独立ACP stdout JSON-RPC、stderr目录诊断、MCP能力、受
 
 表中名称对应`test/<名称>.test.mjs`。身份观察复用有界源码图，任意后缀解析候选的存在性/类型/真实路径也纳入；读取、枚举和时间共享预算。官方校验器测试只执行经摘要校验的原始TypeScript，不复制第三方实现。
 
-`ci-ui018` 的 0.2.1-rc.5 与四个已登记的 0.2.2 目标要求`issues023`回执：独立tgz装入自有profile，每25ms原子写状态期间联合调用无参tool、刷新真实设置页、核目标一致及缓存命中；停写后核显式失败及升级回包。调用经过宿主tools.execute的严格JSON/schema管线；测试桥接路由/定时器仅驻临时profile，随宿主清理，不进入npm产品。预检复制全部输入字节，因此持续写入时拒绝不稳定快照是正确行为，不放宽该守卫。
+`ci-ui018` 的 0.2.1-rc.5、四个已登记的 0.2.2 和 0.3.0-rc.2 目标要求`issues023`回执：独立tgz装入自有profile，每25ms原子写状态期间联合调用无参tool、刷新兼容性页、核目标一致及缓存命中；停写后核显式失败及升级回包。调用经过宿主tools.execute的严格JSON/schema管线；测试桥接路由/定时器仅驻临时profile，随宿主清理，不进入npm产品。预检复制全部输入字节，因此持续写入时拒绝不稳定快照是正确行为，不放宽该守卫。
 
 Node22/24、九项UI及问题联合验收按精确提交/归档核对；CI状态见对应Actions运行，同一tgz须有macOS/Linux回执。Windows实机和用户现场确认单列。源码修复、现场复验及公开发行分开记录，issue沟通/关闭按当次授权与证据决定。
 
@@ -208,3 +212,12 @@ dsh-doc、搜索/抓取计费、auth.sources、terminal 与 Worktree 按宿主�
 ## 0.2.7 大文件的部分报告
 
 普通检查按文件执行 2 MiB 上限。缓存核对源码、清单、patch、控制输入和上次解析过的候选路径，避免每次刷新重解析整个源码图。回归须同时覆盖部分报告可见、缓存命中、基线保护，以及文件缩小后的重新分析。整轮预算见[指南](guide.md#日常检查与源码交付)，按提交复核的宿主与 28 插件样本见[验收记录](current-state.json)。
+
+## 0.2.8 适配 DSH 0.3.0-rc.2
+
+- 按[来源审查](../rules/dsh-0.3.0-rc.2-review.json)核对源码、npm、Desktop ASAR 和双端签名。五个 Alpha 和 rc.1 只作差分。[语义审查](../rules/dsh-0.3.0-rc.2-semantics-review.json)与方法目录分开验证，包含 `agent-loop.agents` 从拒绝到忽略的变化。
+- 验收读取实际宿主的 Node 版本。自 0.2.3-alpha.2 起要求 `^24.22.3 || >=26.13.1`。在 macOS Desktop、macOS 与 Linux npm 宿主复用同一 tgz，核对安装、启停、升级回滚和清理。
+- 用宿主 React 19 核实侧栏「插件 → 兼容性」及重载，旧宿主保留设置入口。按 Cordis 4.2、Loader/Include 1.2 对照同名包的来源、版本、路径和运行状态。HTTP 拒绝路径见[指南](guide.md#本地http边界)。
+- `ToolStep.capture` 捕获当步声明，交给 `tools.execute`。Native 直接调用，PTC 经 `run_code` 间接调用。两边均须验普通/升级、参数、错误、取消、卸载和恢复，另核 skill 列表与读取。
+- 同包验收设置上文制品变量与 `DSC_RC2_ARTIFACT_SHA256`，运行 `node tools/rc30-package-cycle.mjs <0.2.7公开tgz路径>`。脚本先核对两个包的摘要，再验安装、升级、预检、回滚和移除。检查器自身含动态导入，扫描自身允许部分报告，但不得覆盖基线。第二个临时 profile 从已安装路径挂载同一插件，先扫描可完整分析的对照包，再加入超限 1 字节的源码，核实提示、缓存和原基线字节。
+- `node tools/rc30-loading.mjs` 对照实际挂载路径、版本和管理页条目 ID。路径和版本来自样本自身的加载地址，管理页只证实条目归属。缺少同名副本证据时保留限制。

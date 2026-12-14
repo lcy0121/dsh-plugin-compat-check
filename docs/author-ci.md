@@ -1,6 +1,6 @@
 # 插件作者CI
 
-**0.2.7** 的作者 CLI 对同一已构建目录取只读快照，再按版本比较 API。目标须含第三方 npm 包名、精确版本、对象形式的 `dsh` 和交付代码。拒绝 `node_modules`、链接及特殊文件。扫描离线运行，无须安装目标依赖、启动宿主或读取用户 profile。
+**0.2.8** 的作者 CLI 对同一已构建目录取只读快照，再按版本比较 API。目标须含第三方 npm 包名、精确版本、对象形式的 `dsh` 和交付代码。拒绝 `node_modules`、链接及特殊文件。扫描离线运行，无须安装目标依赖、启动宿主或读取用户 profile。
 
 ```sh
 node tools/author-ci.mjs --package ./dist-plugin > compatibility.json
@@ -9,7 +9,11 @@ node tools/author-ci.mjs --package ./dist-plugin --format junit > compatibility.
 node tools/author-ci.mjs --report compatibility.json --format html > compatibility.html
 ```
 
-默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`。用 `--versions` 传逗号分隔的子集。未知版本退出 3。各 cell 保留内核报告、退出码及身份，目录缺项记录为覆盖限制。
+默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。精确版本用逗号分隔，未知、重复或超限退出 3。各版本保留内核报告、退出码及身份。静态扫描可在 Node 22.19.0 运行。
+
+```sh
+node tools/author-ci.mjs --package ./dist-plugin --versions 0.2.2-rc.5,0.3.0-rc.2
+```
 
 ## 门禁策略
 
@@ -45,7 +49,7 @@ HTML 独立离线，包名、位置和消息以文本转义。`--report ... --fo
 | 资源 | 上限 |
 |---|---|
 | 源码快照 | 4096项、32层、单文件2MiB/总16MiB；内层枚举/读取10秒 |
-| 矩阵 | 最多8个不同精确版本；worker30秒、512+64MiB代际预算 |
+| 矩阵 | 最多 9 个不同精确版本，worker 30 秒、512+64 MiB 代际预算 |
 | 策略 / cell紧凑JSON | 64KiB / 2MiB |
 | 最终JSON及各展示输出、previous/保存报告输入 | 各8MiB，UTF-8字节计数，含末尾换行 |
 
@@ -55,10 +59,12 @@ HTML 独立离线，包名、位置和消息以文本转义。`--report ... --fo
 
 复制[示例](../examples/author-ci.yml)到作者仓库的`.github/workflows/author-ci.yml`：
 
-1. 手动传入已公开、已审查且包含所需能力的完整40位`tool_ref` SHA，不接受分支/tag。
+1. 传入已公开并审查过的完整 40 位 `tool_ref` 提交 SHA。该提交须支持 DSH 0.3.0-rc.2 和 HTML 回放。示例显式传入九个版本，选到仅支持八版的 0.2.7 时会退出 3。
 2. 调整构建步骤与`SELECTED_PACKAGE`（默认dist-plugin），扫描本次构建且准备交付的同一目录。作者构建会执行自身脚本，检查器不执行目标。
 3. 扫描一次归档JSON、stderr及退出码，再从同一JSON生成HTML。渲染码不一致按工具错误3阻断；失败也上传，保留7天。不得扫描后重新构建并冒用旧证据。
 
 示例仅workflow_dispatch、contents:read，checkout不保存凭据，Actions固定完整commit；工具依赖按冻结lock安装且禁用lifecycle。没有pull_request_target、写token或自动基线。其它触发器需先审查构建代码、策略和基线来源；分享前检查报告中包名、位置及业务说明。
 
-本地运行同样核对扫描与 HTML 的退出码。八版矩阵和旧报告回放见[验收记录](current-state.json)。
+旧的八版报告仍可单独回放，结果保留原矩阵和退出码。九版 `new` 策略需重新审查同版本集合的基线。
+
+2026-12-14 在 macOS、Node 24.22.3 用 200 个不同调用实测，默认九版用时 303 ms，显式九版 322 ms。JSON、SARIF、JUnit 和 HTML 分别为 4,376,235、4,363,898、3,691,904 和 6,748,950 字节。1,500 个调用的样本超过输出预算，退出 3。这是单次测量。

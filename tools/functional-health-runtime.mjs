@@ -17,7 +17,7 @@ import {
   validateFunctionalManifest,
   canonicalFunctionalManifest,
 } from "../lib/functional-health-contract.mjs";
-import { executeFunctionalChecks } from "./functional-health.mjs";
+import { executeFunctionalChecks } from "./functional-checks.mjs";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const summary = (error) =>

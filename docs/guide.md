@@ -1,8 +1,10 @@
 # 使用与验证指南
 
-本指南适用于**0.2.7**。npm 交付面板、`compat_check` 和 skill。CLI、健康执行器和作者 CI 从仓库运行。安装见[README](../README.md#安装与使用)，源码构建见[打包说明](../plugin/README.md#从源码构建安装)，提交、归档与平台证据见[current-state](current-state.json)。
+本指南适用于**0.2.8**。npm 交付面板、`compat_check` 和 skill。CLI、健康执行器和作者 CI 从仓库运行。安装见[README](../README.md#安装与使用)，源码构建见[打包说明](../plugin/README.md#从源码构建安装)，提交、归档与平台证据见[current-state](current-state.json)。
 
-已认证精确目录为`0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`。最低宿主声明不认证未来版本。0.2.1-rc.3/rc.5及四个0.2.2版本的入口：左下角账号菜单→设置→内置插件→兼容性；无参tool/设置页按宿主启动身份定位；冲突时改用`compat_check({"profile":"my-profile"})`或CLI显式路径，不猜desktop。路径模拟不替代Windows实机。
+已认证精确目录为`0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。最低宿主声明不认证未来版本。
+
+0.3.0-rc.2 从侧栏「插件 → 兼容性」进入。旧版从左下角账号菜单进入「设置 → 内置插件 → 兼容性」。面板与无参工具按启动身份定位。冲突时用 `compat_check({"profile":"my-profile"})` 或 CLI 路径明确指定。Windows 路径模拟不能替代实机。
 
 ## 参数与生命周期语义
 
@@ -10,16 +12,23 @@
 
 - `uiWorkspace.startSession` 核对已知 `prompt / agentPreset / clearPreviousDraft` 类型。从 0.2.1-rc.3 起的登记版本也检查 `whenDraftExists=keep / replace / append`。已知错值是非致命风险，弱 Context 标疑似。能力守卫只证明调用条件。
 - 支持 `whenDraftExists` 的版本以其显式值优先。省略通常保留草稿，`clearPreviousDraft:true` 仍兼容 replace。可复用同工作区未归档空白会话，指定 preset 时按 preset 隔离。实际新建和发送另验。
-- 七个已审查语义版本的`ctx.timer.setTimeout / setInterval`仍保留但已弃用；`sessions.retain`提示所有权、按需等待ready及作用域结束时release/disposal。两类只进覆盖说明，不证明泄漏或失败。
-- 0.2.1-rc.5及0.2.2-rc.1/rc.2/rc.3/rc.5的`conversation.chat.reasoning.body`提供原始`rawText`和显示`text`；普通渲染/翻译继续用text，Content Factory仍用text/running/labels。静态提示只定位slots.register和迁移限制，不验证props用途、签名处理或流式时序，不把text使用报错，不新增发现或已验证调用。
+- 八个已审查语义版本的`ctx.timer.setTimeout / setInterval`仍保留但已弃用；`sessions.retain`提示所有权、按需等待ready及作用域结束时release/disposal。两类只进覆盖说明，不证明泄漏或失败。
+- 0.2.1-rc.5、四个已登记的 0.2.2 和 0.3.0-rc.2 的`conversation.chat.reasoning.body`提供原始`rawText`和显示`text`；普通渲染/翻译继续用text，Content Factory仍用text/running/labels。静态提示只定位slots.register和迁移限制，不验证props用途、签名处理或流式时序，不把text使用报错，不新增发现或已验证调用。
 
 只保存所核参数的类型/有限枚举标签，不执行代码或保存prompt/思考正文。常量别名与直接改写可分析；未知副作用、动态、展开、访问器、逃逸及不同helper实参合并弃权。完整签名、实参数量、深层对象、异步时序和所有权证明未覆盖。JSON、CLI、面板、预检及作者CI共用判定，目录/语义/运行时/业务证据分别记录。
 
 四个0.2.2版本另对固定agent/request订阅和已证明服务调用给迁移提示，并核可证明的投影stateVersion。rc.2/rc.3/rc.5还覆盖Agent caller/initiator与ownerCtx、Session.append单事件/数组、具名Subagent/Team及interrupt preset、AttachmentError、动态MCP和manager更新方式。仅定位已证明Context入口，不新增fatal或已验证调用，不证明返回对象流、callback、await/dispose先后；未知与逃逸弃权。各版独立审查，详情见[维护指南](maintaining.md#025rc2与rc3独立适配)。
 
-新宿主执行须Node>=24.9.0；静态工具支持Node22.19。search/account/terminal/Worktree及dsh-doc迁移属于宿主配置，普通检查不代写。
+静态工具支持 Node 22.19.0。宿主验收按实际运行时检查，已登记的 0.2.2 要求 Node ≥24.9.0，自 0.2.3-alpha.2 起要求 `^24.22.3 || >=26.13.1`。普通检查不改宿主配置。
 
 0.2.2-rc.5 为已证明的 LLM 流和 Session 事件提示 `CONTENT_REFUSED`。搜索显式提供方优先，自动按 `llmProvider` 为 DeepSeek 官方或账号路由选 Messages，其余或无模型请求用 Search API。首选不可用时检查是否有唯一可用提供方，Fetch 默认 HTTP。提示保留凭据、实际调用和取消时序的覆盖边界。
+
+### DSH 0.3.0-rc.2
+
+- 只对能定位的调用提示迁移。Agent 创建和恢复改用 `ctx.agents`，状态与投影分别核对 `ctx.sessionData` 和 `ctx.sessionProjections`，授权用 `ctx.deepseekAuth`。工具条件注册 `register(tool, { when })` 已移除。插件页槽位从 `settings.plugins.tab` 迁至 `plugins.tab`。
+- 0.3.0-rc.1 拒绝 `agent-loop.agents`，rc.2 忽略它，需显式创建或恢复 Agent。rc.1 只提供该配置提示，普通检查保留目录回退警告，预检退出 3。
+- 同名包按 profile 顺序，首个插入该行且声明直接或可选依赖的组合包决定副本。无此声明时按 profile 查找。核对 `packageSelection` 的来源、路径和版本，归属不明时不借用同名副本的运行状态。旧 CUA 组合包由宿主迁移，独立的 CUA MCP 包另查。
+- 两个 profile 即使共用一个 `node_modules`，也分别读取各自的组合包顺序和兼容策略。加载状态、缓存、基线和人工处置均按 profile 区分。检查器自身含动态导入，扫描到这类静态无法解析的入口时会保留覆盖限制，部分报告不推进基线。
 
 ## 可选功能健康检查
 
@@ -113,11 +122,11 @@ review锁使用相同入口。只有同主机/用户、完整匹配元数据且�
 
 报告（含元数据）/预检仅GET、人工处置和历史管理仅JSON POST，均须`X-DSH-Compat-Request: 1`。缺标记、非本地Host/对端、异源Origin/Referer或跨来源Fetch Metadata返回403；同源含协议、主机及有效端口。只接受同源fetch的mode/destination，不接收图片、导航等子资源入口，OPTIONS不执行检查。
 
-标记不是密码。通过同源检查后，所有读取/保存入口（含元数据与历史管理）均调用宿主`connection.requestRejection(req)`，沿用宿主签名Cookie、过期及会话策略，不自行解析密钥或另造令牌；未认证/伪造/过期返回401，鉴权服务缺失、异常或不符合同步接口返回503，且不开始计算/读取请求体/写入。无Origin的本机工具也需要标记及有效宿主会话；登录URL令牌先交给宿主根登录入口换取Cookie，不能只附在本插件URL上。界面使用既有同源Cookie；401时重新打开宿主提供的登录入口，不把登录URL/Cookie贴进报告。静态CLI及进程内agent tool不经过HTTP。
+0.3.0-rc.2 的四组路由都要求宿主鉴权，并校验处理器收到的 `peer` 身份为 `owner` 且会话有效。旧版走 `connection.requestRejection(req)`。未认证或凭据失效返回 401，非 owner 或来源不符返回 403，鉴权不可用返回 503。拒绝时不计算报告或写盘。
 
-rc.2/rc.3/rc.5 原始宿主验收核过签名 Cookie：同 profile、同地址端口重启后，未过期 Cookie 继续有效。启动令牌限当次进程，跨地址端口受 audience 隔离。
+标记不能替代会话。无 Origin 的本机工具也须带标记和有效凭据。401 时从宿主登录入口换取 Cookie，勿把登录 URL、令牌或 Cookie 贴入报告。静态 CLI 和进程内工具不走 HTTP。
 
-HTTP 证据限登记宿主的本地边界。同一已登录宿主的可信插件与系统用户权限沿用宿主策略，反向代理部署须独立验证。跨端口图片、同源恢复和拒绝由 HTTP 回归覆盖。签名过期在自有 fixture 验证。
+旧版验收中，同 profile、同地址端口重启后未过期的签名 Cookie 仍有效。启动令牌限当次进程，跨端口由 audience 隔离。回归覆盖跨端口图片、同源恢复与过期凭据。结论限本机，可信插件与系统用户沿用宿主权限，反向代理另验。
 
 ## 日常检查与源码交付
 
@@ -163,12 +172,13 @@ node tools/meta-check.mjs --json
 ## 升级预检与有限批量
 
 ```sh
-node bin/compat-check.mjs --nm <profile或node_modules> --dsh-version 0.2.2-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm <profile或node_modules> --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.2 --json
+node bin/compat-check.mjs --nm <profile或node_modules> --dsh-version 0.3.0-rc.2 --upgrade-to 0.2.2-rc.5 --json
 node tools/static-batch.mjs --manifest test/fixtures/static-batch.json > batch.json
 node tools/static-batch.mjs --manifest test/fixtures/static-batch.json --previous batch.json
 ```
 
-预检只比较同组制品，0/1/2表示无/非致命/致命新增或变重风险，3表示无法预检。不接受quiet、probe/启动、规则/目录覆盖、基线或issue-report参数；可带无操作的no-baseline。捕获256MiB/单文件8MiB/50000项/32层/10秒，分析10秒/512+64MiB（含根规则8MiB读取/解析），清理独立10秒；清理失败不能成功。
+预检用同一快照分别确定两端实际选用的副本。副本不同时先查 `limitations`，差异也可能来自插件代码。0/1/2表示无/非致命/致命新增或变重风险，3表示无法预检。不接受quiet、probe/启动、规则/目录覆盖、基线或issue-report参数；可带无操作的no-baseline。捕获256MiB/单文件8MiB/50000项/32层/10秒，分析10秒/512+64MiB（含根规则8MiB读取/解析），清理独立10秒；清理失败不能成功。
 
 固定批量只扫本地包，无执行/网络/probe/基线，manifest64KiB、1–16项；每项4096条目/32层/单文件2MiB/总16MiB/报告96KiB，worker10秒、整批60秒、512+64MiB。指纹对有序POSIX路径、字节数和文件摘要的紧凑JSON取SHA-256，不含空目录/模式，不是签名。`--hash <目录>`计算指纹；合成清单预期exit2，总码3表示至少一项工具错误。previous须重扫同一manifest且工具/规则/目录身份相容；作者门禁见[作者CI](author-ci.md)。
 
@@ -183,7 +193,7 @@ node tools/static-batch.mjs --manifest test/fixtures/static-batch.json --previou
 ```sh
 node tools/engineering-check.mjs
 DSC_SLOW=1 node --test test/engineering-live.test.mjs test/profile-lock.test.mjs test/owned-process.test.mjs test/debugger.test.mjs
-DSC_ACCEPTANCE_DSH_VERSION=0.2.2-rc.5 DSC_REQUIRE_RC2_UI=1 node tools/rc2-live.mjs
+DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2 DSC_REQUIRE_RC2_UI=1 node tools/rc2-live.mjs
 ```
 
 真实集成需可信DSH/pnpm、Chrome（DSC_CHROME可指定）及相应网络/执行授权；账户/模型另取授权。只清理自有目录/PID组，不按进程名清场；Darwin负例缺编译器时跳过不算验收。`DSC_EXECUTION_DIAGNOSTICS=<私有目录>`可保留有界启动诊断，不导出argv/env或stderr正文，分享前仍需预览。

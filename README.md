@@ -6,36 +6,36 @@
 
 ## 快速开始
 
-1. 在终端运行下面的命令。示例使用 `desktop`，请按需换成你正在使用的 DSH 配置名称。
+1. [构建](plugin/README.md#从源码构建安装)或核验 **0.2.8** 的完整 tgz，在归档所在目录安装。桌面版请先打开应用一次并完全退出，再用自带的 `dsh` 运行下方命令。若通过 npm 安装了 DSH，请将 `desktop` 换成 `web` 或其他非桌面配置名。
 
    ```sh
-   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.7
+   dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
    ```
 
-2. 在同一配置的 DSH 窗口，打开左下角的「更多」（⋯）或用户头像，选择 **设置 → 内置插件 → 兼容性**。
-3. 页面顶部会显示已安装插件的数量，以及「不兼容」「部分可用」「未知」「可用」各有多少。展开一个插件即可查看判定依据。
+2. 重新打开桌面应用或启动对应的 Web 配置。在 DSH 0.3.0-rc.2 点击侧栏 **插件 → 兼容性**。旧版从左下角「更多」或头像打开 **设置 → 内置插件 → 兼容性**。
+3. 等待检查完成，查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开一个插件即可查看依据和覆盖限制。
 
 ## 版本与入口
 
-当前版本为 **0.2.7**。兼容性页会跳过超过 2 MiB 的单个源码文件，继续检查其余文件和插件。展开该插件的「覆盖限制」可见路径、实际字节数和上限。部分报告可从缓存查看，基线保留上次完整结果。
+本地版本 **0.2.8** 新增 DSH 0.3.0-rc.2 支持。兼容性页会跳过超过 2 MiB 的单个源码文件，继续检查其余文件和插件。展开该插件的「覆盖限制」可见路径、实际字节数和上限。部分报告可从缓存查看，基线保留上次完整结果。
 
-已认证精确目录仅 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5**。Node `^22.19.0 || >=24`，宿主声明 `>=0.2.0-rc.2`；最低版本不认证未来宿主。
+已认证精确目录仅 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2**。插件要求 Node `^22.19.0 || >=24`，声明宿主 `>=0.2.0-rc.2`。DSH 0.3.0-rc.2 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本不认证未来宿主。
 
 npm 插件提供面板、详情/角标、`compat_check` 和 skill。CLI、安装检查、批量、作者 CI 和健康执行器从仓库运行。npm 包没有 CLI bin。详见[验收与发行回执](docs/current-state.json)及[上游入口核验](docs/upstream-verification.md)。
 
 ## 安装与使用
 
-使用本地归档时，先核验摘要，再用以下命令安装完整的 tgz。
+使用新版侧栏请按[快速开始](#快速开始)安装本地包。要从 npm 安装，先用 `npm view dsh-plugin-compat-check version` 核对公开版本。若显示 0.2.7，该版使用旧设置页，精确目录截至 DSH 0.2.2-rc.5。命令里的配置名按上文选择。
 
 ```sh
-dsh plugin --profile <profile> add file:/绝对路径/dsh-plugin-compat-check-0.2.7.tgz
+dsh plugin --profile desktop add dsh-plugin-compat-check
 ```
 
-从 npm 安装和打开面板的步骤见[快速开始](#快速开始)。Agent 也可调用 `compat_check`。从源码安装请参阅[构建完整 tgz](plugin/README.md#从源码构建安装)。
+也可让 Agent 调用 `compat_check`。面板支持中英韩。只有能确认包归属时，插件详情和角标才显示结论。
 
 ### 界面各板块怎么用
 
-界面默认跟随宿主，支持中英韩，未知语言回退英文。语言偏好只存本机，切换保留筛选、草稿及原始证据。
+界面默认跟随宿主，未知语言回退英文。语言偏好只存本机，切换保留筛选、草稿及原始证据。
 
 | 板块 | 操作 |
 |---|---|
@@ -46,7 +46,7 @@ dsh plugin --profile <profile> add file:/绝对路径/dsh-plugin-compat-check-0.
 | 高级工具 | 按需加载处置归档、保存/对照历史报告或导入健康JSON；不自动执行、采集或上传。 |
 | 页尾检查信息 | 查看工具版本、采样与对象来源。 |
 
-辅助区默认收起，明细每页50项、窄表横滚，筛选不裁完整导出；详情/角标只显示单插件。401时重开宿主登录入口，不分享登录URL/Cookie。
+辅助区默认收起，明细每页50项、窄表横滚，筛选不裁完整导出。遇到 401 请重开宿主登录入口，勿分享登录 URL 或 Cookie。
 
 ### 人工处置与历史记录
 
@@ -62,17 +62,18 @@ dsh plugin --profile <profile> add file:/绝对路径/dsh-plugin-compat-check-0.
 
 ## 仓库CLI
 
+在 0.2.8 源码根目录运行。下文以默认位置的 `desktop` 为例，请改为实际 profile 路径。
+
 ```sh
-git clone --branch main https://github.com/lcy0121/dsh-plugin-compat-check.git
-cd dsh-plugin-compat-check
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/<profile> --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --no-baseline
 ```
 
 | 选项 | 作用 |
 |---|---|
 | `--nm <dir>` | profile或node_modules，必需 |
 | `--dsh-version <v>` | 目标DSH；预检时为当前版本 |
+| `--upgrade-to <v>` | 升级预检的目标精确版本 |
 | `--probe <json>` / `--probe-boot` | 读取观测 / 经授权启动临时宿主 |
 | `--json` / `--quiet` | 完整JSON / 总结行 |
 | `--no-baseline` / `--dry-run` | 禁读写基线 / 比较但不写 |
@@ -85,13 +86,14 @@ node bin/compat-check.mjs --nm ~/.dsh/profiles/<profile> --no-baseline
 
 ## 升级预检与验证
 
-工具调用`compat_check({"upgradeTo":"0.2.2-rc.5"})`，当前版本取宿主，返回`upgradePreview`；CLI显式给两个精确版本：
+调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})` 会从宿主取得当前版本，返回 `upgradePreview`。仓库 CLI 用两个精确版本指定比较方向。
 
 ```sh
-node bin/compat-check.mjs --nm <profile> --dsh-version 0.2.2-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.2 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --upgrade-to 0.2.2-rc.5 --json
 ```
 
-八个登记版本可任意比较；未知版本退出3。预检只静态比较同组私有字节，不借probe、豁免或普通基线。预检0/1/2为无/非致命/致命新增或变重风险，3为无法预检；0仍可有旧风险。普通退出码为**0未发现冲突、1部分可用或未知、2不兼容、3工具/输入错误**。
+九个登记版本可任意比较；未知版本退出3。预检只静态比较同组私有字节，不借probe、豁免或普通基线。预检0/1/2为无/非致命/致命新增或变重风险，3为无法预检；0仍可有旧风险。普通退出码为**0未发现冲突、1部分可用或未知、2不兼容、3工具/输入错误**。
 
 Windows 实机和一般业务行为须独立验收。详见[Plan](docs/Plan.md)、[使用指南](docs/guide.md)、[维护流程](docs/maintaining.md)、[作者CI](docs/author-ci.md)、[规则](rules/README.md)与[skill](skill/README.md)。
 
