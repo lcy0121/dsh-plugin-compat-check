@@ -125,6 +125,17 @@ describe(
         { cwd: REPO, encoding: "utf8", timeout: 900000, env: testEnv },
       );
       const d = JSON.parse(r);
+      assert.match(d.compatibility?.artifactSha256, /^[a-f0-9]{64}$/);
+      if (testEnv.DSC_RC2_ARTIFACT_SHA256)
+        assert.equal(
+          d.compatibility.artifactSha256,
+          testEnv.DSC_RC2_ARTIFACT_SHA256,
+        );
+      if (testEnv.DSC_ACCEPTANCE_DSH_VERSION)
+        assert.equal(
+          d.compatibility.dshVersion,
+          testEnv.DSC_ACCEPTANCE_DSH_VERSION,
+        );
       assert.equal(
         d.compatibility?.ok,
         true,
@@ -183,6 +194,11 @@ describe(
       );
       assert.equal(r.status, 1, r.stderr + "\n" + r.stdout.slice(-700));
       const data = JSON.parse(r.stdout);
+      if (testEnv.DSC_RC2_ARTIFACT_SHA256)
+        assert.equal(
+          data.compatibility.artifactSha256,
+          testEnv.DSC_RC2_ARTIFACT_SHA256,
+        );
       assert.ok(!data.hostStartupFailed);
       assert.ok(
         data.exceptions > 0 || data.errorScreen,

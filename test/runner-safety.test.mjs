@@ -56,12 +56,24 @@ test('probe clone preserves relative local dependency destinations',()=>{
   assert.equal(fs.readFileSync(path.join(source,'pnpm-lock.yaml'),'utf8'),lock);
  });
 });
+test('arrival rejects missing values and invalid deadlines before creating a profile',()=>{
+ withFakeDsh("throw Error('must not launch a host')",({env,home})=>{
+  for(const args of [['--profile'],['--profile','--json'],['--timeout'],['--timeout','0'],['--timeout','1e20']]){
+   const r=spawnSync(process.execPath,['tools/client-arrival.mjs',...args],{env:{...env,DSC_CHROME:process.execPath},encoding:'utf8',timeout:5000});
+   assert.equal(r.status,3,r.stderr);
+   assert.match(JSON.parse(r.stderr).error,/Invalid --profile or --timeout/);
+   assert.deepEqual(fs.readdirSync(path.join(home,'profiles')),['plugincheck']);
+  }
+ });
+});
 test('arrival packs an owned source copy with all staging inputs',()=>{
  withFakeDsh(`const fs=require('node:fs'),path=require('node:path'),a=process.argv.slice(2);if(a.includes('--dump-config')){fs.mkdirSync(path.join(process.env.DSH_HOME,'profiles',a[a.indexOf('--profile')+1]),{recursive:true});}else{console.error('controlled stop before host');process.exit(1);}`,({dir,home,env})=>{
   fs.writeFileSync(path.join(dir,'bin','npm'),`#!/usr/bin/env node
-const fs=require('node:fs'),path=require('node:path'),a=process.argv.slice(2),source=a[1],dest=a[a.indexOf('--pack-destination')+1];
+const fs=require('node:fs'),path=require('node:path'),a=process.argv.slice(2),source=a.find(p=>path.basename(p)==='plugin'),dest=a[a.indexOf('--pack-destination')+1];
 fs.writeFileSync(path.join(process.env.DSH_HOME,'pack-record.json'),JSON.stringify({source,dest,inputs:['lib/verdict.mjs','rules/dsh-api-catalog.json','skill/SKILL.md','LICENSE'].map(f=>[f,fs.existsSync(path.join(source,'..',f))])}));fs.writeFileSync(path.join(dest,'candidate.tgz'),'fake');
 `,{mode:0o755});
+  delete env.DSC_RC2_ARTIFACT;
+  delete env.DSC_RC2_ARTIFACT_SHA256;
   const r=spawnSync(process.execPath,['tools/client-arrival.mjs','--json'],{env:{...env,DSC_CHROME:process.execPath},encoding:'utf8',timeout:15000});
   assert.equal(r.status,3,r.stderr+r.stdout);
   const record=JSON.parse(fs.readFileSync(path.join(home,'pack-record.json')));
@@ -126,11 +138,12 @@ test('private source preparation rejects missing or drifted build dependencies b
   }
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
-test('arrival --break never labels an unrelated startup failure as expected',()=>{
- withFakeDsh(`const fs=require('node:fs'),path=require('node:path'),a=process.argv.slice(2);if(a.includes('--dump-config'))fs.mkdirSync(path.join(process.env.DSH_HOME,'profiles',a[a.indexOf('--profile')+1]),{recursive:true});else if(!a.includes('plugin')){console.error('startup failed: controlled unrelated failure');process.exit(1);}`,({env})=>{
+test('arrival --break redacts launch URLs and refuses unrelated startup failures',()=>{
+ withFakeDsh(`const fs=require('node:fs'),path=require('node:path'),a=process.argv.slice(2);if(a.includes('--dump-config'))fs.mkdirSync(path.join(process.env.DSH_HOME,'profiles',a[a.indexOf('--profile')+1]),{recursive:true});else if(!a.includes('plugin')){console.error('startup failed: controlled unrelated failure /?token=owned-launch-only');process.exit(1);}`,({env})=>{
   const r=spawnSync(process.execPath,['tools/client-arrival.mjs','--no-plugin','--break','--timeout','1000'],{env:{...env,DSC_CHROME:process.execPath},encoding:'utf8',timeout:10000});
   assert.equal(r.status,1,r.stdout+r.stderr);
   assert.match(r.stdout,/非预期/);
+  assert.doesNotMatch(r.stdout+r.stderr,/owned-launch-only/);
   assert.doesNotMatch(r.stdout,/正是负向对照期望|不是工具出错/);
  });
 });

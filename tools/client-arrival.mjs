@@ -14,7 +14,9 @@ import { compatibilityText } from "./arrival-text.mjs";
 import { randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { prepareOwnedPackageSource } from "./owned-package-source.mjs";
+import { stageOwnedCandidate } from "./owned-candidate.mjs";
+import { ownedHostHeaders } from "./owned-host-session.mjs";
+import { redactLiveUrl } from "./owned-live-host.mjs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,6 +69,14 @@ function parseArgs(argv) {
     }
     throw new Error(`无法识别的参数: ${a}`);
   }
+  if (
+    typeof out.profile !== "string" ||
+    out.profile.startsWith("--") ||
+    !Number.isSafeInteger(out.timeoutMs) ||
+    out.timeoutMs <= 0 ||
+    out.timeoutMs > 2147483647
+  )
+    throw Error("Invalid --profile or --timeout");
   return out;
 }
 
@@ -102,6 +112,7 @@ async function main() {
     path.join(os.tmpdir(), "dsc-arrival-artifact-"),
   );
   let cleaned = null;
+  let candidate;
   let host = null;
   let chrome = null;
   const cleanup = async () => {
@@ -211,40 +222,23 @@ async function main() {
         );
     }
     if (opts.withPlugin) {
-      // A bare file:plugin copy has no staged kernel. Exercise the real artifact.
-      // Pack hooks stage/unstage files; give them owned inputs so concurrent
-      // packaging cannot mutate this checkout or remove another run's kernel.
-      const packRoot = path.join(artifactDir, "source");
-      prepareOwnedPackageSource(REPO, packRoot);
-      const packed = await command(
-        "npm",
-        [
-          "pack",
-          path.join(packRoot, "plugin"),
-          "--silent",
-          "--pack-destination",
-          artifactDir,
-        ],
-        { env: process.env, timeoutMs: 120000 },
-      );
-
-      if (packed.code !== 0)
-        throw new Error(
-          "打包本插件失败: " + (packed.error || packed.output).slice(-500),
-        );
-      const tarballs = fs
-        .readdirSync(artifactDir)
-        .filter((n) => n.endsWith(".tgz"));
-      if (tarballs.length !== 1) throw new Error("打包未产生唯一tgz");
+      candidate = await stageOwnedCandidate({
+        root: artifactDir,
+        repo: REPO,
+        async exec(cmd, args) {
+          const packed = await command(cmd, args, {
+            env: process.env,
+            timeoutMs: 120000,
+          });
+          if (packed.code !== 0)
+            throw new Error(
+              "打包本插件失败: " + (packed.error || packed.output).slice(-500),
+            );
+        },
+      });
       const add = await command(
         "dsh",
-        [
-          "plugin",
-          "--profile",
-          tmpName,
-          "add",
-          `file:${path.join(artifactDir, tarballs[0])}`,
-        ],
+        ["plugin", "--profile", tmpName, "add", `file:${candidate.file}`],
         { env: { ...process.env, DSH_HOME: HOME } },
       );
       if (add.code !== 0)
@@ -299,7 +293,8 @@ async function main() {
       // 也就是说**客户端半边缺文件时宿主直接拒绝启动**，用户连 URL 都拿不到 ——
       // 这比"界面变成错误屏"更严重，而在此之前文档里从没把这两件事分开过。
       //
-      // 所以这里把宿主自己的话原样带出来，而不是当成工具出错。
+      // 保留启动错误及插件名，移除可能出现在日志里的启动凭据。
+      out = redactLiveUrl(out);
       const failMatch = /startup failed:([\s\S]{0,1200})/.exec(out);
       const payload = {
         profile: opts.profile,
@@ -469,12 +464,11 @@ async function main() {
     let compatibility = null;
     if (opts.withPlugin) {
       const target = new URL("/plugin-compat-check/report?refresh=1", url);
-      const token = new URL(url).searchParams.get("token");
+      // Verify the HTTP service independently, even when an import failure
+      // prevents the browser from rendering the panel.
       const response = await fetch(target, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "X-DSH-Compat-Request": "1",
-        },
+        headers: await ownedHostHeaders(url),
+        redirect: "error",
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok)
@@ -482,6 +476,8 @@ async function main() {
       const report = await response.json();
       compatibility = {
         ok: report.ok === true,
+        artifactSha256: candidate.sha256,
+        dshVersion: report.report?.dshVersion,
         toolVersion: report.toolVersion,
         hasRuntimeSurface: report.report?.hasRuntimeSurface === true,
         error: report.error || null,
@@ -569,14 +565,16 @@ async function main() {
     } catch (failure) {
       error = combineFailure(error, failure);
     }
-    process.stderr.write(
-      JSON.stringify({
-        error: error.message,
-        diagnostics: failureDiagnostic(error),
-      }) + "\n",
-    );
-    process.exit(3);
+    throw error;
   }
 }
 
-main();
+main().catch((error) => {
+  process.stderr.write(
+    JSON.stringify({
+      error: redactLiveUrl(error.message),
+      diagnostics: failureDiagnostic(error),
+    }) + "\n",
+  );
+  process.exitCode = 3;
+});

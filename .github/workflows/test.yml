@@ -207,6 +207,13 @@ jobs:
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/import025-acceptance.mjs "$RUNNER_TEMP/import025"
+      - name: Check client delivery and authenticated reports on both migration hosts
+        if: matrix.fixedBusiness
+        env:
+          DSC_SLOW: "1"
+          DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
+        run: node --test --test-reporter=tap test/client-arrival.test.mjs | tee "$RUNNER_TEMP/client-arrival.tap"
+        shell: bash
       - name: Real Linux Chrome startup and failure evidence
         shell: bash
         env:
@@ -262,6 +269,7 @@ jobs:
             ${{ runner.temp }}/auth025/
             ${{ runner.temp }}/rc30-loading.json
             ${{ runner.temp }}/package-cycle.json
+            ${{ runner.temp }}/client-arrival.tap
             ${{ runner.temp }}/import025/
   dependency-security:
     runs-on: ubuntu-latest

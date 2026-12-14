@@ -410,6 +410,13 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
   assert(job.needs.includes("candidate"));
   const fixed = job.steps.find((s) => s.run?.includes("real-regression.mjs"));
   assert.equal(fixed.if, "matrix.fixedBusiness");
+  const arrival = job.steps.find((s) =>
+    s.run?.includes("test/client-arrival.test.mjs"),
+  );
+  assert.equal(arrival.if, "matrix.fixedBusiness");
+  assert.equal(arrival.env.DSC_SLOW, "1");
+  assert.equal(arrival.env.DSC_ACCEPTANCE_DSH_VERSION, "${{ matrix.dsh }}");
+  assert.equal(arrival.shell, "bash");
   assert.deepEqual(
     linuxAcceptanceMatrix()
       .include.filter(({ fixedBusiness }) => fixedBusiness)
@@ -425,6 +432,7 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
   assert.equal(ui.if, "matrix.fullUI");
   assert.equal(ui.env.DSC_ACCEPTANCE_DSH_VERSION, "${{ matrix.dsh }}");
   assert(job.steps.indexOf(download) < job.steps.indexOf(ui));
+  assert(job.steps.indexOf(ui) < job.steps.indexOf(arrival));
   const build = w.jobs.candidate.steps.find((s) =>
     s.run?.includes("--build-only"),
   );
