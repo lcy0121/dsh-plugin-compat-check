@@ -16,7 +16,8 @@ export function createHttpRuntime({
           name: "dsh-plugin-compat-check/upgrade-preview",
           kind: "exact",
           path: "/plugin-compat-check/upgrade-preview",
-          handler: async (req, res) => {
+          auth: "required",
+          handler: async (req, res, peer) => {
             const send = (status, body) => {
               res.writeHead(status, {
                 "content-type": "application/json; charset=utf-8",
@@ -24,7 +25,7 @@ export function createHttpRuntime({
               });
               res.end(JSON.stringify(body));
             };
-            const rejection = requestRejection(ctx, req);
+            const rejection = requestRejection(ctx, req, peer);
             if (rejection !== null)
               return send(rejection, {
                 error: "请求未通过宿主身份与同源校验；请重新打开宿主登录页面",
@@ -65,10 +66,11 @@ export function createHttpRuntime({
               name: "dsh-plugin-compat-check",
               kind: "exact",
               path: "/plugin-compat-check/report",
-              handler: async (req, res) => {
+              auth: "required",
+              handler: async (req, res, peer) => {
                 // 体检结论是本机信息（装了哪些插件、用了哪些 API），
                 // 不该被这台机器上的任意页面读到。
-                const rejection = requestRejection(ctx, req);
+                const rejection = requestRejection(ctx, req, peer);
                 if (rejection !== null) {
                   res.writeHead(rejection, {
                     "content-type": "application/json; charset=utf-8",

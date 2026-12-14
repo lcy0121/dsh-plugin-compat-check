@@ -38,7 +38,6 @@ import path, { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire as __createRequire } from "node:module";
 
-import { requestRejection } from "./lib/local-request.js";
 import { privateDiagnostic } from "./lib/host-resources.js";
 import {
   failureEnvelope,

@@ -24,6 +24,7 @@ async function withHost(
   check,
   authCheck = (req) =>
     req.headers.cookie === "owned-test-session=valid" ? undefined : 401,
+  peerFor,
 ) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-http-boundary-"));
   const home = path.join(root, "home"),
@@ -73,7 +74,7 @@ async function withHost(
       receipt.status = res.statusCode;
     });
     try {
-      await route.handler(req, res);
+      await route.handler(req, res, peerFor?.(req));
     } catch (error) {
       res.writeHead(500);
       res.end(error.message);
@@ -85,12 +86,21 @@ async function withHost(
     );
     apply({
       get: (name) =>
-        name === "connection" ? { requestRejection: authCheck } : undefined,
+        name === "connection"
+          ? peerFor
+            ? {
+                admit: () => {
+                  throw Error("already authenticated");
+                },
+              }
+            : { requestRejection: authCheck }
+          : undefined,
       inject: (deps, fn) => {
         if (!deps.includes("webServer")) return;
         const off = fn({
           webServer: {
             register: (route) => {
+              if (peerFor) assert.equal(route.auth, "required");
               routes.set(route.path, route);
               return () => routes.delete(route.path);
             },
@@ -311,6 +321,105 @@ test("host authentication is required before any report, metadata, preview or re
     assert.equal(res.status, 200);
     assert.equal((await res.json()).ok, true);
   }));
+
+test("0.3 routes admit a live local owner only, including metadata and both state-changing routes", async () => {
+  const controller = new AbortController();
+  const owner = { principal: { kind: "owner" }, signal: controller.signal };
+  let peer;
+  await withHost(
+    async ({ origin, home }) => {
+      const base = origin + "/plugin-compat-check";
+      for (const [p, status] of [
+        [undefined, 503],
+        [null, 503],
+        [{}, 503],
+        [{ principal: owner.principal }, 503],
+        [{ ...owner, principal: { kind: "guest" } }, 403],
+        [{ ...owner, signal: AbortSignal.abort() }, 401],
+      ]) {
+        peer = p;
+        for (const path of [
+          "/report",
+          "/report?metadata=1",
+          "/upgrade-preview",
+          "/reviews",
+          "/history",
+        ]) {
+          const res = await fetch(base + path, {
+            headers: requestHeaders,
+            method: ["/reviews", "/history"].includes(path) ? "POST" : "GET",
+          });
+          assert.equal(res.status, status, path);
+          assert.equal(res.headers.get("cache-control"), "no-store");
+          await res.text();
+        }
+      }
+      peer = owner;
+      for (const headers of [
+        {},
+        { ...requestHeaders, Origin: "https://other.invalid" },
+      ]) {
+        const res = await fetch(base + "/report", { headers });
+        assert.equal(res.status, 403);
+        await res.text();
+      }
+      assert.equal(
+        fs.existsSync(path.join(home, "dsh-plugin-compat-check")),
+        false,
+      );
+      const allowed = await fetch(base + "/report?metadata=1", {
+        headers: requestHeaders,
+      });
+      assert.equal(allowed.status, 200);
+      assert.equal((await allowed.json()).ok, true);
+      controller.abort();
+      const expired = await fetch(base + "/report", {
+        headers: requestHeaders,
+      });
+      assert.equal(expired.status, 401);
+    },
+    undefined,
+    () => peer,
+  );
+});
+
+test("a route peer cannot be replaced with a header or downgraded to a legacy success", () => {
+  const ctx = {
+    get: () => ({
+      admit() {},
+      requestRejection() {
+        return undefined;
+      },
+    }),
+  };
+  const req = {
+    headers: { host: "localhost", "x-dsh-compat-request": "1", peer: "owner" },
+    socket: { remoteAddress: "127.0.0.1" },
+  };
+  assert.equal(LocalRequest.requestRejection(ctx, req), 503);
+  const owner = {
+    principal: { kind: "owner" },
+    signal: new AbortController().signal,
+  };
+  for (const address of ["192.0.2.1", undefined]) {
+    assert.equal(
+      LocalRequest.requestRejection(
+        ctx,
+        { ...req, socket: { remoteAddress: address } },
+        owner,
+      ),
+      403,
+    );
+  }
+  assert.equal(
+    LocalRequest.requestRejection(ctx, req, {
+      get principal() {
+        throw Error("disposed");
+      },
+    }),
+    503,
+  );
+});
 
 test("host auth method is called with its service receiver and failures never downgrade to CSRF-only access", () => {
   const req = {

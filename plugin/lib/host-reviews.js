@@ -134,7 +134,8 @@ export function createReviewRuntime({ resolveNodeModules, log, errText }) {
           name: "dsh-plugin-compat-check/reviews",
           kind: "exact",
           path: "/plugin-compat-check/reviews",
-          handler: async (req, res) => {
+          auth: "required",
+          handler: async (req, res, peer) => {
             const send = (status, body) => {
               res.writeHead(status, {
                 "content-type": "application/json; charset=utf-8",
@@ -142,7 +143,7 @@ export function createReviewRuntime({ resolveNodeModules, log, errText }) {
               });
               res.end(JSON.stringify(body));
             };
-            const rejection = requestRejection(ctx, req);
+            const rejection = requestRejection(ctx, req, peer);
             if (rejection !== null)
               return send(rejection, {
                 ok: false,

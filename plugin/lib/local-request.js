@@ -43,12 +43,26 @@ export function isTrustedRequest(req) {
   }
 }
 
-/** The official synchronous Connection gate owns signatures, expiry and session policy. */
-export function requestRejection(ctx, req) {
+/** The server supplies PeerScope out of band, after its required admission.
+ * Older servers instead expose a synchronous Connection gate. Never re-issue
+ * credentials or fall back to the legacy gate for a rejected or missing Peer. */
+export function requestRejection(ctx, req, peer) {
   if (!isTrustedRequest(req)) return 403;
   try {
+    if (peer !== undefined) {
+      if (!req.socket?.remoteAddress) return 403;
+      const kind = peer?.principal?.kind;
+      const aborted = peer?.signal?.aborted;
+      if (typeof kind !== "string" || typeof aborted !== "boolean") return 503;
+      if (aborted) return 401;
+      return kind === "owner" ? null : 403;
+    }
     const connection = ctx.get?.("connection", false);
-    if (typeof connection?.requestRejection !== "function") return 503;
+    if (
+      typeof connection?.admit === "function" ||
+      typeof connection?.requestRejection !== "function"
+    )
+      return 503;
     const result = connection.requestRejection(req);
     if (result === undefined) return null;
     if (result === 401 || result === 403) return result;

@@ -36,7 +36,8 @@ export function createHistoryRuntime({
           name: "dsh-plugin-compat-check/history",
           kind: "exact",
           path: "/plugin-compat-check/history",
-          handler: async (req, res) => {
+          auth: "required",
+          handler: async (req, res, peer) => {
             const send = (status, body) => {
               if (res.destroyed || res.writableEnded) return;
               res.writeHead(status, {
@@ -45,7 +46,7 @@ export function createHistoryRuntime({
               });
               res.end(JSON.stringify(body));
             };
-            const rejected = requestRejection(ctx, req);
+            const rejected = requestRejection(ctx, req, peer);
             if (rejected !== null)
               return send(rejected, {
                 ok: false,
