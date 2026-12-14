@@ -11,6 +11,7 @@ export async function verifyHostHttpAuth({ url, headers }) {
     "/report?metadata=1",
     "/upgrade-preview?targetVersion=0.2.0-rc.2",
     "/reviews",
+    "/history",
   ]) {
     for (const [kind, credential] of [
       ["missing", {}],
@@ -53,7 +54,12 @@ export async function verifyHostHttpAuth({ url, headers }) {
     headers,
     signal: AbortSignal.timeout(10000),
   });
-  const expiry = await response.json();
+  const body = await response.text();
+  requireTrue(
+    response.ok && body.startsWith("{"),
+    "Auth-expiry fixture HTTP " + response.status,
+  );
+  const expiry = JSON.parse(body);
   requireTrue(
     response.ok && expiry.current === null && expiry.expired === 401,
     "Official signed-session expiry check failed",

@@ -722,8 +722,11 @@ function registerTool(ctx, state) {
           kind: "read",
           rawInput: args || {},
         }),
-        async execute(args) {
+        async execute(input = {}, exec) {
           try {
+            exec?.signal?.throwIfAborted?.();
+            const args = strictToolJson(input);
+            const invalidRequest = toolContract.toolArgumentError(args);
             const wanted =
               args &&
               typeof args.profile === "string" &&
@@ -737,14 +740,14 @@ function registerTool(ctx, state) {
               return strictToolJson(
                 await upgradeToolResult(state, {
                   profile: wanted,
-                  targetVersion: args.upgradeTo,
-                  invalidRequest:
-                    typeof args.upgradeTo !== "string"
-                      ? "upgradeTo 必须为确切 DSH 版本"
-                      : null,
+                  targetVersion:
+                    typeof args.upgradeTo === "string" ? args.upgradeTo : null,
+                  invalidRequest,
                 }),
               );
             }
+            if (invalidRequest)
+              return toolResult(failureEnvelope(invalidRequest), invalidRequest);
             const compat = await serveReport(
               state,
               ctx,

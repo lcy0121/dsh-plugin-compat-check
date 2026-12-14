@@ -1,5 +1,6 @@
 /** Owned host fixture: continuous runtime writes plus the real tool pipeline. */
 import fs from "node:fs";
+import { ownedRejection } from "./owned-route.mjs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { refreshVisibleReport } from "./browser-session.mjs";
@@ -7,8 +8,11 @@ import { TOOL_VERSION } from "../lib/version.mjs";
 
 export function installIssue023Fixture(
   profile,
-  { hostVersion = "0.2.1-rc.5", agentPreset } = {},
+  { hostVersion = "0.2.1-rc.5", agentPreset, hostModule } = {},
 ) {
+  const registry = hostVersion === "0.3.0-rc.2";
+  if (registry && !path.isAbsolute(hostModule ?? ""))
+    throw Error("The owned fixture requires the selected host module");
   const dir = path.join(profile, "node_modules/@acceptance/issues023");
   fs.mkdirSync(path.join(dir, "state"), { recursive: true });
   fs.writeFileSync(
@@ -34,25 +38,45 @@ export function installIssue023Fixture(
     new URL("./owned-tool-invocation.mjs", import.meta.url),
     path.join(dir, "owned-tool-invocation.mjs"),
   );
+  if (registry)
+    fs.copyFileSync(
+      new URL("./registry-tool-checks.mjs", import.meta.url),
+      path.join(dir, "registry-tool-checks.mjs"),
+    );
   fs.writeFileSync(
     path.join(dir, "index.js"),
     `import fs from 'node:fs';
 import {invokeOwnedTool} from './owned-tool-invocation.mjs';
-export const inject=${JSON.stringify(["tools", "webServer", "connection", "agents", ...(agentPreset === undefined ? [] : ["agentPresets"])])};
+${ownedRejection}
+${
+  registry
+    ? `import {createRequire} from 'node:module';
+import {registryChecks} from './registry-tool-checks.mjs';
+import {pathToFileURL} from 'node:url';
+const {ToolStep}=await import(pathToFileURL(createRequire(${JSON.stringify(hostModule)}).resolve('@deepseek-ai/dsh-tools/pipeline')).href);`
+    : "const ToolStep=undefined;"
+}
+export const inject=${JSON.stringify(["tools", "webServer", "connection", "agents", ...(registry ? ["agentPresets", "skills"] : agentPreset === undefined ? [] : ["agentPresets"])])};
 export function apply(ctx){
  const root=${JSON.stringify(dir)};let writes=0;let agentHandle;
+ const check=ToolStep?registryChecks(ctx,ToolStep,${JSON.stringify(profile)}):null;
  const ownedAgent=()=>agentHandle??=ctx.agents.create({sessionId:'owned-issue023',meta:${JSON.stringify({ cwd: profile, ...(agentPreset === undefined ? {} : { agentPreset }) })}${agentPreset === undefined ? "" : ",setup:async(agentCtx)=>{await ctx.agentPresets.mount(agentCtx," + JSON.stringify(agentPreset) + ');agentCtx.tools.restrict({allow:["compat_check"]});}'}});
  ctx.effect(()=>async()=>{if(agentHandle)await (await agentHandle).dispose()});
  const write=()=>{const tmp=root+'/state/next.tmp';fs.writeFileSync(tmp,JSON.stringify({writes:++writes}));fs.renameSync(tmp,root+'/state/video-usage.json')};
  write();let timer;ctx.effect(()=>()=>clearInterval(timer));
- ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/acceptance/issues023',async handler(req,res){
-  const denied=ctx.connection.requestRejection(req);if(denied!==undefined){res.writeHead(denied);res.end('{}');return;}
+ ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/acceptance/issues023',auth:'required',async handler(req,res,peer){
+  const denied=ownedRejection(ctx.connection,req,peer);if(denied!==undefined){res.writeHead(denied);res.end('{}');return;}
   if(req.method!=='GET'||req.headers['x-dsh-compat-request']!=='1'){res.writeHead(403);res.end('{}');return;}
   const mode=new URL(req.url,'http://localhost').searchParams.get('mode');
   if(mode==='start'||mode==='stop'){clearInterval(timer);if(mode==='start')timer=setInterval(write,25);res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({writes}));return;}
+  if(check&&['registry','registry-disabled','registry-restored'].includes(mode)){
+    try{const receipt=await check(mode,(await ownedAgent()).agent);res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(receipt))}
+    catch(e){res.writeHead(500);res.end(JSON.stringify({error:String(e.stack).slice(0,1200)}))}
+    return;
+  }
   if(!['noarg','ordinary','failure','upgrade'].includes(mode)){res.writeHead(400);res.end('{}');return;}
   const before=writes;
-  try{const agent=(await ownedAgent()).agent;const executorSchemas=typeof ctx.tools.selectExecutor==='function'?ctx.tools.selectExecutor(agent).describe(ctx.tools.definitions(agent)).schemas.map(s=>s.name):null;const result=await invokeOwnedTool({tools:ctx.tools,hostVersion:${JSON.stringify(hostVersion)},agent,callId:'issue023-'+mode,name:'compat_check',arguments:mode==='noarg'?undefined:mode==='failure'?{profile:'missing-issue023'}:mode==='upgrade'?{upgradeTo:'0.2.1-rc.3'}:{},signal:AbortSignal.timeout(25000)});
+  try{const agent=(await ownedAgent()).agent;let executorSchemas=null;const result=await invokeOwnedTool({tools:ctx.tools,ToolStep,onDeclarations(names){executorSchemas=names},hostVersion:${JSON.stringify(hostVersion)},agent,callId:'issue023-'+mode,name:'compat_check',arguments:mode==='noarg'?undefined:mode==='failure'?{profile:'missing-issue023'}:mode==='upgrade'?{upgradeTo:'0.2.1-rc.3'}:{},signal:AbortSignal.timeout(25000)});
    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({before,after:writes,executorSchemas,result}));
   }catch(e){res.writeHead(500);res.end(JSON.stringify({error:String(e)}))}
  }}));
@@ -63,6 +87,42 @@ export function apply(ctx){
   pkg.dependencies["@acceptance/issues023"] = "file:" + dir;
   pkg.dsh.profile.bundles.push("@acceptance/issues023");
   fs.writeFileSync(file, JSON.stringify(pkg));
+}
+
+export async function verifyRegistry({ url, headers }, mode) {
+  const response = await fetch(
+    new URL("/acceptance/issues023?mode=" + mode, url),
+    {
+      headers,
+      signal: AbortSignal.timeout(90000),
+    },
+  );
+  const body = await response.text();
+  assert.equal(response.status, 200, body.slice(0, 1200));
+  const result = JSON.parse(body);
+  validateRegistry(result, mode);
+  return result;
+}
+
+export function validateRegistry(result, mode) {
+  assert(["registry", "registry-disabled", "registry-restored"].includes(mode));
+  assert.equal(result?.mode, mode);
+  assert.equal(result.skill, mode !== "registry-disabled");
+  for (const root of ["native", "ptc"]) {
+    if (mode === "registry-disabled")
+      assert.deepEqual(result[root], { unloaded: true });
+    else if (mode === "registry-restored")
+      assert.deepEqual(result[root], { version: TOOL_VERSION, restored: true });
+    else
+      assert.deepEqual(result[root], {
+        version: TOOL_VERSION,
+        ordinary: true,
+        preview: true,
+        argumentsRejected: true,
+        structuredError: true,
+        cancelled: true,
+      });
+  }
 }
 
 export async function verifyIssue023({

@@ -27,12 +27,14 @@ function receipt(version = "0.2.2-rc.2") {
     unavailable: {
       before: structuredClone(snapshot),
       after: structuredClone(snapshot),
-      responses: ["refresh", "metadata", "upgrade", "reviews"].map((id) => ({
-        id,
-        status: 503,
-        noStore: true,
-        noReport: true,
-      })),
+      responses: ["refresh", "metadata", "upgrade", "reviews", "history"].map(
+        (id) => ({
+          id,
+          status: 503,
+          noStore: true,
+          noReport: true,
+        }),
+      ),
     },
     recovered: { status: 200, ok: true, computedAt: "2026-11-15T00:00:00Z" },
     restart: {
@@ -51,7 +53,7 @@ function receipt(version = "0.2.2-rc.2") {
     restartsStopped: true,
   };
 }
-for (const v of ["0.2.2-rc.2", "0.2.2-rc.3", "0.2.2-rc.5"])
+for (const v of ["0.2.2-rc.2", "0.2.2-rc.3", "0.2.2-rc.5", "0.3.0-rc.2"])
   test(
     "auth receipt requires exact host/candidate and persistent-cookie authority policy " +
       v,

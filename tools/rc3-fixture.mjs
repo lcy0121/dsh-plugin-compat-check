@@ -1,7 +1,8 @@
 /** Test-only bridge installed exclusively into an owned temporary profile. */
 import fs from "node:fs";
+import { ownedRejection } from "./owned-route.mjs";
 import path from "node:path";
-export function installRc3Fixture(profile) {
+export function installRc3Fixture(profile, { registry = false } = {}) {
   const dir = path.join(profile, "node_modules/@acceptance/rc3");
   const seededWorkspace = path.join(profile, "rc3-seeded-workspace");
   fs.mkdirSync(seededWorkspace);
@@ -31,13 +32,14 @@ export function installRc3Fixture(profile) {
   );
   fs.writeFileSync(
     path.join(dir, "index.js"),
-    `import fs from 'node:fs';export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle'];export function apply(ctx){
+    `import fs from 'node:fs';${ownedRejection}
+export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle'];export function apply(ctx){
  const receipt=${JSON.stringify(path.join(profile, "rc3-network.json"))};const record=()=>fs.writeFileSync(receipt,JSON.stringify({productionRequests:production}));
  if (${JSON.stringify(process.env.DSC_HTTP_AUTH_ACCEPTANCE === "1")}) {
   const shape=Object.fromEntries(Array.from({length:10000},(_,i)=>['field'+i,'OWNED_VALUE_NOT_FOR_EXPORT']));ctx.provide('hardeningBudget',shape);
-  ctx.inject(['connection','webServer'], auth=>auth.webServer.register({kind:'exact',path:'/acceptance/auth-expiry',handler(req,res){
-   const current=auth.connection.requestRejection(req);if(current!==undefined){res.writeHead(current);res.end('{}');return;}
-   const now=Date.now;let expired;try{Date.now=()=>now()+31*24*60*60*1000;expired=auth.connection.requestRejection(req);}finally{Date.now=now;}
+  ctx.inject(${JSON.stringify(["connection", "webServer", ...(registry ? ["connection.authentication"] : [])])}, auth=>auth.webServer.register({kind:'exact',path:'/acceptance/auth-expiry',auth:'required',handler(req,res,peer){
+   const current=ownedRejection(auth.connection,req,peer);if(current!==undefined){res.writeHead(current);res.end('{}');return;}
+   const now=Date.now;let expired;try{Date.now=()=>now()+31*24*60*60*1000;expired=typeof auth.connection.admit==='function'?auth.connection.admit(req).rejection:auth.connection.requestRejection(req);}finally{Date.now=now;}
    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({current:null,expired}));
   }}));
  }

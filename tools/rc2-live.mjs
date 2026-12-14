@@ -16,6 +16,7 @@ import { installRc3Fixture } from "./rc3-fixture.mjs";
 import {
   installIssue023Fixture,
   verifyIssue023,
+  verifyRegistry,
 } from "./issue023-acceptance.mjs";
 import {
   acceptanceTarget,
@@ -405,9 +406,15 @@ try {
       path.join(upgradeFixture, "index.js"),
       "export function apply(){}\n",
     );
-    if (extendedAcceptance(version)) installRc3Fixture(profile);
+    if (extendedAcceptance(version))
+      installRc3Fixture(profile, acceptanceCapabilities(version));
     if (acceptanceCapabilities(version).candidate)
-      installIssue023Fixture(profile, { hostVersion: version });
+      installIssue023Fixture(profile, {
+        hostVersion: version,
+        hostModule: acceptanceCapabilities(version).registry
+          ? bootDriver().module
+          : undefined,
+      });
     const futureProbeFile = path.join(root, "future-probe.json");
     const host = await boot("rc2-ui", { DSC_PROBE_REPORT: futureProbeFile });
     requireTrue(
@@ -510,7 +517,10 @@ try {
         signal: AbortSignal.timeout(30000),
         ...options,
       });
-      return { status: response.status, body: await response.json() };
+      return {
+        status: response.status,
+        body: response.ok ? await response.json() : await response.text(),
+      };
     };
     const baselineDir = path.join(env.DSH_HOME, "dsh-plugin-compat-check");
     const stateFiles = () =>
@@ -686,30 +696,45 @@ try {
           workspace,
         );
       }
-      const settings = async () => {
-        await evalx(
-          `document.querySelector('button[aria-label="账号菜单"]').click()`,
-        );
-        await poll(
-          () =>
-            evalx(
-              `[...document.querySelectorAll('[role="menuitem"]')].some(b=>b.innerText.startsWith('设置'))`,
-            ),
-          "Settings menu missing",
-        );
-        await evalx(
-          `[...document.querySelectorAll('[role="menuitem"]')].find(b=>b.innerText.startsWith('设置')).click()`,
-        );
-        await poll(
-          () =>
-            evalx(
-              `[...document.querySelectorAll('button')].some(b=>b.innerText==='内置插件')`,
-            ),
-          "Built-in settings entry missing",
-        );
-        await evalx(
-          `[...document.querySelectorAll('button')].find(b=>b.innerText==='内置插件').click()`,
-        );
+      const registry = acceptanceCapabilities(version).registry;
+      const tabByText = (label) =>
+        `[...document.querySelectorAll('[role="tab"]')].find(b=>b.innerText===${JSON.stringify(label)})`;
+      const openCompatibility = async () => {
+        if (registry) {
+          if (!(await evalx(`Boolean(${tabByText("兼容性")})`)))
+            await evalx(
+              `document.querySelector('button[aria-label="插件"]').click()`,
+            );
+          await poll(
+            () => evalx(`Boolean(${tabByText("兼容性")})`),
+            "Plugins compatibility entry missing",
+          );
+          await evalx(`${tabByText("兼容性")}.click()`);
+        } else {
+          await evalx(
+            `document.querySelector('button[aria-label="账号菜单"]').click()`,
+          );
+          await poll(
+            () =>
+              evalx(
+                `[...document.querySelectorAll('[role="menuitem"]')].some(b=>b.innerText.startsWith('设置'))`,
+              ),
+            "Settings menu missing",
+          );
+          await evalx(
+            `[...document.querySelectorAll('[role="menuitem"]')].find(b=>b.innerText.startsWith('设置')).click()`,
+          );
+          await poll(
+            () =>
+              evalx(
+                `[...document.querySelectorAll('button')].some(b=>b.innerText==='内置插件')`,
+              ),
+            "Built-in settings entry missing",
+          );
+          await evalx(
+            `[...document.querySelectorAll('button')].find(b=>b.innerText==='内置插件').click()`,
+          );
+        }
         await poll(
           () =>
             evalx(
@@ -718,7 +743,12 @@ try {
           "Compatibility tab/report not actually rendered",
         );
       };
-      await settings();
+      if (acceptanceCapabilities(version).registry)
+        result.registry = await verifyRegistry(
+          { url: host.url, headers },
+          "registry",
+        );
+      await openCompatibility();
       // The first browser connection lazily initializes host service fields.
       // Capture those inputs through the real refresh button before comparison.
       initial = {
@@ -1040,7 +1070,9 @@ try {
           "Actual installed artifact overview; fixed-case overview/details are also exercised by component tests. Not business certification.",
       };
       await evalx(
-        `[...document.querySelectorAll('button')].find(b=>b.innerText==='关闭').click();document.querySelector('button[aria-label="插件"]').click()`,
+        registry
+          ? `${tabByText("已安装")}.click()`
+          : `[...document.querySelectorAll('button')].find(b=>b.innerText==='关闭').click();document.querySelector('button[aria-label="插件"]').click()`,
       );
       const toggle = `document.querySelector('button[aria-label="启用 dsh-plugin-compat-check"]')`;
       await poll(
@@ -1104,6 +1136,11 @@ try {
           return false;
         }
       }, "Upgrade route survived disable");
+      if (acceptanceCapabilities(version).registry)
+        result.registryDisabled = await verifyRegistry(
+          { url: host.url, headers },
+          "registry-disabled",
+        );
       await evalx(`${toggle}.click()`);
       await poll(
         () => evalx(`${toggle}?.getAttribute('aria-checked')==='true'`),
@@ -1137,8 +1174,13 @@ try {
         "Upgrade route did not recover after enable",
         40000,
       );
+      if (acceptanceCapabilities(version).registry)
+        result.registryRestored = await verifyRegistry(
+          { url: host.url, headers },
+          "registry-restored",
+        );
       result.upgradePreview.routeRemovedAndRestored = true;
-      await settings();
+      await openCompatibility();
       if (process.env.DSC_UI018_ACCEPTANCE === "1") {
         requireTrue(
           await evalx(
@@ -1151,8 +1193,9 @@ try {
 
       result.ui = {
         available: true,
-        navigation:
-          "Account menu > Settings > Built-in plugins > Compatibility",
+        navigation: registry
+          ? "Sidebar > Plugins > Compatibility"
+          : "Account menu > Settings > Built-in plugins > Compatibility",
         tabCount: await evalx(
           `[...document.querySelectorAll('[role="tab"]')].filter(b=>b.innerText==='兼容性').length`,
         ),

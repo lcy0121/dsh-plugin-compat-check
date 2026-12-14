@@ -82,6 +82,18 @@ test("same-target requests can share an in-flight preflight while a different ta
   execute(
     `const a=request('targetVersion=0.2.1-rc.2');const b=request('targetVersion=0.2.1-rc.2');const c=request('targetVersion=0.2.0-rc.2');const results=await Promise.all([a,b,c]);assert.equal(results[0].body.ok,true);assert.equal(results[1].body.ok,true);assert.equal(results[0].body.artifact.sha256,results[1].body.artifact.sha256);assert.equal(results[2].body.ok,false);assert.match(results[2].body.error,/正在运行/);assert(!fs.existsSync(root+'/home/dsh-plugin-compat-check'));`,
   ));
+test("tool arguments are validated before any implicit default profile scan", () =>
+  execute(
+    `for(const args of [{profile:123},{profile:"  "},{other:true},[],null]){
+      const out=await tool.execute(args);assert.equal(out.ok,false);assert.equal(out.exitCode,3);assert.equal(out.report.ok,false);
+      assert.doesNotMatch(out.error,/file:|\\n/);
+      assert.equal(out.cache,null);assert.equal(out.baseline,null);
+    }
+    const upgrade=await tool.execute({profile:42,upgradeTo:'0.2.1-rc.2'});assert.equal(upgrade.upgradePreview.exitCode,3);assert.match(upgrade.error,/profile/);
+    const cancelled=await tool.execute({}, {signal:AbortSignal.abort()});assert.equal(cancelled.exitCode,3);
+    assert(!fs.existsSync(root+'/home/dsh-plugin-compat-check'));`,
+  ));
+
 test("invalid upgrade tool arguments retain the preview failure identity rather than ordinary report output", () =>
   execute(
     `const out=await tool.execute({upgradeTo:42});assert.equal(out.ok,false);assert.equal(out.report,null);assert.equal(out.upgradePreview.kind,'plugin-compat-check/upgrade-preview');assert.equal(out.upgradePreview.exitCode,3);assert.equal(out.baseline,null);assert.equal(out.cache,null);`,

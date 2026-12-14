@@ -199,3 +199,83 @@ test("activation receives one captured modelSelection, including Agent route fal
   assert.equal(reads, 1);
   assert.equal(disposed, 2);
 });
+
+test("0.3 captures a single exact step, including a scoped PTC declaration", async () => {
+  const agent = {},
+    signal = new AbortController().signal;
+  let root = "compat_check",
+    captured = 0,
+    dispatched = 0;
+  let envelope = {
+    logs: [JSON.stringify({ callId: "step", value: { ok: true } })],
+  };
+  const step = {
+    get declarations() {
+      return [{ name: root }];
+    },
+  };
+  const tools = {
+    selectExecutor: () => assert.fail("executor must not be consulted"),
+    resolve: () => assert.fail("legacy tool set"),
+    async execute(request) {
+      dispatched++;
+      assert.equal(request.agent, agent);
+      assert.equal(request.signal, signal);
+      assert.equal(request.toolStep, step);
+      assert(!Object.hasOwn(request, "toolSet"));
+      const [block] = request.calls;
+      assert.equal(block.name, root);
+      if (root === "run_code") {
+        const { code } = JSON.parse(block.arguments);
+        assert.match(code, /inspect\(JSON.stringify/);
+        assert.match(code, /await tools\["compat_check"\]/);
+      }
+      return {
+        results: [
+          {
+            callId: "step",
+            result: {
+              isError: false,
+              value: root === "run_code" ? envelope : { ok: true },
+            },
+          },
+        ],
+      };
+    },
+  };
+  const args = {
+    tools,
+    agent,
+    signal,
+    hostVersion: "0.3.0-rc.2",
+    callId: "step",
+    name: "compat_check",
+  };
+  await assert.rejects(invokeOwnedTool(args), /ToolStep/);
+  args.ToolStep = {
+    capture(service, owner) {
+      assert.equal(service, tools);
+      assert.equal(owner, agent);
+      captured++;
+      return step;
+    },
+  };
+  assert.equal((await invokeOwnedTool(args)).value.ok, true);
+  root = "run_code";
+  assert.equal((await invokeOwnedTool(args)).value.ok, true);
+  for (const bad of [
+    { logs: [] },
+    { ...envelope, outputTruncated: true },
+    { logs: ["{}", "{}"] },
+    { logs: ['{"callId":"other","value":{}}'] },
+    { logs: ["malformed"] },
+    { result: { ok: true } },
+  ]) {
+    envelope = bad;
+    await assert.rejects(invokeOwnedTool(args));
+  }
+  assert.equal(captured, dispatched);
+  root = "unknown";
+  await assert.rejects(invokeOwnedTool(args), /does not expose/);
+  assert.equal(captured, dispatched + 1);
+});

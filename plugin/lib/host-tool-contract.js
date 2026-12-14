@@ -75,6 +75,20 @@ export function toolResult(compat, text) {
   });
 }
 
+// Raw ToolDefinition registrations receive parsed JSON. DSH only guarantees
+// schema validation for defineTool(), so reject invalid requests here too.
+export function toolArgumentError(args) {
+  if (!args || typeof args !== "object" || Array.isArray(args))
+    return "compat_check 参数必须是对象";
+  for (const key of Object.keys(args)) {
+    if (key !== "profile" && key !== "upgradeTo")
+      return "compat_check 仅接受 profile 和 upgradeTo";
+    if (typeof args[key] !== "string" || !args[key].trim())
+      return key + " 必须为非空字符串";
+  }
+  return null;
+}
+
 export function toolSchemas() {
   return {
     parameters: {
@@ -83,6 +97,7 @@ export function toolSchemas() {
       properties: {
         upgradeTo: {
           type: "string",
+          minLength: 1,
           description:
             "Optional exact target DSH version for static upgrade preflight; known catalogues: " +
             SUPPORTED_PREVIEW_VERSIONS.join(", ") +
@@ -90,6 +105,7 @@ export function toolSchemas() {
         },
         profile: {
           type: "string",
+          minLength: 1,
           description:
             'Optional profile name to inspect (e.g. "desktop"). Defaults to the profile this ' +
             "DSH instance is running when it can be determined. An explicit profile is required otherwise; no profile is guessed.",

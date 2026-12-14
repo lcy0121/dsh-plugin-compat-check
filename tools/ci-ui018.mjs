@@ -6,6 +6,7 @@ import {
 } from "./acceptance-target.mjs";
 /** One private tgz, one actual-host UI run, and provenance-bound CI evidence. */
 import fs from "node:fs";
+import { validateRegistry } from "./issue023-acceptance.mjs";
 import { scrollChanged } from "./ui025-viewport.mjs";
 import path from "node:path";
 import os from "node:os";
@@ -35,6 +36,11 @@ export function validateUi018Evidence(
     "exact requested host",
   );
   const capabilities = acceptanceCapabilities(expectedVersion);
+  if (capabilities.registry) {
+    validateRegistry(result.registry, "registry");
+    validateRegistry(result.registryDisabled, "registry-disabled");
+    validateRegistry(result.registryRestored, "registry-restored");
+  }
   if (capabilities.candidate) {
     for (const key of [
       "realHost",

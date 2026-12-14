@@ -1,5 +1,6 @@
 /** Same-candidate HTTP auth/fail-closed/restart acceptance in owned npm profiles. */
 import fs from "node:fs";
+import { ownedRejection, ownedOutage } from "./owned-route.mjs";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -47,6 +48,7 @@ export function validateAuthAcceptance(r, expectedVersion, expectedSha) {
       ["metadata", 503, true, true],
       ["upgrade", 503, true, true],
       ["reviews", 503, true, true],
+      ["history", 503, true, true],
     ],
   );
   assert(
@@ -222,7 +224,9 @@ export async function runAuthAcceptance(
     );
     fs.writeFileSync(
       path.join(dir, "index.js"),
-      `import {ReportService} from ${JSON.stringify(pathToFileURL(path.join(installed, "kernel/lib/report-service.mjs")).href)};import wt from 'node:worker_threads';import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';export const inject=['webServer','connection'];export function apply(ctx){const counters={gets:0,starts:0,workers:0,writes:0};for(const holder of [fs,fs.promises])for(const key of ['writeFile','writeFileSync','appendFile','appendFileSync','rename','renameSync','mkdir','mkdirSync','unlink','unlinkSync','rm','rmSync']){if(typeof holder[key]!=='function')continue;const original=holder[key];holder[key]=function(...args){if(args.slice(0,2).some(p=>typeof p==='string'&&p.startsWith(process.env.DSH_HOME+'/')))counters.writes++;return original.apply(this,args)};ctx.effect(()=>()=>{holder[key]=original;syncBuiltinESMExports()})}syncBuiltinESMExports();const beforeProbe=counters.writes,probe=process.env.DSH_HOME+'/auth025-write-probe';fs.writeFileSync(probe,'owned acceptance write probe');fs.unlinkSync(probe);const writeProbeConfirmed=counters.writes===beforeProbe+2;for(const key of ['get','start']){const original=ReportService.prototype[key];ReportService.prototype[key]=function(...args){counters[key==='get'?'gets':'starts']++;return original.apply(this,args)};ctx.effect(()=>()=>{ReportService.prototype[key]=original})}const W=wt.Worker;wt.Worker=class extends W{constructor(...args){if(String(args[0]).includes(${JSON.stringify(installed)}))counters.workers++;super(...args)}};syncBuiltinESMExports();ctx.effect(()=>()=>{wt.Worker=W;syncBuiltinESMExports()});const connection=ctx.connection,descriptor=Object.getOwnPropertyDescriptor(connection,'requestRejection'),gate=connection.requestRejection.bind(connection);let disabled=false;const restore=()=>{if(descriptor)Object.defineProperty(connection,'requestRejection',descriptor);else delete connection.requestRejection;disabled=false;};ctx.effect(()=>restore);ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/acceptance/auth025',async handler(req,res){const reject=gate(req);if(reject!==undefined){res.writeHead(reject);res.end('{}');return;}if(req.method!=='POST'||req.headers['x-dsh-compat-request']!=='1'){res.writeHead(403);res.end('{}');return;}const action=new URL(req.url,'http://localhost').searchParams.get('action');if(action==='disable'){Object.defineProperty(connection,'requestRejection',{configurable:true,writable:true,value:undefined});disabled=true;}else if(action==='restore')restore();res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({counters,writeProbeConfirmed,disabled,available:typeof connection.requestRejection==='function'}));}}));}`,
+      `import {ReportService} from ${JSON.stringify(pathToFileURL(path.join(installed, "kernel/lib/report-service.mjs")).href)};import wt from 'node:worker_threads';import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';export const inject=['webServer','connection'];export function apply(ctx){const counters={gets:0,starts:0,workers:0,writes:0};for(const holder of [fs,fs.promises])for(const key of ['writeFile','writeFileSync','appendFile','appendFileSync','rename','renameSync','mkdir','mkdirSync','unlink','unlinkSync','rm','rmSync']){if(typeof holder[key]!=='function')continue;const original=holder[key];holder[key]=function(...args){if(args.slice(0,2).some(p=>typeof p==='string'&&p.startsWith(process.env.DSH_HOME+'/')))counters.writes++;return original.apply(this,args)};ctx.effect(()=>()=>{holder[key]=original;syncBuiltinESMExports()})}syncBuiltinESMExports();const beforeProbe=counters.writes,probe=process.env.DSH_HOME+'/auth025-write-probe';fs.writeFileSync(probe,'owned acceptance write probe');fs.unlinkSync(probe);const writeProbeConfirmed=counters.writes===beforeProbe+2;for(const key of ['get','start']){const original=ReportService.prototype[key];ReportService.prototype[key]=function(...args){counters[key==='get'?'gets':'starts']++;return original.apply(this,args)};ctx.effect(()=>()=>{ReportService.prototype[key]=original})}const W=wt.Worker;wt.Worker=class extends W{constructor(...args){if(String(args[0]).includes(${JSON.stringify(installed)}))counters.workers++;super(...args)}};syncBuiltinESMExports();ctx.effect(()=>()=>{wt.Worker=W;syncBuiltinESMExports()});${ownedRejection}
+${ownedOutage}
+const outage=ownedOutage(ctx);let disabled=false;ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/acceptance/auth025',auth:'required',async handler(req,res,peer){const reject=outage.gate(req,peer);if(reject!==undefined){res.writeHead(reject);res.end('{}');return;}if(req.method!=='POST'||req.headers['x-dsh-compat-request']!=='1'){res.writeHead(403);res.end('{}');return;}const action=new URL(req.url,'http://localhost').searchParams.get('action');if(action==='disable'||action==='restore'){disabled=action==='disable';outage.change(disabled);}res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({counters,writeProbeConfirmed,disabled,available:outage.available()}));}}));}`,
     );
     const p = path.join(profile, "package.json"),
       pkg = JSON.parse(fs.readFileSync(p));
@@ -238,6 +242,14 @@ export async function runAuthAcceptance(
         headers,
         signal: AbortSignal.timeout(60000),
       });
+      // The host can reject a request before routing it to the JSON handler.
+      if (!response.ok) {
+        const denied = await response.text();
+        assert(
+          !denied.includes('"nodeModules"') && !denied.includes('"report"'),
+        );
+        return { status: response.status, body: null };
+      }
       return { status: response.status, body: await response.json() };
     };
     const admin = async (url, headers, action) => {
@@ -307,6 +319,7 @@ export async function runAuthAcceptance(
       ["metadata", "/report?metadata=1", "GET"],
       ["upgrade", "/upgrade-preview?targetVersion=0.2.2-rc.1", "GET"],
       ["reviews", "/reviews", "POST"],
+      ["history", "/history", "GET"],
     ]) {
       const x = await fetch(
         new URL("/plugin-compat-check" + route, first.url),
