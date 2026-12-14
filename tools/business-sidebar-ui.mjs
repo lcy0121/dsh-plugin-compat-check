@@ -5,6 +5,7 @@ import {
   sidebarPin,
   sidebarFeatures,
   savedDocumentBytes,
+  waitForSidebarSession,
 } from "./business-sidebar.mjs";
 import { businessOutcome } from "./business-metrics.mjs";
 export const previousSidebarPin = {
@@ -80,13 +81,7 @@ export const previousEditorFeatures = editorFeatures.map((f) => ({
 }));
 export async function openOwnedSidebar(driver) {
   const { navigate, url, poll, evalx, workspace } = driver;
-  await poll(() => {
-    const marker = path.join(workspace, "fixture.json");
-    if (!fs.existsSync(marker)) return false;
-    const d = JSON.parse(fs.readFileSync(marker));
-    if (d.stage === "error") throw Error("Owned session fixture: " + d.error);
-    return d.stage === "ready";
-  }, "Owned session fixture did not become ready");
+  await waitForSidebarSession(workspace, poll);
   await navigate(url, { discardChanges: true });
   await poll(
     () =>
@@ -181,6 +176,28 @@ export async function openEditorFile(driver, file) {
   );
   return { available: true };
 }
+// Chromium may treat multiline insertText as a single composition. Send
+// native line breaks, then verify the entire short fixture before saving.
+export async function insertDocument(chrome, text) {
+  const lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
+    if (index) {
+      for (const type of ["keyDown", "keyUp"])
+        await chrome.send("Input.dispatchKeyEvent", {
+          type,
+          key: "Enter",
+          code: "Enter",
+          windowsVirtualKeyCode: 13,
+        });
+    }
+    if (line) await chrome.send("Input.insertText", { text: line });
+  }
+}
+const editorMatches = (evalx, text) =>
+  evalx(
+    `(()=>{const e=[...document.querySelectorAll('.cm-content')].find(e=>e.getClientRects().length);return !!e&&[...e.querySelectorAll('.cm-line')].map(row=>row.textContent).join('\\n')===${JSON.stringify(text)};})()`,
+  );
+
 export async function editorCases(driver) {
   const {
     workspace,
@@ -258,13 +275,10 @@ export async function editorCases(driver) {
         windowsVirtualKeyCode: 65,
         modifiers,
       });
-      await chrome.send("Input.insertText", { text: content });
+      await insertDocument(chrome, content);
       await poll(
-        () =>
-          evalx(
-            `([...document.querySelectorAll('.cm-content')].find(e=>e.getClientRects().length)?.innerText ?? '').includes(${JSON.stringify(phase + " 中文 🐟")})`,
-          ),
-        "Native editor input was not reflected",
+        () => editorMatches(evalx, content),
+        "Native editor input was not fully reflected",
       );
       const start = await armFault(
         control === "http-503" ? "/sidebar/write" : null,
@@ -281,9 +295,7 @@ export async function editorCases(driver) {
         );
       await openOwnedSidebar(driver);
       await openEditorFile(driver, file);
-      const uiAfterReload = await evalx(
-        `([...document.querySelectorAll('.cm-content')].find(e=>e.getClientRects().length)?.innerText ?? '').includes(${JSON.stringify(phase + " 中文 🐟")})`,
-      );
+      const uiAfterReload = await editorMatches(evalx, content);
       const observed = {
         actionAvailable,
         ...(response ? { requestStatus: response.status } : {}),

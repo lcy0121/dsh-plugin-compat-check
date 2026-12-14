@@ -1,7 +1,7 @@
 /** Browser-only market controls. Navigation readiness never requires a business action. */
 import { businessOutcome } from "./business-metrics.mjs";
 // Serialized into the owned browser; do not capture Node state here.
-export function marketNavigationStep(tab) {
+export function marketNavigationStep(tab, sidebarEntry = false) {
   const visible = (e) =>
     e &&
     e.isConnected &&
@@ -17,17 +17,23 @@ export function marketNavigationStep(tab) {
     cont.click();
     return false;
   }
-  const root = document.querySelector("[data-dsh-market-root]");
+  const root = [...document.querySelectorAll("[data-dsh-market-root]")].find(
+    (e) => visible(e) && e.dataset.dshMarketTab,
+  );
   if (visible(root)) {
     if (root.dataset.dshMarketTab === tab) {
       // The independently identified card is ready even if its business controls are absent.
-      return [...root.querySelectorAll("a[title]")].some(
+      return [
+        ...root.querySelectorAll(
+          'a[title], button[title][class*="_nmButton"], [class*="_irowNameText"]',
+        ),
+      ].some(
         (a) =>
           visible(a) &&
           [
             "dsh-plugin-compat-check",
             "dsh-plugin-compat-check#plugin",
-          ].includes(a.title),
+          ].includes(a.title || a.innerText.trim()),
       );
     }
     const target = [...root.querySelectorAll("button")].find(
@@ -45,6 +51,12 @@ export function marketNavigationStep(tab) {
     market.click();
     return false;
   }
+  // On older hosts this opens the package manager, not Market settings.
+  const plugins = sidebarEntry && button("插件");
+  if (plugins) {
+    plugins.click();
+    return false;
+  }
   const settings = [...document.querySelectorAll('[role="menuitem"]')].find(
     (b) => visible(b) && b.innerText.startsWith("设置"),
   );
@@ -59,16 +71,22 @@ export function marketNavigationStep(tab) {
 }
 /** A card can mount before the independent notes/favorites read and React commit. */
 export async function openMarketDocument(driver, url, tab) {
-  const { chrome, navigate, evalx, poll } = driver;
+  const { chrome, navigate, evalx, poll, sidebarEntry = false } = driver;
   let cursor = chrome.events.length;
   const reads = new Map();
   await navigate(url);
+  // A POST from the previous document may still trigger a background refresh
+  // while Page.navigate is in flight. Its response cannot attest this page.
+  const { frameTree } = await chrome.send("Page.getFrameTree");
+  const loaderId = frameTree.frame.loaderId;
+  if (!loaderId) throw Error("Market document loader is unknown");
   const readState = () => {
     for (; cursor < chrome.events.length; cursor++) {
       const event = chrome.events[cursor],
         p = event.params;
       if (
         event.method === "Network.requestWillBeSent" &&
+        p.loaderId === loaderId &&
         p.request.method === "GET" &&
         new URL(p.request.url).pathname === "/dsh-market/installed"
       )
@@ -92,20 +110,43 @@ export async function openMarketDocument(driver, url, tab) {
     );
   };
   const navigateToCard = () =>
-    evalx(`(${marketNavigationStep})(${JSON.stringify(tab)})`);
-  await poll(async () => {
-    const card = await navigateToCard();
-    const loaded = readState();
-    if (!card || !loaded) return false;
-    // Host hydration can revoke the settings route after the card/data are ready.
-    // Recheck navigation after rendering, without requiring a desired value or
-    // business control; if reopened, its own new read must finish as well.
-    await evalx(
-      "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+    evalx(
+      `(${marketNavigationStep})(${JSON.stringify(tab)},${Boolean(sidebarEntry)})`,
     );
-    const stillCard = await navigateToCard();
-    return readState() && stillCard;
-  }, "Market target card and installed-state request did not settle");
+  let sawCard = false;
+  try {
+    await poll(async () => {
+      const card = await navigateToCard();
+      sawCard ||= card;
+      const loaded = readState();
+      if (!card || !loaded) return false;
+      // Host hydration can revoke the settings route after the card/data are ready.
+      // Recheck navigation after rendering, without requiring a desired value or
+      // business control; if reopened, its own new read must finish as well.
+      await evalx(
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      );
+      const stillCard = await navigateToCard();
+      return readState() && stillCard;
+    }, "Market target card and installed-state request did not settle");
+  } catch (error) {
+    const settled = [...reads.values()].filter(
+      (r) => r.finished && r.status === 200,
+    ).length;
+    throw Error(
+      error.message +
+        " (" +
+        tab +
+        ", card=" +
+        sawCard +
+        ", complete reads=" +
+        settled +
+        "/" +
+        reads.size +
+        ")",
+      { cause: error },
+    );
+  }
 }
 export function marketControl(feature, action = "observe", desired) {
   const visible = (e) =>
@@ -114,14 +155,23 @@ export function marketControl(feature, action = "observe", desired) {
     e.getClientRects().length &&
     !e.closest("[inert]") &&
     !e.disabled;
-  const root = document.querySelector("[data-dsh-market-root]");
+  const roots = [...document.querySelectorAll("[data-dsh-market-root]")].filter(
+    visible,
+  );
+  const root =
+    roots.find((e) => e.dataset.dshMarketTab) ??
+    (roots.length === 1 ? roots[0] : null);
   let card =
     root &&
-    [...root.querySelectorAll("a[title]")].find(
+    [
+      ...root.querySelectorAll(
+        'a[title], button[title][class*="_nmButton"], [class*="_irowNameText"]',
+      ),
+    ].find(
       (a) =>
         visible(a) &&
         ["dsh-plugin-compat-check", "dsh-plugin-compat-check#plugin"].includes(
-          a.title,
+          a.title || a.innerText.trim(),
         ),
     );
   while (card && ![...card.classList].some((c) => /_(irow|card)$/.test(c)))

@@ -125,6 +125,15 @@ export function installSidebarFixture(
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
   return source;
 }
+export async function waitForSidebarSession(workspace, poll) {
+  await poll(() => {
+    const marker = path.join(workspace, "fixture.json");
+    if (!fs.existsSync(marker)) return false;
+    const d = JSON.parse(fs.readFileSync(marker));
+    if (d.stage === "error") throw Error("Owned session fixture: " + d.error);
+    return d.stage === "ready";
+  }, "Owned session fixture did not become ready");
+}
 export async function sidebarCases(driver) {
   const {
     workspace,

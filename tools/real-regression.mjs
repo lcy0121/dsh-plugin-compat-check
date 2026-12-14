@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
+import { checkAdmission, validateAdmission } from "./business-admission.mjs";
 import { scoreBusiness } from "./business-metrics.mjs";
 import { holdoutPostconditions } from "./business-holdout.mjs";
 import { stopOwnedChild } from "../lib/owned-process.mjs";
@@ -19,6 +20,7 @@ const manifests = Object.freeze({
   "0.2.2-rc.2": "-rc22-2",
   "0.2.2-rc.3": "-rc22-3",
   "0.2.2-rc.5": "-rc22-5",
+  "0.3.0-rc.2": "-rc30-2",
 });
 
 export function createRegression(version = "0.2.1-rc.2") {
@@ -209,6 +211,12 @@ export function createRegression(version = "0.2.1-rc.2") {
       read = (_dir, name) => evidence.json(name);
     const pin = manifest.suites.find((row) => row.suite === suite);
     check(pin, "Unknown fixed regression suite");
+    if (pin.admission)
+      return validateAdmission(
+        read(dir, "admission.json"),
+        pin,
+        manifest.dshVersion,
+      );
     const predictions = read(dir, "predictions.json"),
       labels = read(dir, "labels.json"),
       measurement = read(dir, "measurement.json");
@@ -226,6 +234,12 @@ export function createRegression(version = "0.2.1-rc.2") {
     );
     for (const key of ["publishedTarballSha256", "publishedIntegrity"])
       check(artifact[key] === pin[key], "Pinned artifact " + key + " mismatch");
+    if (version === "0.3.0-rc.2" && pin.sourceHashes)
+      equal(
+        artifact.sourceHashes,
+        pin.sourceHashes,
+        "Reviewed source file hashes differ",
+      );
     check(
       artifact.catalogueHash === manifest.catalogueHash,
       "Pinned API catalogue mismatch",
@@ -307,7 +321,10 @@ export function createRegression(version = "0.2.1-rc.2") {
               !expected.observed.persisted,
           "Independent byte evidence differs: " + expected.caseId,
         );
-        if (suite === "sidebar-ui-previous")
+        if (
+          suite === "sidebar-ui-previous" &&
+          expected.boundary === "natural-service-dependency"
+        )
           equal(
             row.preconditionEvidence,
             { path: "/sidebar/api/fs.trees", status: 405, method: "POST" },
@@ -395,7 +412,10 @@ export function createRegression(version = "0.2.1-rc.2") {
         sl.collectedAt === labels.collectedAt,
         "Service label time differs",
       );
-      if (suite === "sidebar-ui-previous")
+      if (
+        suite === "sidebar-ui-previous" &&
+        pin.cases.some((c) => c.boundary === "natural-service-dependency")
+      )
         check(
           obs.root.webRuntime?.status === "absent",
           "Natural failure required webRuntime absence evidence missing",
@@ -445,8 +465,17 @@ export function createRegression(version = "0.2.1-rc.2") {
     const boundaries = entries.flatMap((entry) => entry.boundaries || []);
     const knownSuites = [...new Set(entries.map((e) => e.suite))]
       .map((s) => manifest.suites.find((p) => p.suite === s))
-      .filter(Boolean);
+      .filter((p) => p && !p.admission);
     const summary = {
+      ...(manifest.suites.some((p) => p.admission)
+        ? {
+            verifiedAdmissionRejections: entries.filter(
+              (e) =>
+                e.status === "passed" &&
+                e.admission?.outcome === "version-rejected",
+            ).length,
+          }
+        : {}),
       independentPackageFamilies: new Set(knownSuites.map((p) => p.package))
         .size,
       pinnedArtifacts: new Set(
@@ -500,11 +529,28 @@ export function createRegression(version = "0.2.1-rc.2") {
       accountCalls: 0,
       entries,
       scope:
-        "Green means fixed normal/failure/recovery outcomes were reproduced, with FP/FN retained by mode. This is not compatibility for all plugins or ecosystem accuracy. Historical replay is not current certification.",
+        "Green means fixed normal/failure/recovery outcomes were reproduced, with FP/FN retained by mode. This is not compatibility for all plugins or ecosystem accuracy. Historical replay is not current certification." +
+        (manifest.suites.some((p) => p.admission)
+          ? " Installation rejections are verified separately and carry no business score."
+          : ""),
     };
   }
   function validateRecordedCohort(dir, item, samples) {
     const result = validateCohort(dir, item.suite);
+    if (result.admission) {
+      const { observedAt, sampleId } = result.admission;
+      check(
+        time(observedAt) >= time(item.startedAt) &&
+          time(observedAt) <= time(item.completedAt),
+        "Admission outside recorded window",
+      );
+      check(
+        !samples.has(sampleId),
+        "Duplicate admission sample across repeats",
+      );
+      samples.add(sampleId);
+      return result;
+    }
     const prediction = result.modes.static;
     check(
       time(read(dir, "predictions.json").predictedAt) >= time(item.startedAt) &&
@@ -600,6 +646,8 @@ export function createRegression(version = "0.2.1-rc.2") {
    * host/browser groups before the outer CLI process can be forcibly stopped. */
   async function liveChild(suite, dir, signal) {
     const pin = manifest.suites.find((row) => row.suite === suite);
+    if (pin.admission)
+      return checkAdmission(pin, manifest.dshVersion, dir, signal);
     const args = [
       path.join(repo, "tools/business-labels.mjs"),
       "--live",
@@ -696,6 +744,15 @@ export function createRegression(version = "0.2.1-rc.2") {
         manifestSha256: sha(fs.readFileSync(manifestPath)),
         repeats: repeat,
         runnerSources: {
+          ...(manifest.suites.some((p) => p.admission)
+            ? {
+                "tools/business-admission.mjs": sha(
+                  fs.readFileSync(
+                    path.join(repo, "tools/business-admission.mjs"),
+                  ),
+                ),
+              }
+            : {}),
           "tools/real-regression.mjs": sha(
             fs.readFileSync(fileURLToPath(import.meta.url)),
           ),

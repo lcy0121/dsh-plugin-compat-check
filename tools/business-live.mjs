@@ -2,6 +2,7 @@
  * source predictions. All state, profiles, child groups and browser are owned.
  */
 import fs from "node:fs";
+import { rc30BusinessPlan } from "./business-rc30.mjs";
 import { acceptanceTarget } from "./acceptance-target.mjs";
 import { isolatedEnvironment } from "../lib/execution-environment.mjs";
 import { catalogPathFor } from "../lib/catalog.mjs";
@@ -139,7 +140,7 @@ export async function runBusiness({
   const editor = suite.startsWith("sidebar-ui")
     ? await import("./business-sidebar-ui.mjs")
     : null;
-  const features = holdout
+  const legacyFeatures = holdout
     ? holdout.holdoutFeatures(suite)
     : model
       ? model.modelFeatures
@@ -150,7 +151,7 @@ export async function runBusiness({
         : sidebar
           ? sidebar.sidebarFeatures
           : marketFeatures;
-  const pin = (holdout
+  const legacyPin = (holdout
     ? holdout.holdoutPin(suite)
     : model
       ? model.modelPin
@@ -273,9 +274,13 @@ export async function runBusiness({
       return {
         applicable: false,
         dshVersion: version,
-        reason:
-          "Pinned business cohort is only certified for0.2.1-rc.2; no legacy business certification.",
+        reason: "No reviewed business cohort for this host version.",
       };
+    const revised = rc30BusinessPlan(version, suite, legacyFeatures);
+    const { features, pin } = revised ?? {
+      features: legacyFeatures,
+      pin: legacyPin,
+    };
     await exec("dsh", [
       "--profile",
       "business",
@@ -301,7 +306,7 @@ export async function runBusiness({
       ? sidebar.installSidebarFixture(
           profile,
           workspace,
-          Boolean(editor || model),
+          Boolean(editor || model || revised),
           modelContext
             ? {
                 provider: modelContext.provider,
@@ -357,6 +362,12 @@ export async function runBusiness({
       harnessSources: Object.fromEntries(
         [
           "tools/business-live.mjs",
+          ...(revised
+            ? [
+                "tools/business-rc30.mjs",
+                "tools/real-regression-manifest-rc30-2.json",
+              ]
+            : []),
           "tools/browser-session.mjs",
           ...(holdout
             ? ["tools/business-holdout.mjs", "tools/business-observation.mjs"]
@@ -471,24 +482,44 @@ export async function runBusiness({
       install: "dsh plugin --profile web add dsh-plugin-compat-check",
     };
     if (!sidebar && !holdout) {
-      server = http.createServer((req, res) => {
-        if (req.url !== "/plugins.json") {
-          res.writeHead(404).end();
-          return;
-        }
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(
-          JSON.stringify({
-            updated: "2026-10-18",
-            count: 1,
-            categories: { dev: { zh: "开发与运行时", en: "Development" } },
-            plugins: [entry],
-          }),
-        );
+      const payload = JSON.stringify({
+        updated: "2026-10-18",
+        count: 1,
+        categories: { dev: { zh: "开发与运行时", en: "Development" } },
+        plugins: [entry],
       });
-      await new Promise((r) => server.listen(0, "127.0.0.1", r));
-      env.DSHM_REGISTRY_URL =
-        "http://127.0.0.1:" + server.address().port + "/plugins.json";
+      if (revised) {
+        // 1.88 can append a public npm fallback even with a registry URL.
+        // Bind one local source and disable public discovery in this owned home.
+        const local = path.join(home, "dsh-market");
+        fs.mkdirSync(local, { recursive: true, mode: 0o700 });
+        const file = path.join(local, "plugins.json");
+        fs.writeFileSync(file, payload, { flag: "wx", mode: 0o600 });
+        env.DSH_MARKET_POLICY = path.join(local, "policy.json");
+        fs.writeFileSync(
+          env.DSH_MARKET_POLICY,
+          JSON.stringify({
+            publicCatalog: false,
+            userCatalogs: false,
+            comments: false,
+            telemetry: false,
+            catalogs: [{ id: "fixture", file }],
+          }),
+          { flag: "wx", mode: 0o600 },
+        );
+      } else {
+        server = http.createServer((req, res) => {
+          if (req.url !== "/plugins.json") {
+            res.writeHead(404).end();
+            return;
+          }
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(payload);
+        });
+        await new Promise((r) => server.listen(0, "127.0.0.1", r));
+        env.DSHM_REGISTRY_URL =
+          "http://127.0.0.1:" + server.address().port + "/plugins.json";
+      }
     }
     host = spawn(
       "dsh",
@@ -649,7 +680,11 @@ export async function runBusiness({
     const click = (t) =>
       clickElement(textButton(t), "Missing business control: " + t);
     async function openMarket(tab) {
-      await openMarketDocument({ chrome, navigate, evalx, poll }, url, tab);
+      await openMarketDocument(
+        { chrome, navigate, evalx, poll, sidebarEntry: Boolean(revised) },
+        url,
+        tab,
+      );
     }
     async function drain() {
       for (; eventCursor < chrome.events.length; eventCursor++) {
@@ -795,6 +830,8 @@ export async function runBusiness({
         return receipt;
       },
     };
+    if (revised && suite === "sidebar")
+      await sidebar.waitForSidebarSession(workspace, poll);
     labels.rows = holdout
       ? await holdout.holdoutCases(driver)
       : model

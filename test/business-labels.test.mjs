@@ -4,6 +4,55 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 const api = await import("../tools/business-metrics.mjs").catch(() => ({}));
+test("market readiness only counts installed-state reads from the current document", async () => {
+  const { openMarketDocument } = await import("../tools/business-market.mjs");
+  const open = (old, current) => {
+    const events = [];
+    const addRead = (loaderId, status) => {
+      const params = {
+        loaderId,
+        requestId: String(events.length),
+        request: {
+          method: "GET",
+          url: "http://localhost/dsh-market/installed",
+        },
+      };
+      events.push({ method: "Network.requestWillBeSent", params });
+      if (!status) return;
+      events.push(
+        {
+          method: "Network.responseReceived",
+          params: { ...params, response: { status } },
+        },
+        { method: "Network.loadingFinished", params },
+      );
+    };
+    return openMarketDocument(
+      {
+        chrome: {
+          events,
+          send: async () => ({ frameTree: { frame: { loaderId: "current" } } }),
+        },
+        navigate: async () => {
+          // During navigation a refresh from the old page can start and hang.
+          addRead("old", old);
+          current.forEach((status) => addRead("current", status));
+        },
+        evalx: async () => true,
+        poll: async (fn, message) => {
+          if (!(await fn())) throw Error(message);
+        },
+      },
+      "http://localhost/",
+      "discover",
+    );
+  };
+  await open(null, [200]);
+  await open(503, [200]);
+  await assert.rejects(open(200, []), /did not settle/);
+  await assert.rejects(open(200, [200, null]), /did not settle/);
+  await assert.rejects(open(200, [503]), /failed: 503/);
+});
 const identity = {
   sampleId: "sample-a",
   suiteId: "market-actions-v1",
@@ -894,7 +943,10 @@ describe(
         return;
       }
       assert.equal(v.artifacts.package, "dsh-better-sidebar");
-      assert.equal(v.artifacts.version, "0.28.0");
+      assert.equal(
+        v.artifacts.version,
+        v.dshVersion === "0.3.0-rc.2" ? "0.35.1" : "0.28.0",
+      );
       assert.deepEqual(
         v.rows.map((r) => r.outcome),
         ["passed", "failed", "passed", "passed", "failed", "passed"],
@@ -951,13 +1003,16 @@ describe(
             return;
           }
           const previous = suite === "sidebar-ui-previous";
+          const legacyMissing = previous && v.dshVersion !== "0.3.0-rc.2";
           assert.equal(v.rows.length, previous ? 2 : 6);
           assert.equal(v.metrics.baseline.scored, previous ? 2 : 4);
           assert.equal(v.metrics.faultInjected.scored, previous ? 0 : 2);
           assert.deepEqual(
             v.rows.map((r) => r.outcome),
             previous
-              ? ["failed", "failed"]
+              ? legacyMissing
+                ? ["failed", "failed"]
+                : ["passed", "passed"]
               : ["passed", "failed", "passed", "passed", "failed", "passed"],
           );
           assert.equal(v.serviceObserved.prediction.loaderLabelsUsed, false);
@@ -968,17 +1023,19 @@ describe(
           assert.equal(v.serviceObserved.metrics.baseline.truePositive, 0);
           assert.equal(
             v.serviceObserved.metrics.baseline.trueNegative,
-            previous ? 0 : 4,
+            previous ? (legacyMissing ? 0 : 2) : 4,
           );
           assert.equal(
             v.serviceObserved.metrics.baseline.falseNegative,
-            previous ? 2 : 0,
+            legacyMissing ? 2 : 0,
           );
           assert.equal(v.serviceObserved.metrics.baseline.falsePositive, 0);
           assert.deepEqual(
             v.serviceObserved.rows.map((r) => r.classification),
             previous
-              ? ["falseNegative", "falseNegative"]
+              ? legacyMissing
+                ? ["falseNegative", "falseNegative"]
+                : ["trueNegative", "trueNegative"]
               : [
                   "trueNegative",
                   "falseNegative",
@@ -988,7 +1045,7 @@ describe(
                   "trueNegative",
                 ],
           );
-          if (previous)
+          if (legacyMissing)
             assert.ok(
               v.serviceObserved.rows.every(
                 (r) => r.coverageLimited && !r.flagged && !r.clientVerified,
@@ -1327,6 +1384,22 @@ describe(
           return r.result?.value;
         };
         await evaluate(
+          `document.body.innerHTML='<button>插件</button><button aria-label="账号菜单">menu</button>';
+           document.querySelectorAll("button").forEach(b=>b.onclick=()=>document.body.dataset.clicked=b.innerText)`,
+        );
+        for (const [sidebar, expected] of [
+          [false, "menu"],
+          [true, "插件"],
+        ]) {
+          await evaluate(
+            `(${m.marketNavigationStep})('installed', ${sidebar})`,
+          );
+          assert.equal(
+            await evaluate("document.body.dataset.clicked"),
+            expected,
+          );
+        }
+        await evaluate(
           `document.body.innerHTML=${JSON.stringify('<div data-dsh-market-root data-dsh-market-tab="installed"><div class="x_irow"><a title="unrelated">unrelated</a><button>添加备注</button></div><div class="x_irow"><a title="dsh-plugin-compat-check">target</a></div></div>')}`,
         );
         assert.equal(
@@ -1386,6 +1459,44 @@ describe(
           ),
           true,
         );
+        for (const [tab, subject, feature, label] of [
+          [
+            "installed",
+            '<span class="v_irowNameText">dsh-plugin-compat-check</span>',
+            "market.note",
+            "添加备注",
+          ],
+          [
+            "discover",
+            '<button class="v_nmButton" title="dsh-plugin-compat-check#plugin">dsh-plugin-compat-check</button>',
+            "market.favorite",
+            "加入收藏",
+          ],
+        ]) {
+          const body =
+            '<div data-dsh-market-root hidden></div><div data-dsh-market-root data-dsh-market-tab="' +
+            tab +
+            '"><div class="v_card">' +
+            subject +
+            '<button aria-label="' +
+            label +
+            '">' +
+            label +
+            "</button></div></div>";
+          await evaluate(`document.body.innerHTML=${JSON.stringify(body)}`);
+          assert.equal(
+            await evaluate(
+              `(${m.marketNavigationStep})(${JSON.stringify(tab)})`,
+            ),
+            true,
+          );
+          assert.equal(
+            await evaluate(
+              `(${m.marketControl})(${JSON.stringify(feature)},"observe")`,
+            ),
+            true,
+          );
+        }
         assert.equal(
           api.businessOutcome({ ...pass, uiAfterReload: false }),
           "failed",

@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin-compat-check/real-regression-manifest",
+  "dshVersion": "0.3.0-rc.2",
+  "catalogueFile": "rules/dsh-api-catalog-0.3.0-rc.2.json",
+  "catalogueHash": "748d9a2abae423c6596298b86e33f1ad2afb9f8b2258e50f57cadd19da52c24c",
+  "budgets": {
+    "defaultRepeats": 2,
+    "maxRepeats": 2,
+    "suiteWallMs": 600000,
+    "cleanupGraceMs": 15000,
+    "commandOutputBytes": 1048576,
+    "modelCalls": 0,
+    "accountCalls": 0,
+    "maxEvidenceFiles": 64,
+    "maxFileBytes": 8388608,
+    "maxJsonBytes": 2097152,
+    "maxCohortBytes": 33554432,
+    "maxIndexBytes": 262144
+  },
+  "expectedSource": "2026-12-14. Initial rc.2 snapshot 09db7e4329f9b0e446272f890643ca48e8beb4e979e513039e856898bf984e9e tried the unchanged rc.5 cohort. DSH rejected four versions before startup. Each is retained below as a default admission check only. No version grant. Before new actions: reviewed published 0.34.1 and 0.35.1 /sidebar/write, dshmarket 1.88.2 note and favorite handlers. Both new editors should save successfully without the old webRuntime precondition. Preserve healthy, fault and recovery expectations; keep the original todo holdout. Never score an unrun action.",
+  "suites": [
+    {
+      "suite": "sidebar-ui-previous",
+      "package": "dsh-better-sidebar",
+      "version": "0.34.1",
+      "files": 880,
+      "digest": "3e68ac45afe9124511ae104b43a37df862ea74c09b91b45ecc86c59084f28c86",
+      "publishedTarballSha256": "b8a267f7b307f4f2c2d57a34ead324246073004e0d7200ed9a48fbe3af4fc549",
+      "publishedIntegrity": "sha512-4GUxzJPODZSE90sA3CU3CjwzZYNMwbNI65408pe8l0tOv7eu+L10FQ+N1uQNyWI5nhK7RjBjfVnRDjOIesy74w==",
+      "suiteId": "dsh-better-sidebar-0.34.1-editor-actions-v1",
+      "observeServices": true,
+      "cases": [
+        {
+          "caseId": "sidebar.editor.utf8-bom.healthy",
+          "featureId": "sidebar.editor.utf8-bom",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf16le.healthy",
+          "featureId": "sidebar.editor.utf16le",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        }
+      ],
+      "sourceHashes": {
+        "package.json": "8e6db4573e1fbd5a8424047e66d91d1cb119ecbecb8fdda812c07f97f721ce3f",
+        "lib/index.js": "cd8c7a1b91a5069ef68e3dcdaf502462b09015257e9ed5c6fc9e33e9ea991cb0",
+        "lib/client.js": "47683ab0893b186c881dd4ff4a772f1975b4e220141bba536dbd670e61cd9ae8",
+        "lib/client-editor.js": "ec50eac0295636ae78e7724ed2453baa892cb49bc46f91d159ba9c07b7d70b39",
+        "src/index.ts": "8aba9caaa6da091d364988418ea07abcf297a26bd65b23966f2659dcef9b2b18",
+        "src/host/routes/http-routes.ts": "1f9d5055c708a28a25bcc1506abe4d1cc83af5669fe75af23543faf74a200209",
+        "src/host/session-cwd.ts": "52de46b2a20aca80f35b87e0182ac30b4e45fad4064fd80151a1171292ce7a3a",
+        "src/host/fs/active-worktree.ts": "2b8b64ea683143876a8189aa40ebd2657c8eeaa679878a2f0a1cef8f99a8fad4",
+        "src/host/fs/fs-operations.ts": "1a9fde494d7b1de8bee73fcb872b02f16a6e19dde9b3e8e74554e44f95bc2531",
+        "src/client/editor/TextEditor.tsx": "5139df49ea03d9eb367fb8cb92c761874915036461f6d6170d5af6fcc37eb77f",
+        "src/client/editor/EditorHost.tsx": "9de16f07231227b75ffe34395e0ec3ac67bc566025648006d28f02c6adfc5029",
+        "src/client/shell/api.ts": "0fa95ea04b9d8816c1c8423640997c2242d3317fe58d5dfebbd9988fca66bd6b"
+      }
+    },
+    {
+      "suite": "sidebar-ui",
+      "package": "dsh-better-sidebar",
+      "version": "0.35.1",
+      "files": 880,
+      "digest": "cc82ca8fbedc00ef78319b9fcfd08ef8e2035d3513b00a379c173487886ebecf",
+      "publishedTarballSha256": "05f7d18476b805facc821f70fffe71624c84e4566a0520be5839a63c16434ae6",
+      "publishedIntegrity": "sha512-rpAIr0m0sAMsH4ZnxDM8qoHbOmzc4DbpjGxr6kk497eyZsVmhH8hsn4kSUT8L96fTJ45aeHHZ8peWeTDFSJPXw==",
+      "suiteId": "dsh-better-sidebar-0.35.1-editor-actions-v1",
+      "observeServices": true,
+      "cases": [
+        {
+          "caseId": "sidebar.editor.utf8-bom.healthy",
+          "featureId": "sidebar.editor.utf8-bom",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf8-bom.blocked",
+          "featureId": "sidebar.editor.utf8-bom",
+          "control": "http-503",
+          "outcome": "failed",
+          "boundary": "controlled-http-business",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": false,
+            "uiAfterReload": false,
+            "requestStatus": 503
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf8-bom.recovered",
+          "featureId": "sidebar.editor.utf8-bom",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf16le.healthy",
+          "featureId": "sidebar.editor.utf16le",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf16le.blocked",
+          "featureId": "sidebar.editor.utf16le",
+          "control": "http-503",
+          "outcome": "failed",
+          "boundary": "controlled-http-business",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": false,
+            "uiAfterReload": false,
+            "requestStatus": 503
+          }
+        },
+        {
+          "caseId": "sidebar.editor.utf16le.recovered",
+          "featureId": "sidebar.editor.utf16le",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        }
+      ],
+      "sourceHashes": {
+        "package.json": "8b80f306e1575b6312ca20af49ae8a4d15ffd130dcc56cd57dc777f944b14fdd",
+        "lib/index.js": "cd8c7a1b91a5069ef68e3dcdaf502462b09015257e9ed5c6fc9e33e9ea991cb0",
+        "lib/client.js": "c91bea861fff855799c1f5c436eff5939f1656d2d01913b90c741e0227fab678",
+        "lib/client-editor.js": "c55b0a9e83d00b9e28cd1fe6e868017a2513e5004ce81514c833b2391a546b18",
+        "src/index.ts": "8aba9caaa6da091d364988418ea07abcf297a26bd65b23966f2659dcef9b2b18",
+        "src/host/routes/http-routes.ts": "1f9d5055c708a28a25bcc1506abe4d1cc83af5669fe75af23543faf74a200209",
+        "src/host/session-cwd.ts": "52de46b2a20aca80f35b87e0182ac30b4e45fad4064fd80151a1171292ce7a3a",
+        "src/host/fs/active-worktree.ts": "2b8b64ea683143876a8189aa40ebd2657c8eeaa679878a2f0a1cef8f99a8fad4",
+        "src/host/fs/fs-operations.ts": "1a9fde494d7b1de8bee73fcb872b02f16a6e19dde9b3e8e74554e44f95bc2531",
+        "src/client/editor/TextEditor.tsx": "1016074977134cca34e7d0b8ccaf1ae2cbc6fc845716181ee76cedcf8b030bba",
+        "src/client/editor/EditorHost.tsx": "9de16f07231227b75ffe34395e0ec3ac67bc566025648006d28f02c6adfc5029",
+        "src/client/shell/api.ts": "0fa95ea04b9d8816c1c8423640997c2242d3317fe58d5dfebbd9988fca66bd6b"
+      }
+    },
+    {
+      "suite": "market",
+      "package": "dshmarket",
+      "version": "1.88.2",
+      "files": 171,
+      "digest": "6533caf4d42f6f33e1e3e8a7183e223ef0b37dc5d0be252759a02aec84c36a85",
+      "publishedTarballSha256": "693e20a2f8550f63c7e01101b9a3bbf6ca1aa9ea295719dc70192afcd69714f6",
+      "publishedIntegrity": "sha512-CG9F7jmjTwP2YdpJ2I8cXD3UkomzOHXm4d9j7cX4Mn9flB8DKd8QIhLa3M6h0XmhhIcIftnYF0m4dQeeFaMXHw==",
+      "suiteId": "dshmarket-1.88.2-actions-v2",
+      "observeServices": false,
+      "cases": [
+        {
+          "caseId": "market.note.healthy",
+          "featureId": "market.note",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "market.note.blocked",
+          "featureId": "market.note",
+          "control": "http-503",
+          "outcome": "failed",
+          "boundary": "controlled-http-business",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": false,
+            "uiAfterReload": false,
+            "requestStatus": 503
+          }
+        },
+        {
+          "caseId": "market.note.missing-after",
+          "featureId": "market.note",
+          "control": "dom-control-missing",
+          "outcome": "failed",
+          "boundary": "controlled-client-dom",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": false,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "market.note.missing-before",
+          "featureId": "market.note",
+          "control": "dom-control-missing",
+          "outcome": "failed",
+          "boundary": "controlled-client-dom",
+          "observed": {
+            "actionAvailable": false,
+            "persisted": false,
+            "uiAfterReload": false
+          }
+        },
+        {
+          "caseId": "market.note.recovered",
+          "featureId": "market.note",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "market.favorite.healthy",
+          "featureId": "market.favorite",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "market.favorite.blocked",
+          "featureId": "market.favorite",
+          "control": "http-503",
+          "outcome": "failed",
+          "boundary": "controlled-http-business",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": false,
+            "uiAfterReload": false,
+            "requestStatus": 503
+          }
+        },
+        {
+          "caseId": "market.favorite.missing-after",
+          "featureId": "market.favorite",
+          "control": "dom-control-missing",
+          "outcome": "failed",
+          "boundary": "controlled-client-dom",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": false,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "market.favorite.missing-before",
+          "featureId": "market.favorite",
+          "control": "dom-control-missing",
+          "outcome": "failed",
+          "boundary": "controlled-client-dom",
+          "observed": {
+            "actionAvailable": false,
+            "persisted": false,
+            "uiAfterReload": false
+          }
+        },
+        {
+          "caseId": "market.favorite.recovered",
+          "featureId": "market.favorite",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        }
+      ],
+      "sourceHashes": {
+        "package.json": "5858aa1cbd0ddcb2ce97593d1d81c14e1cb80af1aeebd5f82eb4d6679e0e9992",
+        "lib/routes.js": "ef3085196ec495b1fcc9b03394bcc8c6f7a7d54fc1a9e0c22b793e191edd8bff",
+        "client/client.js": "308e9501c1f4e6e8657908ef756bf37127a17049ebaabd59192bea7db2370fd3",
+        "lib/hot.js": "119bafe4a25c337917760991410a9940042bddd327e63154b6b0c37add8d1f5b"
+      }
+    },
+    {
+      "suite": "holdout-todo",
+      "package": "dsh-global-todo",
+      "version": "0.13.2",
+      "files": 55,
+      "digest": "7c86460b51b9080e674205ebb7c6ff516534f28200d48e840d4abcf12cea461e",
+      "publishedTarballSha256": "f872d67d7ba27f073e444f88cd00facf6825320b67f22fc68a4ef1f4c201eda7",
+      "publishedIntegrity": "sha512-iN3gTYqruAF4lXoX/EIzqCHot/tWmi45a1EVC4H8/amord0tvhXXxkkV3UQCbBfOAHsYDDoW1a7haWnTWmNoyw==",
+      "sourceHashes": {
+        "lib/atomic.js": "c03a11845cf4ae7e550c6636cc13bdf63db3abb8a1c2f5f1ccdb0a9384febcd8",
+        "lib/capture.js": "12ffa900b64c887864b963f499e5cbc7896aa4231fac9d2f9cbd2435c0d2ebde",
+        "lib/client.js": "74de128226d15cd80aa4eb1b7830d72e1c7ad4527f9a2e44dba49603f62382e5",
+        "lib/completion.js": "74083fe39470448d1fb94f9a08931c93006aad8197ea5f3cee9526ef0ea8e567",
+        "lib/diagnostics.js": "4db3f9bfccd73807672f9d7991592f76e00f1e8add707afa82b5622b43486921",
+        "lib/dispatch.js": "652d9fd97fe3962daba955a92352cd0243f67c85fe382d5946206baa1392e00b",
+        "lib/errors.js": "1c38df0559b239760147f606b751a82298887834b931ce9637a1e7982e398e31",
+        "lib/index.js": "fa30dea3419aa32aa86fb7619ba5b0fb2f7ffaa8fcbe56ed4b841a53160ea82d",
+        "lib/ingest.js": "7d6d35e25c5456c6cd9de48495a31530a63aa3b8784498d97bc2cfe70611e03c",
+        "lib/links.js": "e5003e793726aa04e733449de6c0d637b10eaf840a1f719ba4b9152de9149195",
+        "lib/markdown.js": "553186994edcbc00ad61ab9d42d4515f4d2a6b2221af94c56d3e893a8a61e9d3",
+        "lib/metrics.js": "25aecea6072fabd4807125592d49218c34bd317b2514fea38da03f555eff40ad",
+        "lib/model.js": "5372896c31ef8dab75848ce69f136c9ba5fd6793133763b6870096c15fcff39c",
+        "lib/reminders.js": "e3547bc1e1fb8332354201e1d989295870e6d5e05ba0273dfae1d104f46fcb4f",
+        "lib/report.js": "c2fc2b353e89c0fd14d5032084e8b086659b0d5ee31f1510870ae6c91c979d14",
+        "lib/routes.js": "35b2c675868b023eebd2ad0cbbb4d4361467ff44181f6f77571280004eb39ee5",
+        "lib/service.js": "3440ac6f8a805475aed893ec1d8d01c6f0ac387a360444ead1ec10e4fe20d44a",
+        "lib/settings.js": "7b3b8ce315b6eb95eeeeb6007c65b884f8a6c4c6c8722be5b4c19bd8d1ac3ac7",
+        "lib/store.js": "0804eb1872dabba67d9b1990295868319a71f0f394828f68c32b3eaa29721e4a",
+        "lib/tools.js": "6cbaeda5e0c168b623c69e0557228f89d1f04289ad389a68e5c93bb22aa65493",
+        "lib/weight.js": "abbbd4ce8cd64f70c421863159e2ca89f2aef7d340acba8c712fdc13b228bce9"
+      },
+      "suiteId": "dsh-global-todo-0.13.2-holdout-actions-v1",
+      "observeServices": true,
+      "holdout": true,
+      "cases": [
+        {
+          "caseId": "todo.create.healthy",
+          "featureId": "todo.create",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        },
+        {
+          "caseId": "todo.create.blocked",
+          "featureId": "todo.create",
+          "control": "http-503",
+          "outcome": "failed",
+          "boundary": "controlled-http-business",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": false,
+            "uiAfterReload": false,
+            "requestStatus": 503
+          }
+        },
+        {
+          "caseId": "todo.create.recovered",
+          "featureId": "todo.create",
+          "control": "none",
+          "outcome": "passed",
+          "boundary": "healthy-or-recovery",
+          "observed": {
+            "actionAvailable": true,
+            "persisted": true,
+            "uiAfterReload": true,
+            "requestStatus": 200
+          }
+        }
+      ]
+    },
+    {
+      "suite": "deny-sidebar-ui-previous",
+      "package": "dsh-better-sidebar",
+      "version": "0.26.1",
+      "admission": "version-rejected",
+      "cases": []
+    },
+    {
+      "suite": "deny-sidebar-ui",
+      "package": "dsh-better-sidebar",
+      "version": "0.28.0",
+      "admission": "version-rejected",
+      "cases": []
+    },
+    {
+      "suite": "deny-market",
+      "package": "dshmarket",
+      "version": "1.66.37",
+      "admission": "version-rejected",
+      "cases": []
+    },
+    {
+      "suite": "deny-holdout-pomodoro",
+      "package": "dsh-pomodoro",
+      "version": "0.5.5",
+      "admission": "version-rejected",
+      "cases": []
+    }
+  ],
+  "holdoutSelection": {
+    "selectedAt": "2026-10-22",
+    "source": "https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json",
+    "basis": "Two public third-party families not used in prior rule tuning; bounded manual productivity actions without accounts or model calls. Selection based on auditable behavior and contrasting declaration/source shapes, before predictions or live outcomes.",
+    "rulesAdjustedForSamples": false
+  }
+}
