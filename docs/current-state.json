@@ -102,7 +102,7 @@
     },
     "publicationHistory": {
       "details": "https://github.com/lcy0121/dsh-plugin-compat-check/blob/88f39aad8ac29931bec8cfd6db0041f8a8b1c14a/docs/current-state.json",
-      "scope": "Verified historical releases only. Follow details for the full 0.2.7 regression, publication and installation records.",
+      "scope": "Verified public releases. Follow details for the full 0.2.7 record or each release receipt for its verification.",
       "releases": [
         {
           "version": "0.2.4",
@@ -155,6 +155,33 @@
             "usableRuntimeObservation": true,
             "tempProfileRemoved": true,
             "reportSha256": "94a33e696368e8728723a390f6e8c106ca7fcfc3b8b471bce8aa3aef5ec622cb"
+          }
+        },
+        {
+          "version": "0.2.8",
+          "tag": "v0.2.8",
+          "sourceCommit": "2240ae1fd1384cd2e2e899027ca554491c6cf387",
+          "verifiedAt": "2026-12-14T18:52:13.126Z",
+          "receipt": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.8/RELEASE-VERIFICATION.json",
+          "artifactSha256": "3a3e8accff135ad4634405d2e4104219f52ab10353aa698156b9e0ad104ad7cf",
+          "github": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.8",
+          "npm": "https://www.npmjs.com/package/dsh-plugin-compat-check/v/0.2.8",
+          "ci": {
+            "checksPassed": 39,
+            "runs": [
+              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/49333864575",
+              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/49338447463",
+              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/49359556907"
+            ]
+          },
+          "publicInstallation": {
+            "status": "checked",
+            "installedVersion": "0.2.8",
+            "dshVersion": "0.3.0-rc.2",
+            "usableRuntimeObservation": true,
+            "tempProfileRemoved": true,
+            "reportSha256": "3a09a9942241ccb342132c65ee6bdaa6abd690990df5c91e463c25d7c6125f3a",
+            "compatibilityExitCode": 0
           }
         }
       ]
