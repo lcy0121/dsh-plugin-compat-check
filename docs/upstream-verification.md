@@ -2,6 +2,12 @@
 
 当前工具版本为**0.2.8**。本页记录上游市场与发行入口。宿主和制品验收见[current-state](current-state.json)。
 
+## 2026-12-14入口复查
+
+[dshmarket 1.88.2](https://github.com/dsh-market/dsh-market/releases/tag/v1.88.2) 与 [npm 原包](https://registry.npmjs.org/dshmarket/1.88.2) 的提交一致，已核对 SHA-512。私有配置下用本地 registry、原包 HTTP 路由和模拟包管理器各测新装、更新四种情况。主查询成功、备用查询成功、显式指定版本均固定目标版本。双查询失败且未指定版本时，[新装改为记录警告](https://github.com/dsh-market/dsh-market/blob/57aca961c8ace7115f7913b8ae0e7a3aadd66c9d/src/routes.ts#L10111-L10123)，仍传裸包名且未返回 `versionUnverified`。更新传 `@latest` 并返回该字段。八组均保留 `minimumReleaseAge`。未据此确认桌面提示。
+
+[#928](https://github.com/dsh-market/dsh-market/issues/928#issuecomment-7134742928) 和 [#1047](https://github.com/dsh-market/dsh-market/issues/1047) 已关闭，[#984](https://github.com/dsh-market/dsh-market/issues/984) 仍开放，真实重启和自救仍待复验。[1024 #22](https://github.com/imsai-sh/dsh-1024store/issues/22) 仍开放，[详情接口](https://deepseek1024.com/api/v2/plugins/lcy0121/dsh-plugin-compat-check/plugin) 仅有 GitHub 子目录，状态为 `unknown/not_checked`，无核验时间。
+
 ## 2026-11-25入口复查
 
 dshmarket 的 GitHub 最新发行和 npm `latest` 均为 **1.84.1**，标签与 npm `gitHead` 同为 `b8147f2fa67fa22085372458f66d09f16cc8ced1`。[GitHub 发行](https://github.com/dsh-market/dsh-market/releases/tag/v1.84.1) · [npm 元数据](https://registry.npmjs.org/dshmarket/1.84.1)

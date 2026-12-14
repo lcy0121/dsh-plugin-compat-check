@@ -1,8 +1,8 @@
 {
   "toolVersion": "0.2.8",
-  "recordedAt": "2026-12-14T14:35:39.325Z",
+  "recordedAt": "2026-12-14T14:55:25.527Z",
   "testFiles": 107,
-  "tests": 1424,
+  "tests": 1436,
   "repositoryFiles": {
     "total": 470,
     "fixtures": 100,
@@ -198,7 +198,7 @@
       ]
     },
     "localSuite": {
-      "passed": 1415,
+      "passed": 1427,
       "skipped": 9,
       "failed": 0
     }
