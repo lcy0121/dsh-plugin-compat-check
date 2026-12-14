@@ -1,12 +1,12 @@
 {
   "toolVersion": "0.2.8",
-  "recordedAt": "2026-12-14T15:50:03.878Z",
+  "recordedAt": "2026-12-14T16:14:12.015Z",
   "testFiles": 107,
   "tests": 1443,
   "repositoryFiles": {
-    "total": 471,
+    "total": 477,
     "fixtures": 100,
-    "other": 371
+    "other": 377
   },
   "verification": {
     "platform": "darwin",
@@ -31,7 +31,7 @@
     },
     "sourceContext": {
       "versionSource": "lib/version.mjs",
-      "scope": "The version identifies the tool source. CI, hosts and public distribution have dated receipts."
+      "scope": "The tool version identifies this source tree. Match each build to its own commit and archive hash."
     },
     "limitations": [
       "Windows real-host acceptance remains unverified.",
@@ -45,7 +45,7 @@
       "sourceCommit": "107127ab16229b45a5da88bbdde123711b891f2a",
       "sourceSha256": "6305800060951f663f03f7780ca8c149919b2a0dccd08f7ae7d5e4d2ff07436c",
       "artifactSha256": "caff483214839d9fa3c422a5482d4fe32fc0622d862427d98844a532a8b417a7",
-      "scope": "Local arm64, Node 24.22.3, isolated profiles, real browser.",
+      "scope": "2026-12-14 regression build only. Isolated arm64 profiles, Node 24.22.3 and a real browser. Desktop used the embedded ASAR runtime. Rebuilt packages require separate verification.",
       "hosts": {
         "0.3.0-rc.2": [
           "macOS Desktop ASAR",
@@ -88,110 +88,21 @@
           "driverErrors": 0,
           "validationErrors": 0
         }
+      },
+      "snapshot": "One Debian 13 run on DSH 0.2.2-rc.5 returned HTTP 409. Cause undetermined. Independent verification succeeded.",
+      "previews": {
+        "staticOrderedPairs": 72,
+        "unregisteredFallbacks": 6,
+        "unsupportedDirectionsExit3": 12,
+        "hostPair": [
+          "0.2.2-rc.5",
+          "0.3.0-rc.2"
+        ]
       }
     },
-    "regression027": {
-      "version": "0.2.7",
-      "verifiedAt": "2026-11-23T11:33:55.386Z",
-      "sourceCommit": "905a982941f801327e4e18f8d80958c50a9783ed",
-      "sourceSha256": "a37169e5d26f0095cb035ad68faad9bcb97148901f25d2f4bae28d169a7849c1",
-      "artifactSha256": "a42da99a2e5e6e69aa57de24f6cfdb83b4d5c83a539e7149b4576bedaa7da164",
-      "ci": "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/45162841269",
-      "checksPassed": 12,
-      "linuxHosts": 8,
-      "profileRegression": {
-        "version": "0.2.7",
-        "rows": 28,
-        "elapsedMs": 47516,
-        "partial": true,
-        "cacheHit": true,
-        "baselineAdvanced": false,
-        "oversizedPathAndBytesRendered": true
-      },
-      "cliExit": 1,
-      "uiGatesPerHost": 9,
-      "uiHosts": [
-        {
-          "platform": "macOS",
-          "arch": "arm64",
-          "carrier": "Desktop ASAR",
-          "dsh": "0.2.2-rc.5",
-          "node": "24.21.0"
-        },
-        {
-          "platform": "macOS",
-          "arch": "arm64",
-          "carrier": "npm",
-          "dsh": "0.2.2-rc.5",
-          "node": "26.13.1"
-        },
-        {
-          "platform": "macOS",
-          "arch": "arm64",
-          "carrier": "npm",
-          "dsh": "0.2.2-rc.3",
-          "node": "26.13.1"
-        },
-        {
-          "platform": "GitHub Actions Linux",
-          "arch": "x64",
-          "carrier": "npm",
-          "dsh": "0.2.2-rc.5",
-          "node": "24.9.0"
-        },
-        {
-          "platform": "GitHub Actions Linux",
-          "arch": "x64",
-          "carrier": "npm",
-          "dsh": "0.2.2-rc.3",
-          "node": "24.9.0"
-        }
-      ],
-      "separateHostChecks": {
-        "macOSNpmAuth": [
-          "0.2.2-rc.3",
-          "0.2.2-rc.5"
-        ],
-        "linuxAuthAndManager": [
-          "0.2.2-rc.3",
-          "0.2.2-rc.5"
-        ],
-        "linuxRc5LiveShareWorker": true
-      },
-      "officialSourceAssertions": [
-        {
-          "node": "22.19.0",
-          "passed": 112,
-          "archives": 5
-        },
-        {
-          "node": "24.9.0",
-          "passed": 112,
-          "archives": 5
-        }
-      ],
-      "business": {
-        "sourceCommit": "905a982941f801327e4e18f8d80958c50a9783ed",
-        "manifestSha256": "c5460b5b4a71f7e62684308885c4d70715c774d41a5d4a6cea085e46481564df",
-        "reportSha256": "397fc0b794cdab999462d43bf0ad78ba68436b5957346f9ab2e448c171add09d",
-        "pinnedArtifacts": 5,
-        "holdoutFamilies": 2,
-        "casesPerRun": 24,
-        "repeatedOutcomes": 48,
-        "staticFalsePositives": 0,
-        "staticFalseNegativesPerRun": {
-          "natural-service-dependency": 2,
-          "controlled-http-business": 5,
-          "controlled-client-dom": 5
-        },
-        "driverErrors": 0,
-        "validationErrors": 0
-      },
-      "scope": "Exact 905a982 archive. The desktop-file regression used an isolated host context. Later commits and repacked archives need their own acceptance."
-    },
     "publicationHistory": {
-      "details": "https://github.com/lcy0121/dsh-plugin-compat-check/blob/a688eb948ffbea68d045f3b0686051d4c9baa8fb/docs/current-state.json",
-      "scope": "Dated publication receipts. Full historical development, acceptance, CI, installation and failure records are preserved at the immutable revision above.",
+      "details": "https://github.com/lcy0121/dsh-plugin-compat-check/blob/88f39aad8ac29931bec8cfd6db0041f8a8b1c14a/docs/current-state.json",
+      "scope": "Verified historical releases only. Follow details for the full 0.2.7 regression, publication and installation records.",
       "releases": [
         {
           "version": "0.2.4",

@@ -6,14 +6,10 @@ using the [new-york source registry](https://ui.shadcn.com/r/styles/new-york/but
 [Native Select](https://ui.shadcn.com/docs/components/native-select), and
 [Separator](https://ui.shadcn.com/docs/components/separator).
 
-Local adaptations use host-compatible React function components, semantic colors,
-scoped theme tokens and native Select/Separator semantics; unused ref/asChild/portal
-features are removed. Card/Button disclosures use explicit expanded state and
-conditional content; review history stays controlled and hidden forms stay mounted.
-This disclosure is local, not upstream Collapsible. No Radix/Base UI or React
-runtime is bundled. Tailwind disables preflight and scopes every rule to `.dsc-ui`.
-Runtime dependencies use the frozen root lock; build tooling stays repository-only.
-See the shipped THIRD_PARTY_NOTICES.md. The upstream MIT notice follows unchanged.
+The client uses the host's React, native controls and semantic theme tokens.
+Tailwind preflight is disabled and styles are scoped to `.dsc-ui`. Local
+disclosures keep hidden forms mounted and track the expanded state. The bundle
+omits Radix, Base UI and React. See THIRD_PARTY_NOTICES.md for dependencies.
 
 Copyright (c) 2023 shadcn
 

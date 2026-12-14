@@ -1,60 +1,67 @@
 ---
 name: dsh-plugin-compat-check
-description: 0.2.8：检查已安装 DSH 插件的兼容性与升级风险，排查界面消失、工具无响应或超大源码导致的部分报告。Use for installed plugin checks, coverage limits and static upgrade previews.
+description: 用 0.2.8 检查已安装的 DSH 插件是否兼容，预览升级风险，排查界面消失、工具不响应或部分报告。Check installed DSH plugins, diagnose missing features and compare exact host versions before upgrading.
 ---
 
 # dsh-plugin-compat-check
 
-**0.2.8** 检查已安装的 DSH 插件。先确认 profile、目标版本、规则与采样身份。API 发现引用真实 `file:line`，loader/声明不补造行号。静态与进程内观测可产生不同结论及基线。
+**0.2.8** 检查已安装的 DSH 插件。先确认配置（profile）和宿主版本，再区分当前故障与升级风险。向用户说明结论、证据位置、未覆盖范围和下一步。没有发现冲突也可能有业务故障。
 
 ## 选择入口
 
-优先调用 `compat_check`。普通检查返回 report、baseline/cache、toolVersion、exitCode；预检返回 upgradePreview，report 为 null。无工具时在含 bin/compat-check.mjs、lib/、rules/ 的仓库运行 CLI。npm 包没有 CLI bin，不支持 npx。经授权可用 `npm ci --ignore-scripts` 安装根依赖。
+- **当前状态**　优先调用 `compat_check({})`。读取 `toolVersion`、`exitCode`、`report`、`baseline`、`cache` 和 `reviews`。工具和面板默认使用当前宿主配置。无法确认配置时询问名称，再传 `compat_check({"profile":"my-profile"})`，不要猜 desktop。
+- **升级风险**　调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})`。当前版本取自宿主，结果在 `upgradePreview`，`report` 为 null。只接受 `profile` 和 `upgradeTo` 两个可选参数。
+- **查看面板**　DSH 0.3.0-rc.2 用侧栏「插件 → 兼容性」。旧版从「更多」或头像进入「设置 → 内置插件 → 兼容性」。中英韩界面保留原始证据。遇 401 重新打开宿主登录入口，403 核对本机、同源与 owner 身份，503 检查鉴权服务。勿索取登录 URL、令牌或 Cookie。
 
-无参工具与面板使用当前宿主启动的 profile。先确认名称，冲突时显式传 `compat_check({"profile":"my-profile"})` 或 CLI 路径，勿猜 desktop。默认目录为 `${DSH_HOME:-$HOME/.dsh}/profiles/<name>`。Windows 盘符和 UNC 仅有路径回归。
-
-在 DSH 0.3.0-rc.2 打开侧栏「插件 → 兼容性」。旧版从左下角「更多」或头像打开「设置 → 内置插件 → 兼容性」。界面支持中英韩，原始证据和 JSON 不翻译。401 重新打开宿主登录入口，403 核对本机、同源与 owner 身份，503 检查宿主鉴权能力。勿索取登录 URL、令牌或 Cookie。
-
-在仓库根目录运行。以下普通检查和故障报告以 `my-profile` 和 DSH `0.3.0-rc.2` 为例，请替换为实际路径和使用该 profile 的宿主版本。确认终端中的 DSH 与目标宿主相同时，可用 `dsh --version` 核对。检查器的 `--version` 显示工具自身版本。
+没有工具时从含 `bin/compat-check.mjs`、`lib/`、`rules/` 的仓库运行 CLI。npm 插件没有 CLI bin，不支持 npx。经授权用 `npm ci --ignore-scripts` 安装根依赖。示例中的配置和版本须替换为实际值。仅当终端与目标宿主一致时用 `dsh --version` 确认宿主版本。检查器的 `--version` 返回工具版本。
 
 ```sh
 node bin/compat-check.mjs --help
 node bin/compat-check.mjs --version
 node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.2 --json
-```
-
-无法确认宿主版本时，省略 `--dsh-version` 并说明限制。普通检查和故障报告此时只参考 `0.2.0-rc.2`，JSON 中 `catalog.verified=false`，不能据此称目标版本已认证。引用旗标前实跑 `--help`。
-
-| 旗标 | 用途 |
-|---|---|
-| `--nm <dir>` | 必需的profile或node_modules路径 |
-| `--dsh-version <v>` | 显式目标版本；独立probe文件不会自动补此值 |
-| `--probe <json>` | 读取同目标运行时观测 |
-| `--probe-boot` | 经授权安装探针并启动/执行目标的临时宿主，默认关闭 |
-| `--probe-timeout <秒>` / `--probe-keep-dir <dir>` | boot等待上限（默认40）/保留探针的私有目录 |
-| `--json` / `--quiet` | 完整JSON / 总结行 |
-| `--no-baseline` / `--dry-run` | 禁止基线读写 / 比较但不写 |
-| `--baseline-file <path>` | 自定义基线路径 |
-| `--issue-report` | 生成Markdown，不读写基线，与json/quiet互斥 |
-| `--rules <json>` / `--catalog <json>` | 覆盖规则 / 参考目录，不授予认证 |
-
-普通检查离线读取源码，默认读写 `$DSH_HOME/dsh-plugin-compat-check/baseline.<profile>.<path-hash>.<mode>.json`。若不想读写基线，加 `--no-baseline`。若只想比较而不保存，加 `--dry-run`。单个源码超过 2 MiB 时，展开受影响插件的覆盖限制，报告路径、实际字节数和上限。其余文件继续检查，部分报告可缓存。仅完整成功的检查可推进基线，旧或损坏原件保留。
-
-## 升级前静态对比
-
-调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})`，当前版本取宿主。无工具时在 CLI 指定两个精确版本，也可交换方向。
-
-```sh
 node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.2 --json
 ```
 
-当前已认证目录仅为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。未知/范围返回unsupported-version及退出3，不能以邻近目录代替。预检不接受quiet、探针/启动、规则/目录覆盖、基线或issue-report参数，可带无操作的no-baseline。
+### 普通检查
 
-读取schema1、kind=`plugin-compat-check/upgrade-preview`的currentReport、targetReport、changes、summary与limitations。只比较同组私有字节，不执行/升级宿主，不借旁置probe、豁免、普通基线或缓存，不写状态。预检退出码0/1/2为无/非致命/致命新增或变重风险，3为无法预检；0仍可有旧问题。保留coverage/vacuous及客户端未验证限制，预测不代替目标版本业务验收。
+| 参数 | 行为 |
+|---|---|
+| `--nm <dir>` | 必填，传 profile 或 node_modules 目录 |
+| `--dsh-version <v>` | 指定实际宿主版本。独立探针文件不自动补值 |
+| `--json` / `--quiet` | 完整 JSON / 结论行 |
+| `--no-baseline` / `--dry-run` | 不读写基线 / 只比较不保存 |
+| `--baseline-file <path>` | 指定基线文件 |
+| `--probe <json>` | 读取同目标观测，优先于启动探针 |
+| `--probe-boot` | 经授权复制配置、安装探针、启动临时宿主并执行目标 |
+| `--probe-timeout <秒>` / `--probe-keep-dir <dir>` | 启动等待上限（默认 40 秒）/ 保留探针材料的私有目录 |
+| `--rules <json>` / `--catalog <json>` | 覆盖规则 / 目录，不能扩大认证范围 |
+| `--issue-report` | 输出故障报告，不读写基线，与 JSON、quiet 互斥 |
 
-## 固定夹具示例
+先核对 `catalog` 的目标、参考版本、摘要、选择方式与警告。普通检查选择不高于目标的最新登记目录，显式目录优先。未知版本请省略 `--dsh-version`。此时或目标太旧时只参考 0.2.0-rc.2。回退和自定义目录均为 `verified=false`。摘要不符或顶层别名冲突时无法判定。目录认证只覆盖对应版本的目录字节。
 
-仓库labels合成夹具、DSH0.2.1-rc.2、no-baseline输出的前七行如下，预期退出2；仅用于解释字段，不是业务验收。完整发现及说明读取实际输出：
+默认在 `$DSH_HOME/dsh-plugin-compat-check/` 按配置、路径与模式读写基线。静态与进程内检查可能使用不同证据和基线。单文件超过 2 MiB 时跳过该文件，继续检查其他文件，报告路径、实际大小与上限。部分报告可缓存，只有完整成功的检查才推进基线。保留旧版与损坏原件。
+
+### 升级预检
+
+当前已认证目录仅为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。两端都要精确匹配。未登记版本或范围返回 `unsupported-version` 和退出码 3。CLI 除目录和两个版本外只可加 `--json` 和无额外效果的 `--no-baseline`。
+
+读取 schema 1 的 `plugin-compat-check/upgrade-preview`。先看 `changes`、`summary` 和 `limitations`，再对照 `currentReport` 与 `targetReport`。两侧使用同一快照，不执行升级，不启动宿主，不读探针、豁免、基线或普通缓存。核对 `packageSelection`，两端可能选中不同副本。
+
+## 解释结果
+
+| 退出码 | 普通检查 | 升级预检 |
+|---|---|---|
+| 0 | 未发现冲突 | 无新增或加重风险，仍可能有旧问题 |
+| 1 | 部分可用或未知 | 新增或加重的风险均非致命 |
+| 2 | 不兼容 | 有新增或加重的致命风险 |
+| 3 | 工具或输入错误，无法判定 | 无法预检 |
+
+插件数为零先核对路径。保留退出码，逐项写明严重度、类别、API、依据与下一步。API 位置用真实 `file:line`，不要为 loader 或声明补造行号。
+
+- `certain` 表示静态事实或合格观测支持该发现，`suspected` 必须注明疑似。`impactBasis=measured` 须有对应实测，`inferred` 仅为推断。不要从确定性推断业务影响。
+- `vacuous=true` 表示可用但已验证调用数为零。转述 `coverage` 中的解析、读取、动态绑定、预算和客户端限制。验证业务须另核请求、持久化或界面。不要猜测替代 API 或修复版本。
+
+以下是 `test/fixtures/labels` 合成样本在 DSH 0.2.1-rc.2 下禁用基线后的前七行，退出码 2。
 
 ```text
 插件数: 4    有运行时面: 否（方法级结论降为「疑似」）
@@ -66,76 +73,44 @@ node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --d
 结论: 可用 2    部分可用 1    不兼容 1    未知 0    （其中 2 个「可用」没有已验证调用，不等于业务通过）
 ```
 
-## 报告解释
+## 复核证据
 
-| 普通退出码 | 含义 |
-|---|---|
-| 0 | 未发现冲突，仍须转述coverage/vacuous |
-| 1 | 部分可用或未知，说明具体发现和限制 |
-| 2 | 不兼容，保留致命发现类别与依据 |
-| 3 | 工具/输入错误，本次无法判定，不能称插件不兼容 |
+### 运行状态与加载路径
 
-插件数为 0 时先核路径。保留原退出码，分别解释确定性、影响与覆盖。
+1. 优先用当前进程观测或已有探针。CLI 也会查找旁置 `probe-report.json`。核查来源和目标。`observationVersion=1` 绑定配置、DSH 与采样时间，24 小时内有效，未来容差 5 分钟，含边界。时间缺失或非法时撤回服务和 loader 证据。旧报告只认显式键，省略表示未采样。
+2. DSH 0.3.0-rc.2 按配置顺序选首个插入该行且声明直接或可选依赖的组合包。核对包名、版本和路径，归属不明时保留未知。旧 CUA 组合包迁移由宿主处理，不能据此推断独立 MCP 包失效。
+3. 只有可靠归属且启用的 FAILED/PENDING 条目才支持相应的实测致命发现。必需注入项须有同目标观测明确缺失才推断激活障碍。可选或子作用域依赖、候选提供方、依赖图路径或环都不能证明实际故障。服务存在但方法缺失另判。目录缺项、未采样和 try/catch 均不足以证明运行时行为。
 
-- `certain`表示证据足以支持该发现，可来自明确静态事实或合格观测；`suspected`必须保留疑似。过滤/守卫/弃权不冒充已验证调用。
-- `impactBasis=measured`须有对应实测依据，inferred仅为推断；certain不表示业务影响已实测，缺字段不视为measured。
-- `vacuous=true`表示未发现冲突且verifiedCalls=0，不表示没有依赖/客户端功能。逐项转述coverage；源码解析、读取、动态绑定和预算诊断不可省略。
+仅在授权后启动探针。目标代码可访问用户可读文件，临时配置不提供系统级隔离。只清理自有目录和进程组，不借用户账户、模型配置或生产接口验证。静态提取可单独运行 `node lib/extract.mjs <nm> <输出目录>`。
 
-逐条注明严重度、类别、API、位置、依据与下一步。实际业务须核请求、持久化或 UI；避免根据名字、激活或干净日志猜测替代 API 和修复版本。
+### 声明与豁免
 
-## 运行时、目录与声明
+DSH 自 0.2.1-rc.1 优先读取插件自身的 `engines.dsh`，字段缺失才回退官方 peer。旧版以 peer 为准，engines 仅提示。空值或非法范围有风险。peer 的 `workspace:^`、`workspace:~`、`workspace:*` 按当前精确版本处理，engines 不接受。声明冲突只能推断风险。
 
-优先当前工具进程内观测或用户已有probe。observationVersion=1绑定profile、DSH、采样时间，24小时有效，未来容差5分钟（含边界）；缺失/非法时间撤回该文件服务/loader证据，保留原因。旧未绑定报告只认显式键，不补造绑定。CLI也会尝试读取目标node_modules旁probe-report.json，转述前核来源。省略的服务是未采样，不能称缺失。
+只读 node_modules 同级的 `compatibility.json`，如 `{"sample@1.0.0":["0.2.1-rc.5"]}`。插件名、插件版本与 DSH 精确匹配才能豁免范围冲突。包内自报无效，不代写豁免，不绕过非法字段或 API 检查。无效项限制覆盖，坏 JSON、非普通文件、不可读或超过 64 KiB 时按未观测处理。
 
-经授权的probe-boot复制profile、安装探针并启动自有宿主，只清自有目录/PID组；文件probe优先。安装检查的keep返回唯一私有目录，boot日志无固定共享临时路径。目标代码可访问用户可读文件，私有profile不是OS沙箱；不借真实账户/模型配置，不为增加信息自动启动宿主。额外静态提取用`node <repo>/lib/extract.mjs <nm> <输出目录>`，不假称每次安装检查都生成static.json。
+### 版本差异
 
-可靠映射且启用的FAILED/PENDING loader才构成相应fatal实测发现。必需inject须合格同目标观测明确absent才推断激活障碍；目录缺项或未采样不证明缺失。可选/子作用域不自动阻断整插件；present服务的方法缺失另判。provide只是候选，不借业务/loader答案倒填服务观测，try/catch不是能力证明。
+除 0.2.0-rc.2 外，已登记版本另有精确语义规则。只解释可定位的调用或配置。动态值、逃逸或跨函数归属不清时弃权。迁移提示本身不计致命故障或已验证调用，也不证明回调、释放顺序或执行结果。
 
-普通检查选择不高于目标的最新登记目录。目标未知或低于最旧版本时用 0.2.0-rc.2，显式 catalog 优先。catalog 保留目标/参考版本、摘要、selection、verified、certifiedVersions、warning。回退、未来版本和自定义目录均未经认证。摘要不符或顶层别名冲突时无法判定。verified 仅确认目录匹配。
+- **0.3.0-rc.2**　Agent 创建和恢复用 `ctx.agents`。会话与投影分别检查 `ctx.sessionData`、`ctx.sessionProjections`，授权用 `ctx.deepseekAuth`。旧 `tools.register(tool, { when })` 条件激活已移除。插件页用 `plugins.tab`，Native 直接调用工具，PTC 经 `run_code`。旧 `agent-loop.agents` 在 0.3.0-rc.1 被拒，在 rc.2 被忽略，不会创建或恢复 Agent。rc.1 的提示不代表预检支持。
+- **0.2.2 系列**　核对 Agent 与请求订阅、投影 `stateVersion`（非负安全整数）。从 rc.2 起另核调用方、子代理、工具并行条件、Session 事件、附件与 MCP 更新。rc.5 还提示 `CONTENT_REFUSED` 和搜索选路。详见仓库 `docs/guide.md`。
+- **会话与槽位**　`startSession` 核对已知的 prompt、agentPreset 和 clearPreviousDraft 类型。除 0.2.1-rc.2 外，有语义规则的版本还核对 whenDraftExists（keep、replace、append），显式新字段优先。草稿不代表已发送。timer 弃用与 sessions.retain 生命周期只提示覆盖。从 0.2.1-rc.5 起，推理槽位展示用 text，原始输出用 rawText。不要采集思考正文。
 
-在 0.3.0-rc.2 检查 `packageSelection`。按 profile 顺序，首个插入该行且声明直接或可选依赖的组合包决定副本。核对包名、路径和版本，再引用 loader 实测状态。身份不足时保留未知。预检若两端选中不同副本，差异也可能来自插件代码。旧 CUA 组合包的迁移由宿主处理，不能据此判定独立 MCP 包失效。
+## 处置与历史
 
-DSH≥0.2.1-rc.1优先自有engines.dsh，仅字段缺失回退官方peer；旧目标保留peer规则和engines建议。非法/空范围仍报风险，peer的workspace:^/~/*按当前精确版本处理，engines的workspace不放行。声明冲突为推断，不说成实际加载失败。
+- 人工记录 `pending`、`reviewed`、`false-positive`、`fixed` 不改判定、退出码、基线或豁免。经用户明确要求才保存。除 pending 外须填写依据。记录绑定源码、目标、插件、规则与发现身份。`needs-review` 须复核，旧草稿不能保存。刷新前先复制草稿。遇损坏、超限或忙碌时保留原件。
+- 锁恢复先运行 `node bin/recover-lock.mjs <确切.lock路径>`，再以本次 token 确认。仅同主机、同用户且系统证明持有 PID 已退出时恢复。不按年龄猜测，不递归清理保护锁、JSON 或临时文件。
+- 导入健康记录、处置归档或快照只供历史参考。SHA-256 不能证明来源。归档前确认并完整备份。快照显式保存，身份不相容时中性显示，证据减弱不称修复。满额先导出再删除。
+- `tools/functional-health.mjs` 默认审阅。仅获准安装、执行与测量时才按仓库指南启用运行模式并指定新输出文件。核验 USTAR 摘要、包名、版本和本机 DSH。只做同源 GET 与只读 DOM，最多 32 项，单次请求或导航 3 秒，响应 64 KiB，整轮 180 秒。超时、取消、断言或清理失败不计成功。
 
-只读node_modules同级独立compatibility.json，例如`{"sample@1.0.0":["0.2.1-rc.5"]}`。插件名、插件精确版本与DSH全匹配才豁免范围冲突，不绕过非法字段或API检查；不得代用户写豁免。无效项忽略并限制覆盖；坏JSON、非普通文件、不可读或超过64KiB为豁免未观测。包内自报兼容不等于此授权。
-
-## 精确语义与槽位
-
-精确语义覆盖 0.2.1-rc.2/rc.3/rc.5、0.2.2-rc.1/rc.2/rc.3/rc.5 和 0.3.0-rc.2，独立于方法名目录。startSession核已知prompt/agentPreset/clearPreviousDraft类型；除0.2.1-rc.2外另核whenDraftExists=keep/replace/append，显式新字段优先，旧clearPreviousDraft仍支持。空白会话可复用、preset隔离，创建草稿不等于发送。
-
-timer弃用及sessions.retain的ready/release/disposal仅提示覆盖，不证明泄漏。0.2.1-rc.5、四个已登记的 0.2.2 和 0.3.0-rc.2 推理槽位显示/翻译用text、原始输出用rawText，Content Factory仍用text/running/labels；不把text使用报错，不验证props/流式时序或采集思考正文。
-
-四个0.2.2版本对固定agent/request订阅及已证明服务调用给迁移提示，并核可证明的投影stateVersion为非负安全整数。0.2.2-rc.2/rc.3/rc.5另提示Agent caller/initiator与ownerCtx、具名Subagent/Team及interrupt preset、native/PTC/condition与严格true的并行条件、Session.append单事件/数组、AttachmentError、动态MCP及manager更新协议。
-
-0.2.2-rc.5还提示LLM终止块与Session turn/end的CONTENT_REFUSED，以及WebSearchRequest.llmProvider搜索选路。显式搜索提供方优先，Fetch默认HTTP；凭据、费用及实际调用由独立证据确认。
-
-0.3.0-rc.2 仅按可定位的调用或配置说明迁移。Agent 创建与恢复用 `ctx.agents`，会话状态和投影分别核对 `ctx.sessionData` 与 `ctx.sessionProjections`，账号授权用 `ctx.deepseekAuth`。`tools.register(tool, { when })` 的旧条件激活方式已移除，插件页改用 `plugins.tab`。Native 直接调用工具，PTC 经 `run_code` 访问绑定。`agent-loop.agents` 在 0.3.0-rc.1 被拒绝，在 0.3.0-rc.2 被忽略，无法据此创建或恢复 Agent。rc.1 的配置提示不授予目录或升级预检支持。
-
-提示只定位已证明Context入口，不新增fatal或已验证调用；未知、动态、展开、访问器、逃逸及跨helper合并弃权。不证明返回对象流、callback、await/dispose顺序或AgentLoop收敛，不执行代码或保存prompt。模型发现须凭据门控，不为体检访问生产/models或发送请求。
-
-## 依赖、人工记录和健康检查
-
-dependencyGraph只表示分端依赖、required/optional/scoped、候选提供者和loader线索；路径或环不是实测传播，未找到候选不证明宿主缺服务，不自动装包。
-
-HTTP/tool的reviews是独立人工记录，pending/reviewed/false-positive/fixed均不改判定、退出码、基线或豁免。只按用户明确处置意图保存依据；记录绑定源码、目标、插件/DSH、工具/规则/目录及finding身份。needs-review须重核，陈旧草稿禁保存。坏文件、超限或busy如实转述，不清空/覆盖。界面草稿只驻当前页面，重载前保存或复制。
-
-锁恢复见仓库docs/guide.md#本地状态锁恢复。先用`node <repo>/bin/recover-lock.mjs <确切.lock路径>`检查，再以本次token确认；仅同主机/用户且系统证明持有PID不存在时恢复，不按年龄/PID复用猜测，不递归清理保护锁、JSON或临时文件。
-
-面板仅导入历史健康JSON、归档或报告快照，不认证当前安装制品；SHA-256不是签名。归档须确认并完整备份，恢复只供参考。快照显式保存/比较，身份不相容中性显示；证据变弱不称修复，满额先导出再删除，不自动轮转或上传。
-
-仓库`tools/functional-health.mjs`默认review；仅在用户授权所选制品安装、执行及HTTP/DOM测量后加run。验USTAR字节SHA-256、包名/版本和本机DSH，不接作者脚本。最多32项、请求/导航3秒、响应64KiB、整轮180秒，只测自有同源GET/只读DOM；超时、取消、断言或清理失败不算成功。导入/清单不构成执行授权，不借用户账户/模型。
-
-市场安装与恢复须分别核写盘、HTTP 和激活，见 docs/upstream-verification.md。
-
-## 故障分享与交付事实
+## 分享故障报告
 
 ```sh
 node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.2 --issue-report > issue-report.md
 report_status=$?
 ```
 
-核对报告里的 DSH 目标版本、参考目录和回退警告。生成报告不额外启动宿主，不读写基线，仍可能读旁置 probe。报告省略绝对路径、原始日志、源码、探针和基线，保留包名及包内位置。常见凭据字段隐藏不保证完全脱敏，预览后由用户决定分享。生成文本不授权上传或发帖。
+核对目标、参考目录和回退警告。此命令不启动宿主，仍可能读取旁置探针。报告省略绝对路径、日志、源码、探针和基线，保留包名与包内位置。脱敏可能不完整，须预览并由用户决定是否分享。生成报告不授权上传或发帖。
 
-无关状态写入不使缓存失效，源码或声明变化会触发重新检查。非法 JSON 报错，目录缺项只说明覆盖有限。
-
-用 `toolVersion` 或 CLI `--version` 核对运行版本。docs/current-state.json 按提交与归档记录验收。Windows 与一般业务需独立验收。操作和维护见 docs/guide.md、docs/maintaining.md。
+市场安装与恢复要分别核对写盘、HTTP 和激活，见 `docs/upstream-verification.md`。验收范围见 `docs/current-state.json`。Windows 实机及业务功能需单独验证。

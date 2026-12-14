@@ -1,15 +1,16 @@
-# 插件作者CI
+# 插件作者 CI
 
-**0.2.8** 的作者 CLI 对同一已构建目录取只读快照，再按版本比较 API。目标须含第三方 npm 包名、精确版本、对象形式的 `dsh` 和交付代码。拒绝 `node_modules`、链接及特殊文件。扫描离线运行，无须安装目标依赖、启动宿主或读取用户 profile。
+用 **0.2.8** 的源码工具检查准备交付的插件目录。检查器离线复制一次，逐版分析同一份代码，不安装或执行目标，不读用户 profile、不写基线。通过只表示满足所选策略。
+
+在检查器仓库根目录安装依赖，替换下方的 `./dist-plugin`。目录须含交付代码和 `package.json`，写明第三方 npm 包名、精确版本及对象形式的 `dsh`。不要把开发用 `node_modules` 或输出报告放进待扫目录。链接和特殊文件会被拒绝。
 
 ```sh
+npm ci --ignore-scripts --no-audit --no-fund
 node tools/author-ci.mjs --package ./dist-plugin > compatibility.json
-node tools/author-ci.mjs --package ./dist-plugin --format sarif > compatibility.sarif
-node tools/author-ci.mjs --package ./dist-plugin --format junit > compatibility.xml
 node tools/author-ci.mjs --report compatibility.json --format html > compatibility.html
 ```
 
-默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。精确版本用逗号分隔，未知、重复或超限退出 3。各版本保留内核报告、退出码及身份。静态扫描可在 Node 22.19.0 运行。
+默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`。静态检查可用 Node 22.19.0。用 `--versions` 选择子集，未知、重复或超过 9 个版本退出 3。
 
 ```sh
 node tools/author-ci.mjs --package ./dist-plugin --versions 0.2.2-rc.5,0.3.0-rc.2
@@ -17,7 +18,7 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.2.2-rc.5,0.3.0-rc.
 
 ## 门禁策略
 
-默认阻断所有严重度/确定性的发现、未知、覆盖不足及无已验证调用；工具错误始终阻断。显式策略须先校验，无效策略的错误JSON保留最后有效策略及原错误，也可转HTML。示例：
+默认阻断所有发现、覆盖不足和无已验证调用。工具错误、提取不完整或结论未知始终阻断。可将默认策略另存为 `policy.json`，调整后用 `--policy policy.json` 指定。
 
 ```json
 {
@@ -30,41 +31,46 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.2.2-rc.5,0.3.0-rc.
 }
 ```
 
-通过`--policy policy.json`使用。严重度与确定性取交集；放宽策略只表示作者接受限制，不把报告改成覆盖完整或业务通过。`mode:new`另须`--previous <已审查JSON>`，要求包名、工具/规则/目录身份及精确版本集合一致，允许插件版本/源码变化。新增或严重度/确定性变化仍门禁，旧风险、未知和当前覆盖限制不消失；坏旧输入是工具错误，不当空基线。
+发现须同时命中严重度和确定性才触发策略。`mode` 改为 `new` 时还须指定 `--previous reviewed.json`。新旧报告须包名、工具版本、规则与目录摘要、DSH 版本集合一致，允许插件版本和源码变化。
 
-策略及previous是受信任的CI输入，不是签名。限制其修改权限，不直接采用不可信PR提供的宽松策略或基线，不运行报告中提取的命令。
+`new` 逐项抵扣旧发现，匹配类别、服务、方法、位置、严重度和确定性。位置移动、等级变化或多出同类发现都会重新计入。原始风险和当前覆盖限制仍在报告中。八版报告可单独回放，九版比较须另审九版基线。
 
 ## 输出和退出码
 
-stdout只写所选格式；JSON `kind=plugin-compat-check/author-ci`、schema1，是完整证据源。`gate`为策略结果，`cells[].kernelExitCode`为内核判定，两者可不同。退出码：**0满足策略、1非fatal风险/未知或覆盖限制、2 fatal发现、3输入/身份/版本/工具错误**，工具错误优先。
+标准输出仅含所选格式。默认 JSON（`plugin-compat-check/author-ci`，schema 1）保留逐版身份、报告和 `cells[].kernelExitCode`。进程返回 `gate.exitCode`，可能与内核判定不同。
 
-SARIF 2.1.0保留逐版本规则、真实包内位置及身份；JUnit按版本与策略结果显示失败/错误。无位置不造行号，策略接受的旧风险仍在原报告。构建目录若不对应仓库路径，上传前须正确映射。
+| 退出码 | 含义 |
+|---|---|
+| 0 | 满足策略 |
+| 1 | 非致命发现触发策略，或未知、提取与覆盖问题阻断 |
+| 2 | 命中策略的 fatal 发现 |
+| 3 | 输入、身份、版本、预算或工具错误，优先级最高 |
 
-HTML 独立离线，包名、位置和消息以文本转义。`--report ... --format html` 校验原 JSON 并返回保存的 gate 码，坏输入返回 3 和错误页。回放参数与 package/versions/policy/previous 互斥。后续 `new` 门禁仍用完整 JSON。
+`--report` 只配合 `--format html` 使用。离线 HTML 转义展示文本，结构校验后沿用旧退出码，不重新评分。坏输入返回错误页及 3。无效策略的错误 JSON 保留最后有效策略和错误原因。后续比较请保留完整 JSON。
+
+扫描时也可选 `--format sarif` 或 `--format junit`。SARIF 2.1.0 保留逐版规则、身份及真实位置，上传前核对构建目录与仓库的路径映射。JUnit 按版本显示策略失败或错误。
 
 ## 资源与身份
 
-源码树SHA-256对有序包内路径、长度及内容摘要计算，**不是tgz摘要**，也不是原子快照。发现并发变化则拒绝。
+目录 SHA-256 根据排序后的包内路径、字节数和文件摘要计算。tgz 须另核摘要。快照不具原子性，检测到并发改写即拒绝。
 
 | 资源 | 上限 |
 |---|---|
-| 源码快照 | 4096项、32层、单文件2MiB/总16MiB；内层枚举/读取10秒 |
-| 矩阵 | 最多 9 个不同精确版本，worker 30 秒、512+64 MiB 代际预算 |
-| 策略 / cell紧凑JSON | 64KiB / 2MiB |
-| 最终JSON及各展示输出、previous/保存报告输入 | 各8MiB，UTF-8字节计数，含末尾换行 |
+| 快照 | 4096 项、32 层、单文件 2 MiB、合计 16 MiB、10 秒。`package.json` 64 KiB |
+| 矩阵 | 9 版共用 30 秒，worker 代际内存预算 512+64 MiB |
+| 策略 / 单版紧凑报告 | 64 KiB / 2 MiB |
+| JSON、HTML、SARIF、JUnit 及旧报告输入 | 每份 8 MiB，按 UTF-8 字节计。输出含末尾换行，任一格式超限退出 3 |
 
-作者快照对超出单文件上限的输入退出 3。普通兼容性页遇到超大源码时的部分报告行为见[指南](guide.md#日常检查与源码交付)。
+作者快照遇超大文件退出 3。[普通检查](guide.md#日常检查与源码交付)可返回部分报告。
+
+2026-12-15 在 macOS、Node 24.22.3 上，用 200 个不同调用实测一次。默认九版耗时 221 ms，显式九版 211 ms，结果一致。JSON、SARIF、JUnit、HTML 分别为 4,372,643、4,358,497、3,688,303、6,743,584 字节。1,500 个调用超过输出预算，退出 3。
 
 ## CI接入
 
-复制[示例](../examples/author-ci.yml)到作者仓库的`.github/workflows/author-ci.yml`：
+将[示例](../examples/author-ci.yml)复制到作者仓库的 `.github/workflows/author-ci.yml`。
 
-1. 传入已公开并审查过的完整 40 位 `tool_ref` 提交 SHA。该提交须支持 DSH 0.3.0-rc.2 和 HTML 回放。示例显式传入九个版本，选到仅支持八版的 0.2.7 时会退出 3。
-2. 调整构建步骤与`SELECTED_PACKAGE`（默认dist-plugin），扫描本次构建且准备交付的同一目录。作者构建会执行自身脚本，检查器不执行目标。
-3. 扫描一次归档JSON、stderr及退出码，再从同一JSON生成HTML。渲染码不一致按工具错误3阻断；失败也上传，保留7天。不得扫描后重新构建并冒用旧证据。
+1. 手动触发，`tool_ref` 填已审查的公开提交完整 40 位 SHA。示例显式要求九版及 HTML 回放，0.2.7 仅支持八版，会退出 3。
+2. 调整构建和 `SELECTED_PACKAGE`（默认 `dist-plugin`）。作者构建会运行自身脚本，扫描后若重建须重验。
+3. 归档一次扫描的 JSON、stderr 和退出码，再由同一 JSON 生成 HTML。回放码不一致按 3 阻断，失败也上传证据，保留 7 天。
 
-示例仅workflow_dispatch、contents:read，checkout不保存凭据，Actions固定完整commit；工具依赖按冻结lock安装且禁用lifecycle。没有pull_request_target、写token或自动基线。其它触发器需先审查构建代码、策略和基线来源；分享前检查报告中包名、位置及业务说明。
-
-旧的八版报告仍可单独回放，结果保留原矩阵和退出码。九版 `new` 策略需重新审查同版本集合的基线。
-
-2026-12-14 在 macOS、Node 24.22.3 用 200 个不同调用实测，默认九版用时 303 ms，显式九版 322 ms。JSON、SARIF、JUnit 和 HTML 分别为 4,376,235、4,363,898、3,691,904 和 6,748,950 字节。1,500 个调用的样本超过输出预算，退出 3。这是单次测量。
+示例仅用 `workflow_dispatch` 和 `contents: read`，Actions 固定提交，检出不保存凭据，工具按锁文件安装并禁用生命周期脚本。保护策略和基线，避免由待审 PR 自行放宽门禁。分享前核对包名、路径及业务说明，不执行报告中的命令。

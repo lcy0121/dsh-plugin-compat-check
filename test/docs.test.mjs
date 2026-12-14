@@ -25,6 +25,14 @@ test('文档核验能发现迁移后断开的相对链接，忽略代码块里�
     assert.deepEqual(mod.checkDocumentLinks(root,['README.md']),[]);
     fs.writeFileSync(path.join(root,'README.md'),'[旧标题](docs/Plan.md#removed)\n');
     assert.match(mod.checkDocumentLinks(root,['README.md']).join('\n'),/missing heading/);
+    const absolute = 'https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/Plan.md'
+    fs.mkdirSync(path.join(root, 'plugin'))
+    fs.writeFileSync(path.join(root, 'plugin/README.md'), '[计划](' + absolute + '#plan)')
+    assert.deepEqual(mod.checkDocumentLinks(root, ['plugin/README.md']), [])
+    fs.writeFileSync(path.join(root, 'plugin/README.md'), '[计划](' + absolute + '#missing)')
+    assert.match(mod.checkDocumentLinks(root, ['plugin/README.md']).join('\n'), /missing heading/)
+    fs.writeFileSync(path.join(root, 'plugin/README.md'), '![示例](https://raw.githubusercontent.com/lcy0121/dsh-plugin-compat-check/main/plugin/missing.png)')
+    assert.match(mod.checkDocumentLinks(root, ['plugin/README.md']).join('\n'), /missing.png/)
     fs.writeFileSync(path.join(root, 'README.md'), '[旧计划](Plan.md)\n')
     assert.match(mod.checkDocumentLinks(root, ['README.md']).join('\n'), /README.md.*Plan.md/)
   } finally { fs.rmSync(root, { recursive: true, force: true }) }
@@ -235,9 +243,21 @@ test('release document facts reject stale product versions and development-only 
  for(const f of files){const original=fs.readFileSync(path.join(root,f),'utf8');fs.writeFileSync(path.join(root,f),original.replace(/\*\*\d+\.\d+\.\d+\*\*/,'**0.0.1**'));assert.ok(checkReleaseFacts(root).some(p=>p.startsWith(f+':')),f);fs.writeFileSync(path.join(root,f),original);}
  fs.appendFileSync(path.join(root,'README.md'),'\nUse 0.1.7-dev; no npm release yet.\n');
  assert.ok(checkReleaseFacts(root).some(p=>p.startsWith('README.md:')));
+ for(const [file,from,to] of [
+  ['plugin/skill/SKILL.md',/^description: .*$/m,'description: 用 0.0.1 检查已安装插件'],
+  ['README.en.md',/desktop add dsh-plugin-compat-check@[^\s]+/,'desktop add dsh-plugin-compat-check'],
+ ]){
+  const name=path.join(root,file), original=fs.readFileSync(name,'utf8');
+  fs.writeFileSync(name,original.replace(from,to));
+  assert.ok(checkReleaseFacts(root).some(p=>p.startsWith(file+':')),file);
+  fs.writeFileSync(name,original);
+ }
  // These were missed by the delivery heading check and froze into the release tag.
  for(const [file,claim] of [
   ['docs/Plan.md','0.2.1是未发布候选。'],
+  ['docs/Plan.md','0.2.8 仅本地验收。'],
+  ['README.md','安装 `dsh-plugin-compat-check@0.2.7`'],
+  ['README.ko.md','로컬 버전 0.2.8'],
   ['docs/maintaining.md','0.2.1仍为未发布候选。'],
   ['README.en.md','dsh plugin --profile <profile> add dsh-plugin-compat-check@0.0.1'],
   ['plugin/README.md','dsh plugin --profile <profile> add file:/tmp/dsh-plugin-compat-check-0.0.1.tgz'],

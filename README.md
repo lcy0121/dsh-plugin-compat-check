@@ -1,101 +1,106 @@
 # dsh-plugin-compat-check
 
-检查**已安装的DSH插件**与目标版本的兼容性，提供源码位置、依据和覆盖限制。声明放行、激活或无发现不等于业务正常。[Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+检查已安装的 DSH 插件，定位可能失效的调用。**0.2.8** 支持 DSH 0.3.0-rc.2 和升级预检。[Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
 **简体中文** | [English](README.en.md) | [한국어](README.ko.md)
 
 ## 快速开始
 
-1. [构建](plugin/README.md#从源码构建安装)或核验 **0.2.8** 的完整 tgz，在归档所在目录安装。桌面版请先打开应用一次并完全退出，再用自带的 `dsh` 运行下方命令。若通过 npm 安装了 DSH，先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web` 或其他已启用 Web 界面的配置名。
+1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。查不到 `0.2.8` 时可[从本地安装](#安装与使用)。
 
    ```sh
-   dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
+   npm view dsh-plugin-compat-check@0.2.8 version &&
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.8
    ```
 
-2. 重新打开桌面应用，或运行 `dsh web`（使用第 1 步的配置名）。在 DSH 0.3.0-rc.2 点击侧栏 **插件 → 兼容性**。旧版从左下角「更多」或头像打开 **设置 → 内置插件 → 兼容性**。
-3. 等待检查完成，查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开一个插件即可查看依据和覆盖限制。
-
-## 版本与入口
-
-本地版本 **0.2.8** 新增 DSH 0.3.0-rc.2 支持。兼容性页会跳过超过 2 MiB 的单个源码文件，继续检查其余文件和插件。展开该插件的「覆盖限制」可见路径、实际字节数和上限。部分报告可从缓存查看，基线保留上次完整结果。
-
-已认证精确目录仅 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2**。插件要求 Node `^22.19.0 || >=24`，声明宿主 `>=0.2.0-rc.2`。DSH 0.3.0-rc.2 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本不认证未来宿主。
-
-npm 插件提供面板、详情/角标、`compat_check` 和 skill。CLI、安装检查、批量、作者 CI 和健康执行器从仓库运行。npm 包没有 CLI bin。详见[验收与发行回执](docs/current-state.json)及[上游入口核验](docs/upstream-verification.md)。
+2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.2 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
+3. 查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开插件可查看源码位置、判断依据和覆盖限制。
 
 ## 安装与使用
 
-使用新版侧栏请按[快速开始](#快速开始)安装本地包。要从 npm 安装，先用 `npm view dsh-plugin-compat-check version` 核对公开版本。若显示 0.2.7，该版使用旧设置页，精确目录截至 DSH 0.2.2-rc.5。命令里的配置名按上文选择。
+本地安装可[从源码构建](plugin/README.md#从源码构建安装)或核验已有的完整 tgz。在文件所在目录运行，配置名与启动时一致。
 
 ```sh
-dsh plugin --profile desktop add dsh-plugin-compat-check
+dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
 ```
 
-也可让 Agent 调用 `compat_check`。面板支持中英韩。只有能确认包归属时，插件详情和角标才显示结论。
+npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目所属的包后，详情与角标才显示结论。CLI、安装检查、批量、作者 CI 和健康执行器从仓库运行。
 
-### 界面各板块怎么用
+面板跟随宿主语言，支持中英韩，默认回退英文。切换保留筛选、草稿和原始证据，偏好只存本机。
 
-界面默认跟随宿主，未知语言回退英文。语言偏好只存本机，切换保留筛选、草稿及原始证据。
-
-| 板块 | 操作 |
+| 板块 | 用法 |
 |---|---|
-| 主结果 | 核对目标、时间/缓存及目录，重新检查、搜索/筛选并展开发现。故障报告先预览再复制，保留覆盖限制和未认证提示。 |
-| 依赖关系与潜在影响 | 展开服务依赖、候选提供者和路径；声明/loader状态不证明实际提供或故障传播。 |
-| 发现的人工处置 | 从发现定位编辑区，填写状态和依据并显式保存；可返回对应发现。 |
-| 升级前兼容性预检（静态） | 输入精确目标版本运行比较，不安装或升级宿主。 |
-| 高级工具 | 按需加载处置归档、保存/对照历史报告或导入健康JSON；不自动执行、采集或上传。 |
-| 页尾检查信息 | 查看工具版本、采样与对象来源。 |
+| 检查结果 | 核对版本、目录和缓存时间，筛选发现。分享前预览报告，保留覆盖限制。 |
+| 依赖关系与潜在影响 | 查看服务、候选提供者与路径。声明和加载状态无法证明故障会传播。 |
+| 发现的人工处置 | 从发现跳转，保存状态和依据后返回。 |
+| 升级前兼容性预检（静态） | 输入精确版本，不安装或升级宿主。 |
+| 高级工具 | 管理归档、比较快照或离线导入健康检查 JSON。 |
+| 页尾 | 查看版本、采样和来源。 |
 
-辅助区默认收起，明细每页50项、窄表横滚，筛选不裁完整导出。遇到 401 请重开宿主登录入口，勿分享登录 URL 或 Cookie。
+辅助区默认收起，明细每页 50 项，宽表可横滚，筛选不截断导出。401 请重新登录，403 核对本机同源和 owner 身份，503 检查鉴权服务。勿分享登录链接或 Cookie。
 
 ### 人工处置与历史记录
 
-填写处置状态和依据后保存。源码、目标或证据变化须重审，重载前保存或复制草稿。人工记录独立于判定和基线。
+处置不改判定和基线。源码、目标或证据变化须重审。重载前保存或复制草稿，归档前备份。手动保存两份快照即可对照，见[容量与身份规则](docs/guide.md#人工处置归档与本地历史报告)。
 
-归档先备份。历史快照须显式保存，比较时选两份。容量和身份规则见[指南](docs/guide.md#人工处置归档与本地历史报告)。
+## 支持范围
 
-## 界面示例
+已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2**。
 
-0.2.7 中文兼容性页，DSH 0.2.2-rc.5。截图取自 2026-11-23 的 Linux CI 合成样本。
+插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.2 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本声明不认证未来版本。
 
-![兼容性页的结果分布与覆盖限制](plugin/assets/compat-overview-zh-0.2.7.png)
+检查 0.3.0-rc.2 时，工具按配置顺序区分同名副本，提示已知 API 和槽位迁移。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
 
-## 仓库CLI
+声明通过、成功激活或无冲突都不能保证功能正常。Windows 需另验。见[验收与发行记录](docs/current-state.json)和[上游核验](docs/upstream-verification.md)。
 
-在 0.2.8 源码根目录运行。下文以默认位置的 `desktop` 为例，请改为实际 profile 路径。
+**界面示例** · 0.2.8 中文面板，DSH 0.3.0-rc.2 中文宿主。2026-12-14，macOS Desktop 内置运行时，隔离测试数据。
+
+![兼容性页的结果分布与覆盖限制](plugin/assets/compat-overview-zh-0.2.8.png)
+
+[人工处置](plugin/assets/compat-review-0.2.8.png) · [升级预检](plugin/assets/compat-upgrade-0.2.8.png) · [历史记录](plugin/assets/compat-history-0.2.8.png)
+
+## 仓库 CLI
+
+在 0.2.8 源码根目录运行，替换配置路径和宿主版本。
 
 ```sh
 npm ci --ignore-scripts
 node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --no-baseline
 ```
 
-| 选项 | 作用 |
+| 选项 | 用途 |
 |---|---|
-| `--nm <dir>` | profile或node_modules，必需 |
-| `--dsh-version <v>` | 目标DSH；预检时为当前版本 |
-| `--upgrade-to <v>` | 升级预检的目标精确版本 |
-| `--probe <json>` / `--probe-boot` | 读取观测 / 经授权启动临时宿主 |
-| `--json` / `--quiet` | 完整JSON / 总结行 |
-| `--no-baseline` / `--dry-run` | 禁读写基线 / 比较但不写 |
+| `--nm <dir>` | 必填，配置目录或 node_modules |
+| `--dsh-version <v>` / `--upgrade-to <v>` | 目标版本，预检时为当前版本和目标版本 |
+| `--probe <json>` / `--probe-boot` | 读取观测或启动临时宿主 |
+| `--json` / `--quiet` | 完整 JSON 或单行摘要 |
+| `--no-baseline` / `--dry-run` | 不读写基线或只比较不写入 |
 | `--baseline-file <path>` | 自定义基线路径 |
-| `--issue-report` | 生成供预览分享的Markdown |
-| `--rules <json>` / `--catalog <json>` | 覆盖规则 / 参考目录 |
-| `--help` / `--version` | 完整帮助 / 工具版本 |
+| `--issue-report` | 生成 Markdown 故障报告，不读写基线 |
+| `--rules <json>` / `--catalog <json>` | 指定规则或参考目录 |
+| `--help` / `--version` | 帮助或工具版本 |
 
-普通静态检查不执行目标或联网，默认写自身基线；不完整扫描不推进，坏原件保留。probe-boot、安装检查及健康run会执行目标，须相应授权；私有profile不是OS沙箱。
+静态检查离线运行，不执行目标。完整扫描默认更新基线，保留损坏原件。`--probe-boot`、安装检查和健康检查的 `--run` 会执行目标，须先获授权。独立配置不提供系统级隔离。
 
-## 升级预检与验证
+## 升级预检与退出码
 
-调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})` 会从宿主取得当前版本，返回 `upgradePreview`。仓库 CLI 用两个精确版本指定比较方向。
+Agent 可调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})`，结果见 `upgradePreview`。起点取当前宿主，CLI 可指定方向。
 
 ```sh
 node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.2 --json
 node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.2 --upgrade-to 0.2.2-rc.5 --json
 ```
 
-九个登记版本可任意比较；未知版本退出3。预检只静态比较同组私有字节，不借probe、豁免或普通基线。预检0/1/2为无/非致命/致命新增或变重风险，3为无法预检；0仍可有旧风险。普通退出码为**0未发现冲突、1部分可用或未知、2不兼容、3工具/输入错误**。
+预检在上述九版中任选两版，静态比较同一份文件快照，不用探针、豁免或普通基线。只计新增或加重风险，退出 0 仍可能有旧风险。
 
-Windows 实机和一般业务行为须独立验收。详见[Plan](docs/Plan.md)、[使用指南](docs/guide.md)、[维护流程](docs/maintaining.md)、[作者CI](docs/author-ci.md)、[规则](rules/README.md)与[skill](skill/README.md)。
+| 退出码 | 普通检查 | 升级预检 |
+|---|---|---|
+| 0 | 未发现冲突 | 无新增或加重风险 |
+| 1 | 部分可用或未知 | 仅非致命风险 |
+| 2 | 不兼容 | 含致命风险 |
+| 3 | 工具或输入错误 | 版本未登记或无法预检 |
+
+[使用指南](docs/guide.md) · [作者 CI](docs/author-ci.md) · [规则](rules/README.md) · [skill](skill/README.md) · [维护流程](docs/maintaining.md) · [开发计划](docs/Plan.md)
 
 ## License
 

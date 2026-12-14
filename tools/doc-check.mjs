@@ -62,6 +62,10 @@ function anchors(source) {
 /** Check every repository Markdown link, including heading fragments. */
 export function checkDocumentLinks(root, documents) {
   const problems = [];
+  const ownMain = [
+    "https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/",
+    "https://raw.githubusercontent.com/lcy0121/dsh-plugin-compat-check/main/",
+  ];
   for (const rel of documents) {
     const file = path.join(root, rel);
     if (!fs.existsSync(file)) {
@@ -81,7 +85,10 @@ export function checkDocumentLinks(root, documents) {
       for (const match of line.matchAll(
         /\]\((<[^>]+>|[^\s)]+)(?:\s+"[^\"]*")?\)/g,
       )) {
-        const url = match[1].replace(/^<|>$/g, "");
+        // Packaged documentation uses absolute main links for npm readers.
+        const href = match[1].replace(/^<|>$/g, "");
+        const fromRoot = ownMain.find((prefix) => href.startsWith(prefix));
+        const url = fromRoot ? href.slice(fromRoot.length) : href;
         // External URLs and historical absolute local attachments have separate scope.
         if (/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(url)) continue;
         let target, fragment;
@@ -95,7 +102,7 @@ export function checkDocumentLinks(root, documents) {
           continue;
         }
         const resolved = target
-          ? path.resolve(path.dirname(file), target)
+          ? path.resolve(fromRoot ? root : path.dirname(file), target)
           : file;
         const relative = path.relative(root, resolved);
         if (
@@ -123,10 +130,10 @@ export function checkDocumentVersions(root) {
   const same = (values) =>
     JSON.stringify([...values].sort()) === JSON.stringify(expected);
   const claims = [
-    ["README.md", /已认证精确目录仅 \*\*([^*]+)\*\*/],
-    ["README.en.md", /Certified exact catalogues remain \*\*([^*]+)\*\*/],
-    ["README.ko.md", /인증된 정확한 카탈로그 버전은 \*\*([^*]+)\*\*/],
-    ["plugin/README.md", /已认证精确目录仍仅\*\*([^*]+)\*\*/],
+    ["README.md", /已认证的 API 目录对应 \*\*([^*]+)\*\*/],
+    ["README.en.md", /The API catalogues are certified for \*\*([^*]+)\*\*/],
+    ["README.ko.md", /API 카탈로그 인증은 \*\*([^*]+)\*\*/],
+    ["plugin/README.md", /已认证的 API 目录对应 \*\*([^*]+)\*\*/],
     ["docs/Plan.md", /仅支持精确\*\*([^*]+)\*\*/],
     ["docs/Plan.md", /默认矩阵包含([^。]+)。/, "author default"],
     ["docs/guide.md", /已认证精确目录为([^。]+)。/],
@@ -186,15 +193,35 @@ export function checkReleaseFacts(root) {
       )
     )
       problems.push(`${rel}: stale development-only delivery description`);
-    if (/\d+\.\d+\.\d+(?:是|仍为?|为)未发布候选/.test(text))
+    if (
+      /(?:当前开发版本|本地版本|仅本地验收|local build of|로컬 버전|\d+\.\d+\.\d+(?:是|仍为?|为)未发布候选)/i.test(
+        text,
+      )
+    )
       problems.push(
         `${rel}: publication-dependent candidate status in delivery document`,
       );
     for (const match of text.matchAll(
-      /(?:dsh-plugin-compat-check@|dsh-plugin-compat-check-)(\d+\.\d+\.\d+)(?=\s|\.tgz|$)/gm,
+      /(?:dsh-plugin-compat-check@|dsh-plugin-compat-check-)(\d+\.\d+\.\d+)(?=\.tgz\b|[^\w.-]|$)/gm,
     )) {
       if (match[1] !== TOOL_VERSION)
         problems.push(`${rel}: install example must use ${TOOL_VERSION}`);
+    }
+    if ([...ROOT_READMES, "plugin/README.md"].includes(rel)) {
+      const spec = "dsh-plugin-compat-check@" + TOOL_VERSION;
+      const first = text.split("```sh")[1]?.split("```")[0] || "";
+      const commands = first.trim().replace(/\s+/g, " ");
+      if (
+        commands !==
+        `npm view ${spec} version && dsh plugin --profile desktop add ${spec}`
+      )
+        problems.push(rel + ": quick start must check and install " + spec);
+    }
+    if (
+      rel.endsWith("/SKILL.md") &&
+      /^description: .*?(\d+\.\d+\.\d+)\b/m.exec(text)?.[1] !== TOOL_VERSION
+    ) {
+      problems.push(rel + ": skill description must identify " + TOOL_VERSION);
     }
     for (const match of text.matchAll(/工具版本:\s*(\d+\.\d+\.\d+)/g)) {
       if (match[1] !== TOOL_VERSION)
@@ -266,6 +293,18 @@ function main(argv) {
       problems.push(
         `${rel}: final License section / third-party notices link missing`,
       );
+  }
+  const screenshots = JSON.parse(read("plugin/screenshots.json"));
+  if (
+    !Array.isArray(screenshots) ||
+    !screenshots.length ||
+    screenshots.some(
+      (file) =>
+        !/^assets\/[\w.-]+\.png$/.test(file) ||
+        !fs.existsSync(path.join(ROOT, "plugin", file)),
+    )
+  ) {
+    problems.push("plugin/screenshots.json: invalid or missing gallery image");
   }
   const documents = maintainedDocuments(ROOT);
   problems.push(...checkDocumentLinks(ROOT, documents));
