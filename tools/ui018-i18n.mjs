@@ -172,8 +172,17 @@ export async function verifyUiI18n({
         const folds=[...document.querySelectorAll('.compat-dependency-panel > .compat-fold')];
         const cardGap=folds[1].getBoundingClientRect().top-folds[0].getBoundingClientRect().bottom;
         const formGaps=[...document.querySelectorAll('.compat-control-group')].map(g=>g.querySelector('button').getBoundingClientRect().top-g.querySelector('input').getBoundingClientRect().bottom);
-        return {cardGap,formGaps,report:document.querySelector('.compat-report-export textarea').value};
+        const link=[...document.querySelectorAll('[data-compat-finding] > button[data-review-link]')].find(b=>b.getClientRects().length);
+        const findingGap=link && parseFloat(getComputedStyle(link).marginInlineEnd);
+        const certainty=link?.parentElement.querySelector('.compat-certainty');
+        const certaintyLines=certainty?.getClientRects().length ?? 0;
+        return {cardGap,formGaps,findingGap,certaintyLines,report:document.querySelector('.compat-report-export textarea').value};
       })()`);
+      requireTrue(
+        Math.abs(spacingAndReport.findingGap - 8) <= 1 &&
+          spacingAndReport.certaintyLines === 1,
+        `Missing finding spacing or split certainty in ${locale}: gap=${spacingAndReport.findingGap}, lines=${spacingAndReport.certaintyLines}`,
+      );
       requireTrue(
         Math.abs(spacingAndReport.cardGap - 12) <= 1 &&
           spacingAndReport.formGaps.length >= 2 &&
@@ -200,6 +209,8 @@ export async function verifyUiI18n({
         locale,
         cardGap: spacingAndReport.cardGap,
         formGaps: spacingAndReport.formGaps,
+        findingGap: spacingAndReport.findingGap,
+        certaintyLines: spacingAndReport.certaintyLines,
         diagnosticReportTranslated: true,
       });
       const layout = await evalx(`(()=>{
@@ -289,6 +300,7 @@ export async function verifyUiI18n({
       hostLanguage: true,
       hostLocaleFallbacks,
       threeLanguages: true,
+      findingSpacing: true,
       draftPreserved: true,
       identityPreserved: true,
       narrowAndTheme: true,

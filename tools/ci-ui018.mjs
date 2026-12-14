@@ -196,6 +196,7 @@ export function validateUi018Evidence(
       "realBrowser",
       "hostLanguage",
       "threeLanguages",
+      "findingSpacing",
       "draftPreserved",
       "identityPreserved",
       "narrowAndTheme",

@@ -14,6 +14,7 @@ function complete() {
       realBrowser: true,
       hostLanguage: true,
       threeLanguages: true,
+      findingSpacing: true,
       draftPreserved: true,
       identityPreserved: true,
       narrowAndTheme: true,
@@ -115,6 +116,7 @@ test("UI CI evidence gate rejects unavailable, incomplete, wrong-host and wrong-
     { ui018P2: undefined },
     { reviewNavigation: undefined },
     { uiI18n: undefined },
+    { uiI18n: { ...good.uiI18n, findingSpacing: false } },
     { networkGuard: { productionRequests: 1 } },
   ])
     assert.throws(() =>

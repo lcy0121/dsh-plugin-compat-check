@@ -365,8 +365,13 @@
   align-items: center;
   margin: 0;
 }
-.dsc-ui .compat-review-item > button {
+.dsc-ui .compat-review-item > button,
+.dsc-ui [data-compat-finding] > button[data-review-link] {
   margin-inline-end: 8px;
+  max-width: calc(100% - 8px);
+}
+.dsc-ui .compat-certainty {
+  white-space: nowrap;
 }
 .dsc-ui .compat-review-item p {
   margin-block: 10px;

@@ -337,6 +337,7 @@ function Findings(p) {
           h(
             "span",
             {
+              className: "compat-certainty",
               style: styles.evidence,
               title:
                 f.certainty === "certain"
