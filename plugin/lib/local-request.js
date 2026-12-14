@@ -46,7 +46,7 @@ export function isTrustedRequest(req) {
 /** The server supplies PeerScope out of band, after its required admission.
  * Older servers instead expose a synchronous Connection gate. Never re-issue
  * credentials or fall back to the legacy gate for a rejected or missing Peer. */
-export function requestRejection(ctx, req, peer) {
+export function requestRejection(ctx, req, peer, resolveDshVersion) {
   if (!isTrustedRequest(req)) return 403;
   try {
     if (peer !== undefined) {
@@ -58,9 +58,16 @@ export function requestRejection(ctx, req, peer) {
       return kind === "owner" ? null : 403;
     }
     const connection = ctx.get?.("connection", false);
+    if (typeof connection?.requestRejection !== "function") return 503;
+    // 0.2.2 exposes both admit() and requestRejection(), but WebServer only
+    // passes (request, response). Require proof of that contract before
+    // accepting an ambiguous two-method host without a PeerScope.
+    const version = resolveDshVersion?.();
+    const legacy =
+      typeof version === "string" && /^0\.2\.[012](?:-rc\.\d+)?$/.test(version);
     if (
-      typeof connection?.admit === "function" ||
-      typeof connection?.requestRejection !== "function"
+      !legacy &&
+      (version === "0.3.0-rc.2" || typeof connection.admit === "function")
     )
       return 503;
     const result = connection.requestRejection(req);

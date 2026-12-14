@@ -43,6 +43,8 @@ import {
   failureEnvelope,
   catalogLines,
   terminalText,
+  VERDICT_LABEL,
+  verdictSummaryText,
 } from "./lib/report-contract.js";
 import { nextSteps } from "./lib/finding-guidance.js";
 import { SUPPORTED_PREVIEW_VERSIONS } from "./lib/upgrade-contract.js";
@@ -57,6 +59,7 @@ const createReportRuntimeInstance = createReportRuntime({
   attachFindingReviews: (...args) => attachFindingReviews(...args),
 });
 const createReviewRuntimeInstance = createReviewRuntime({
+  resolveDshVersion,
   resolveNodeModules,
   log,
   errText,
@@ -68,6 +71,7 @@ const createUpgradeRuntimeInstance = createUpgradeRuntime({
   errText,
 });
 const createHttpRuntimeInstance = createHttpRuntime({
+  resolveDshVersion,
   serveReport: (...args) => serveReport(...args),
   serveUpgradePreview: (...args) => serveUpgradePreview(...args),
   log,
@@ -75,6 +79,7 @@ const createHttpRuntimeInstance = createHttpRuntime({
 });
 
 const historyRuntime = createHistoryRuntime({
+  resolveDshVersion,
   resolveNodeModules,
   resolveKernelDir,
   readRequest: (...args) => readReviewRequest(...args),
@@ -544,7 +549,8 @@ function renderForModel(compat) {
     const L = [];
     const s = r.summary || {};
     L.push(
-      `结论：可用 ${s.ok || 0}　部分可用 ${s.partial || 0}　不兼容 ${s.broken || 0}` +
+      "结论：" +
+        verdictSummaryText(s, "　") +
         (s.vacuousOk
           ? `（其中 ${s.vacuousOk} 个「可用」没有已验证调用，不等于业务通过）`
           : ""),
@@ -571,10 +577,7 @@ function renderForModel(compat) {
 
     for (const name of names) {
       const p = r.plugins[name];
-      const label =
-        { broken: "不兼容", partial: "部分可用", unknown: "未知", ok: "可用" }[
-          p.verdict
-        ] || p.verdict;
+      const label = VERDICT_LABEL[p.verdict] || p.verdict;
       L.push(
         `${label}  ${name}@${p.version || "?"}${p.vacuous ? "　[无已验证调用]" : ""}`,
       );
@@ -747,7 +750,10 @@ function registerTool(ctx, state) {
               );
             }
             if (invalidRequest)
-              return toolResult(failureEnvelope(invalidRequest), invalidRequest);
+              return toolResult(
+                failureEnvelope(invalidRequest),
+                invalidRequest,
+              );
             const compat = await serveReport(
               state,
               ctx,
@@ -1102,7 +1108,8 @@ export function apply(ctx) {
               const b = out.baseline || {};
               const badge = b.badge || {};
               log(
-                `F2 启动自检: 可用 ${sum.ok || 0} 部分可用 ${sum.partial || 0} 不兼容 ${sum.broken || 0}` +
+                "F2 启动自检: " +
+                  verdictSummaryText(sum) +
                   (sum.vacuousOk ? ` (${sum.vacuousOk} 个为空洞的可用)` : ""),
               );
               // 有变化就打成一条显眼的日志；没变化也要有一条。

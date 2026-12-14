@@ -1,6 +1,6 @@
 /** Optional, authenticated local archive/snapshot management; no report recomputation. */
 import path from "node:path";
-import fs from "node:fs/promises";
+import { profileTarget } from "./host-resources.js";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { requestRejection } from "./local-request.js";
@@ -19,6 +19,7 @@ const fields = {
   "snapshot-delete": ["id", "confirm"],
 };
 export function createHistoryRuntime({
+  resolveDshVersion,
   resolveNodeModules,
   resolveKernelDir,
   readRequest,
@@ -46,7 +47,12 @@ export function createHistoryRuntime({
               });
               res.end(JSON.stringify(body));
             };
-            const rejected = requestRejection(ctx, req, peer);
+            const rejected = requestRejection(
+              ctx,
+              req,
+              peer,
+              resolveDshVersion,
+            );
             if (rejected !== null)
               return send(rejected, {
                 ok: false,
@@ -136,10 +142,13 @@ export function createHistoryRuntime({
                   });
                 const nm = resolveNodeModules();
                 if (!nm.dir) throw Error("当前目标不可用");
-                const canonical = await fs.realpath(nm.dir),
-                  target = hash(canonical),
-                  kernel = resolveKernelDir();
+                const kernel = resolveKernelDir();
                 if (!kernel) throw Error("找不到判定内核");
+                const { profileId: canonical } = await profileTarget(
+                    kernel,
+                    nm.dir,
+                  ),
+                  target = hash(canonical);
                 const load = (name) =>
                   import(pathToFileURL(path.join(kernel, "lib", name)).href);
                 const [{ bounded }, archives, history] = await Promise.all([
@@ -159,7 +168,8 @@ export function createHistoryRuntime({
                   return (
                     !!active.dir &&
                     path.resolve(active.dir) === path.resolve(nm.dir) &&
-                    (await fs.realpath(active.dir)) === canonical
+                    (await profileTarget(kernel, active.dir)).profileId ===
+                      canonical
                   );
                 };
                 const fresh = async () =>

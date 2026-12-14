@@ -1,5 +1,6 @@
 /** Host upgrade boundary; pure factories preserve generation ownership. */
-import { readFileSync, promises as fsPromises } from "node:fs";
+import { profileTarget } from "./host-resources.js";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -55,7 +56,8 @@ export function createUpgradeRuntime({
       );
       if (state.disposed) return failure("Plugin generation disposed / 已卸载");
       const nm = resolveNodeModules(options.profile || null);
-      const canonical = nm.dir && (await fsPromises.realpath(nm.dir));
+      const canonical =
+        nm.dir && (await profileTarget(kernel, nm.dir)).profileId;
       if (state.disposed) return failure("Plugin generation disposed / 已卸载");
       const key = JSON.stringify([canonical, currentVersion, targetVersion]);
       if (state.upgradeFlight && state.upgradeFlight.key !== key)

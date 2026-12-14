@@ -30,7 +30,7 @@ try {
       meta.name.startsWith("@deepseek-ai/")
     )
       throw new SampleError("identity-mismatch");
-    const extracted = extractWithProvenance(nm, { catalog });
+    const extracted = extractWithProvenance(nm, { catalog, dshVersion });
     const verdict = buildVerdicts({
       report: extracted.report,
       hostSurface: null,

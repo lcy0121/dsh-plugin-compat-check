@@ -805,3 +805,27 @@ test("same-version source changes require fresh review even when the emitted fin
     /source|identity/i,
   );
 });
+
+test("profiles sharing a store keep distinct reviews, and an unbound row cannot disable unrelated reviews", async (t) => {
+  const f = await fixture(t);
+  const b = path.join(f.home, "second", "node_modules");
+  await fs.mkdir(path.dirname(b));
+  await fs.symlink(f.nm, b, "junction");
+  const context = await Store.reviewContext(f.report, {
+    ...f.opts,
+    nodeModules: b,
+  });
+  assert.notEqual(f.context.targetKey, context.targetKey);
+  f.report.plugins.unbound = {
+    packageSelection: { uncertain: true },
+    version: null,
+    findings: [],
+  };
+  const next = await Store.reviewContext(f.report, f.opts);
+  assert.deepEqual(next.findings, f.context.findings);
+  f.report.plugins.unbound.findings.push(f.report.plugins.demo.findings[0]);
+  await assert.rejects(
+    Store.reviewContext(f.report, f.opts),
+    /Exact plugin version/,
+  );
+});

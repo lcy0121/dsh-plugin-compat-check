@@ -397,6 +397,25 @@ test("a route peer cannot be replaced with a header or downgraded to a legacy su
     socket: { remoteAddress: "127.0.0.1" },
   };
   assert.equal(LocalRequest.requestRejection(ctx, req), 503);
+  const oldGate = { get: () => ({ requestRejection: () => undefined }) };
+  assert.equal(
+    LocalRequest.requestRejection(oldGate, req, undefined, () => "0.3.0-rc.2"),
+    503,
+  );
+  for (const version of ["0.2.2-rc.3", "0.2.2-rc.5"])
+    assert.equal(
+      LocalRequest.requestRejection(ctx, req, undefined, () => version),
+      null,
+    );
+  for (const version of ["0.3.0-rc.2", "99.0.0", "unknown"])
+    assert.equal(
+      LocalRequest.requestRejection(ctx, req, undefined, () => version),
+      503,
+    );
+  assert.equal(
+    LocalRequest.requestRejection(ctx, req, null, () => "0.2.2-rc.5"),
+    503,
+  );
   const owner = {
     principal: { kind: "owner" },
     signal: new AbortController().signal,

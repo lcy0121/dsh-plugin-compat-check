@@ -1,11 +1,68 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+export async function profileTarget(kernel, dir) {
+  const { resolveProfile } = await import(
+    pathToFileURL(path.join(kernel, "lib", "profile-identity.mjs")).href
+  );
+  return resolveProfile(dir);
+}
+
+// listPlugins provides loader rows only. Older managers may return an item
+// ledger, which is the only evidence for a configuration contribution id.
+export async function pluginInventory(manager) {
+  const modern = typeof manager?.listPlugins === "function";
+  const listing = modern
+    ? await manager.listPlugins()
+    : await manager?.list?.();
+  const records = Array.isArray(listing)
+    ? listing
+    : (listing?.items ?? listing?.plugins);
+  const rows = [],
+    items = [];
+  if (!Array.isArray(records)) return { rows, items };
+  for (const item of records.slice(0, 20000)) {
+    const id = modern
+      ? item?.entryId
+      : (item?.id ?? item?.entryId ?? item?.slotId);
+    const packageName = modern
+      ? item?.moduleName
+      : (item?.packageName ?? item?.package ?? item?.name);
+    if (
+      typeof id !== "string" ||
+      !id ||
+      typeof packageName !== "string" ||
+      !packageName
+    )
+      continue;
+    rows.push({
+      id,
+      packageName,
+      ...(modern ? { moduleName: item.moduleName } : {}),
+      packageVersion: item.packageVersion,
+      packagePath: item.packagePath,
+    });
+    if (!modern)
+      items.push({
+        id,
+        packageName,
+        label: typeof item.label === "string" ? item.label : null,
+      });
+  }
+  return { rows, items };
+}
 
 /** Iterate without awaiting inactive fibers, and map only verified package identities. */
 export function loaderObservations(ctx, manifests, items = []) {
   const rows = [],
     unmapped = [];
   const names = new Set(manifests.map((m) => m.name));
+  const byId = new Map();
+  for (const item of items) {
+    if (!byId.has(item.id)) byId.set(item.id, []);
+    byId.get(item.id).push(item);
+  }
   let loader;
   try {
     loader = ctx.get?.("loader", false) || ctx.loader;
@@ -22,7 +79,15 @@ export function loaderObservations(ctx, manifests, items = []) {
         id = entry.id ?? opts.id;
       // Nested entry ids are paths, not package names. Require an unambiguous
       // package identity; never let a colliding local id override module identity.
-      const listing = items.filter((i) => i.id === id);
+      const listing = byId.get(id) ?? [];
+      if (
+        listing.some(
+          (row) => row.moduleName !== undefined && row.moduleName !== opts.name,
+        )
+      ) {
+        unmapped.push(String(id ?? "(unknown)"));
+        continue;
+      }
       const explicit = [
         entry.packageName,
         opts.packageName,
@@ -47,8 +112,32 @@ export function loaderObservations(ctx, manifests, items = []) {
         unmapped.push(String(id ?? "(unknown)"));
         continue;
       }
+      const values = (key) =>
+        new Set(
+          [entry[key], opts[key], ...listing.map((row) => row[key])].filter(
+            (v) => v != null,
+          ),
+        );
+      const versions = values("packageVersion"),
+        paths = values("packagePath");
+      const [packageVersion] = versions,
+        [packagePath] = paths;
+      if (
+        versions.size > 1 ||
+        paths.size > 1 ||
+        (packageVersion != null && typeof packageVersion !== "string") ||
+        (packagePath != null &&
+          (typeof packagePath !== "string" ||
+            path.isAbsolute(packagePath) ||
+            packagePath.split(/[\\/]/).includes("..")))
+      ) {
+        unmapped.push(String(id ?? "(unknown)"));
+        continue;
+      }
       rows.push({
         packageName,
+        ...(packageVersion ? { packageVersion } : {}),
+        ...(packagePath ? { packagePath } : {}),
         id,
         state,
         disabled: disabled === true,

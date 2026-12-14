@@ -108,6 +108,8 @@ test("agent文本与摘要保留无已验证调用，并分开标注静态确定
   assert.match(text, /疑似.*证据不足/);
   assert.doesNotMatch(text, /无人提供的依赖/);
   const output = sandbox.toolResult(compat, text);
+  assert.match(text, /可用 2　部分可用 1　不兼容 1　未知 0/);
+  assert.match(output.summary, /可用 2 \/ 部分可用 1 \/ 不兼容 1 \/ 未知 0/);
   assert.match(output.summary, /覆盖有限/);
   assert.match(output.summary, /无已验证调用/);
   assert.equal(JSON.stringify(body), before);

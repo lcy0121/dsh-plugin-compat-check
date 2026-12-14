@@ -3,7 +3,11 @@ import { existsSync, promises as fsPromises } from "node:fs";
 import path, { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
-import { loaderObservations } from "./host-resources.js";
+import {
+  loaderObservations,
+  pluginInventory,
+  profileTarget,
+} from "./host-resources.js";
 import { assertEnvelope, failureEnvelope } from "./report-contract.js";
 
 export function createReportRuntime({
@@ -19,11 +23,19 @@ export function createReportRuntime({
     const { bounded } = await import(
       pathToFileURL(join(kernel, "lib", "async-boundary.mjs")).href
     );
-    return bounded(() => ctx.get?.("pluginManager", false)?.list?.(), {
-      timeoutMs: 1500,
-      signal,
-      label: "宿主插件列表读取",
-    });
+    try {
+      return await bounded(
+        () => pluginInventory(ctx.get?.("pluginManager", false)),
+        {
+          timeoutMs: 1500,
+          signal,
+          label: "宿主插件列表读取",
+        },
+      );
+    } catch (error) {
+      if (["TimeoutError", "AbortError"].includes(error.name)) throw error;
+      return { rows: [], items: [], error: errText(error) };
+    }
   }
 
   async function serveReport(state, ctx, force, options = {}) {
@@ -37,10 +49,10 @@ export function createReportRuntime({
       const out = await computeReport(state, ctx, options);
       return failureEnvelope(out.error, out);
     }
-    const canonical = await fsPromises.realpath(nm.dir),
+    const target = await profileTarget(kernel, nm.dir),
       version = resolveDshVersion();
     const context = {
-      nodeModules: canonical,
+      ...target,
       observationProfile: path.resolve(nm.dir),
       kernel: await fsPromises.realpath(kernel),
       dshVersion: version,
@@ -86,11 +98,11 @@ export function createReportRuntime({
                 current = resolveNodeModules(),
                 currentVersion = resolveDshVersion();
               const active = current.dir
-                ? await fsPromises.realpath(current.dir)
+                ? (await profileTarget(kernel, current.dir)).profileId
                 : null;
-              const requestedTarget = await fsPromises.realpath(
-                options._nodeModules.dir,
-              );
+              const requestedTarget = (
+                await profileTarget(kernel, options._nodeModules.dir)
+              ).profileId;
               const identity = await reportIdentity(
                 {
                   nodeModules: scope.nodeModules,
@@ -117,33 +129,14 @@ export function createReportRuntime({
               // Never let two stale resolution samples compare equal at publication.
               if (identity.resolutionChanged)
                 return Symbol("module resolution changed");
-              const sameHost = active === scope.nodeModules;
-              const itemListing = sameHost
-                ? await (async () => {
-                    try {
-                      const listing = await hostPluginListing(
-                        ctx,
-                        kernel,
-                        signal,
-                      );
-                      return (
-                        Array.isArray(listing)
-                          ? listing
-                          : listing?.items || listing?.plugins || []
-                      ).map((i) => ({
-                        id: i.id ?? i.entryId ?? i.slotId,
-                        packageName: i.packageName ?? i.package ?? i.name,
-                      }));
-                    } catch (error) {
-                      if (["TimeoutError", "AbortError"].includes(error.name))
-                        throw error;
-                      return [];
-                    }
-                  })()
-                : [];
-              const loader = sameHost
-                ? loaderObservations(ctx, identity.manifests, itemListing)
+              const sameHost = active === scope.profileId;
+              const inventory = sameHost
+                ? await hostPluginListing(ctx, kernel, signal)
                 : null;
+              const loader = sameHost
+                ? loaderObservations(ctx, identity.manifests, inventory.rows)
+                : null;
+              if (inventory) loader.items = inventory.items;
               const observation = sameHost
                 ? sampleServices(
                     ctx,
@@ -235,8 +228,10 @@ export function createReportRuntime({
         (options._cacheContext.dshVersion !== resolveDshVersion() ||
           options._cacheContext.probe !==
             (process.env.DSC_PROBE_REPORT || null) ||
-          options._cacheContext.nodeModules !==
-            (await fsPromises.realpath(options._nodeModules.dir)) ||
+          options._cacheContext.profileId !==
+            (kernel &&
+              (await profileTarget(kernel, options._nodeModules.dir))
+                .profileId) ||
           options._cacheContext.kernel !==
             (kernel && (await fsPromises.realpath(kernel))))
       )
@@ -314,10 +309,16 @@ export function createReportRuntime({
       }
       out.surfaceWhy = surfaceWhy;
 
+      const { readProfileCompatibility } = await import(
+        pathToFileURL(join(kernel, "lib", "profile-compatibility.mjs")).href
+      );
+      const compatibility = readProfileCompatibility(nm.dir);
       const extracted = await extractInWorker(
         nm.dir,
         {
           catalog,
+          dshVersion: catalogEvidence.targetVersion,
+          compatibilityExemptions: compatibility.exemptions,
           analysisLimits: analysisWorkerOptions.limits,
           trackResolutions: Boolean(options._cacheInputs),
         },
@@ -337,8 +338,8 @@ export function createReportRuntime({
       const currentTarget = resolveNodeModules();
       const sameHost =
         currentTarget.dir &&
-        (await fsPromises.realpath(currentTarget.dir)) ===
-          (await fsPromises.realpath(nm.dir));
+        (await profileTarget(kernel, currentTarget.dir)).profileId ===
+          (await profileTarget(kernel, nm.dir)).profileId;
       if (!hostSurface && sameHost) {
         hostSurface = sampleServices(ctx, extracted.report.services, {
           profileId: nm.dir,
@@ -348,36 +349,15 @@ export function createReportRuntime({
           (probeReadFailure ? probeReadFailure + "；" : "") +
           "当前宿主进程内采集的服务结构；未采集或读取失败不等于缺失";
       }
-      const itemListing = await (async () => {
-        try {
-          const listing = await hostPluginListing(
-            ctx,
-            kernel,
-            options._cacheGuard?.signal,
-          );
-          return (
-            Array.isArray(listing)
-              ? listing
-              : listing?.items || listing?.plugins || []
-          ).map((i) => ({
-            id: i.id ?? i.entryId ?? i.slotId,
-            packageName: i.packageName ?? i.package ?? i.name,
-          }));
-        } catch (error) {
-          if (["TimeoutError", "AbortError"].includes(error.name)) throw error;
-          return [];
-        }
-      })();
+      const inventory = sameHost
+        ? await hostPluginListing(ctx, kernel, options._cacheGuard?.signal)
+        : { rows: [], items: [] };
       const loaderState = sameHost
-        ? loaderObservations(ctx, extracted.report.manifests, itemListing)
+        ? loaderObservations(ctx, extracted.report.manifests, inventory.rows)
         : { rows: [], unmapped: [], available: false };
       out.loaderCoverage = loaderState;
 
       out.surfaceWhy = surfaceWhy;
-      const { readProfileCompatibility } = await import(
-        pathToFileURL(join(kernel, "lib", "profile-compatibility.mjs")).href
-      );
-      const compatibility = readProfileCompatibility(nm.dir);
       const { canonical, snapshot, issueReport } =
         await computeHostReportInWorker(
           {
@@ -433,38 +413,9 @@ export function createReportRuntime({
       // 只把面板要用的部分送过去：完整 report 在 desktop profile 上是 ~1 MB，
       // 而面板要的只是每个插件的结论与去处。
       // ── 面板条目台账：id → 包名 ──
-      // `plugins.detail.*` 只收到 `{subject:{kind,id}}`，**没有包名**，而 id 常常
-      // 不等于包名（插件面板自己那个条目的 id 就叫 `plugins`）。所以从面板管理器
-      // 自己的只读服务里取这张表，让客户端能解析出"这是哪个插件"。
-      // 取不到不算失败：客户端会退回到"id 就是包名"的判断，并如实不渲染角标。
-      try {
-        const pm =
-          typeof ctx.get === "function"
-            ? ctx.get("pluginManager", false)
-            : undefined;
-        const listing =
-          pm && typeof pm.list === "function"
-            ? await hostPluginListing(ctx, kernel, options._cacheGuard?.signal)
-            : null;
-        if (listing) {
-          const arr = Array.isArray(listing)
-            ? listing
-            : listing.items || listing.plugins || [];
-          out.items = arr
-            .map((it) => {
-              if (!it || typeof it !== "object") return null;
-              const id = it.id ?? it.entryId ?? it.slotId ?? null;
-              const pkg = it.packageName ?? it.package ?? it.name ?? null;
-              return id && pkg
-                ? { id, packageName: String(pkg), label: it.label ?? null }
-                : null;
-            })
-            .filter(Boolean);
-        }
-      } catch (error) {
-        if (["TimeoutError", "AbortError"].includes(error.name)) throw error;
-        out.itemsError = errText(error);
-      }
+      // A manager entry id and a UI contribution id belong to separate namespaces.
+      out.items = inventory.items;
+      if (inventory.error) out.itemsError = inventory.error;
 
       if (state.disposed)
         return failureEnvelope("Plugin generation disposed / 已卸载");

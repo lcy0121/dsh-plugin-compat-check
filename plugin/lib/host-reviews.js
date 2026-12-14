@@ -4,7 +4,12 @@ import { pathToFileURL } from "node:url";
 import { requestRejection } from "./local-request.js";
 import { failureEnvelope } from "./report-contract.js";
 
-export function createReviewRuntime({ resolveNodeModules, log, errText }) {
+export function createReviewRuntime({
+  resolveDshVersion,
+  resolveNodeModules,
+  log,
+  errText,
+}) {
   async function attachFindingReviews(state, out, key, kernel) {
     try {
       const store = await import(
@@ -143,7 +148,12 @@ export function createReviewRuntime({ resolveNodeModules, log, errText }) {
               });
               res.end(JSON.stringify(body));
             };
-            const rejection = requestRejection(ctx, req, peer);
+            const rejection = requestRejection(
+              ctx,
+              req,
+              peer,
+              resolveDshVersion,
+            );
             if (rejection !== null)
               return send(rejection, {
                 ok: false,

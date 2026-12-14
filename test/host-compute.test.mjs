@@ -242,3 +242,74 @@ test("semantic budgets cover global and per-plugin collections and may only decr
   ])
     assert.throws(() => assertAnalysisBudget({}, limits), /budget|预算/);
 });
+
+test("a shared package store cannot lend the active loader or baseline to another profile", async (t) => {
+  const f = packageFixture("export function apply(ctx){ctx.jobs.list()}");
+  const previous = process.env.DSH_HOME;
+  const probe = process.env.DSC_PROBE_REPORT;
+  process.env.DSH_HOME = path.join(f.root, "home");
+  delete process.env.DSC_PROBE_REPORT;
+  const state = { cacheWatchMs: 60000 };
+  t.after(() => {
+    state.reportService?.dispose();
+    if (previous === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previous;
+    if (probe !== undefined) process.env.DSC_PROBE_REPORT = probe;
+    f.cleanup();
+  });
+  const other = path.join(f.root, "other", "node_modules");
+  fs.mkdirSync(path.dirname(other));
+  fs.symlinkSync(f.nm, other, "junction");
+  const alias = path.join(f.root, "alias");
+  fs.symlinkSync(path.dirname(other), alias, "junction");
+  const { baselinePath, baselineIdentity } = await import(
+    "../lib/state-store.mjs"
+  );
+  const { resolveProfile } = await import("../lib/profile-identity.mjs");
+  const id = (nm) => baselineIdentity(nm, "catalogue", {}, {}).profileId;
+  assert.notEqual(baselinePath(f.nm), baselinePath(other));
+  assert.notEqual(id(f.nm), id(other));
+  assert.equal(id(other), id(path.join(alias, "node_modules")));
+  assert.equal(id(other), (await resolveProfile(other)).profileId);
+  let active = f.nm;
+  const runtime = createReportRuntime({
+    resolveKernelDir: () => path.resolve("."),
+    resolveNodeModules: (profile) => ({
+      dir: profile === "other" ? other : active,
+      why: "isolated fixture",
+    }),
+    resolveDshVersion: () => "0.3.0-rc.2",
+    attachFindingReviews: (_, out) => out,
+    errText: (e) => e.message,
+    log() {},
+  });
+  const ctx = {
+    get() {},
+    loader: {
+      entries: () => [
+        {
+          id: "sample",
+          options: { name: "sample" },
+          disabled: false,
+          fiber: { state: 3 },
+        },
+      ],
+    },
+  };
+  const inspect = async (profile, expected) => {
+    const out = await runtime.serveReport(state, ctx, true, { profile });
+    assert.equal(out.ok, true, out.error);
+    assert.equal(out.loaderCoverage.rows.length, Number(expected));
+    assert.equal(out.report.observation.usable, expected);
+    assert.equal(
+      out.report.plugins.sample.findings.some(
+        (f) => f.category === "host-entry-inactive",
+      ),
+      expected,
+    );
+  };
+  await inspect(null, true);
+  await inspect("other", false);
+  active = path.join(alias, "node_modules");
+  await inspect("other", true);
+});
