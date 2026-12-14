@@ -440,6 +440,51 @@ test("a route peer cannot be replaced with a header or downgraded to a legacy su
   );
 });
 
+test("both route contracts require a known loopback socket before consulting the host", () => {
+  const headers = { host: "localhost:8123", "x-dsh-compat-request": "1" };
+  let calls = 0;
+  const legacy = {
+    get: () => ({
+      requestRejection() {
+        calls++;
+      },
+    }),
+  };
+  const owner = {
+    principal: { kind: "owner" },
+    signal: new AbortController().signal,
+  };
+  for (const socket of [
+    undefined,
+    {},
+    { remoteAddress: "" },
+    { remoteAddress: "192.0.2.1" },
+  ]) {
+    const req = { headers, socket };
+    assert.equal(
+      LocalRequest.requestRejection(legacy, req, undefined, () => "0.2.2-rc.5"),
+      403,
+    );
+    assert.equal(
+      LocalRequest.requestRejection(legacy, req, owner, () => "0.3.0-rc.2"),
+      403,
+    );
+  }
+  assert.equal(calls, 0);
+  for (const remoteAddress of ["127.0.0.1", "::1", "::ffff:127.0.0.1"]) {
+    const req = { headers, socket: { remoteAddress } };
+    assert.equal(
+      LocalRequest.requestRejection(legacy, req, undefined, () => "0.2.2-rc.5"),
+      null,
+    );
+    assert.equal(
+      LocalRequest.requestRejection(legacy, req, owner, () => "0.3.0-rc.2"),
+      null,
+    );
+  }
+  assert.equal(calls, 3);
+});
+
 test("host auth method is called with its service receiver and failures never downgrade to CSRF-only access", () => {
   const req = {
     headers: { host: "127.0.0.1:8123", "x-dsh-compat-request": "1" },

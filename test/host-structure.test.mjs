@@ -619,7 +619,7 @@ describe("report route enforces the complete local origin authority", () => {
           method: "GET",
           headers: { "x-dsh-compat-request": "1", ...headers },
           url: "/plugin-compat-check/report",
-          socket: { encrypted: false },
+          socket: { encrypted: false, remoteAddress: "127.0.0.1" },
         },
         {
           writeHead: (code) => {

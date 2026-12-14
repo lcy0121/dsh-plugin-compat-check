@@ -16,8 +16,13 @@ export function isTrustedRequest(req) {
     const origin = header("origin");
     const hostOk = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host);
     if (!hostOk) return false;
-    const peer = req.socket?.remoteAddress;
-    if (peer && !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer))
+    // The Host header is client-controlled. A missing or detached socket
+    // cannot establish locality on either generation of the host.
+    if (
+      !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.socket?.remoteAddress,
+      )
+    )
       return false;
     const protocol = req.socket?.encrypted === true ? "https:" : "http:";
     const expectedOrigin = new URL(`${protocol}//${host}`).origin;
@@ -50,7 +55,6 @@ export function requestRejection(ctx, req, peer, resolveDshVersion) {
   if (!isTrustedRequest(req)) return 403;
   try {
     if (peer !== undefined) {
-      if (!req.socket?.remoteAddress) return 403;
       const kind = peer?.principal?.kind;
       const aborted = peer?.signal?.aborted;
       if (typeof kind !== "string" || typeof aborted !== "boolean") return 503;
