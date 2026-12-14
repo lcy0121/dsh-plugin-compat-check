@@ -204,7 +204,9 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
       // dependencies normally in an owned empty cache, as a fresh user would.
       execFileSync(
         "npm",
-        ["install", "--ignore-scripts", "--no-audit", "--no-fund", tgz],
+        // An empty cwd below another npm project inherits its prefix. Pin it
+        // so a TMPDIR inside a checkout cannot change that project's lock.
+        ["install", "--prefix", install, "--ignore-scripts", "--no-audit", "--no-fund", tgz],
         {
           cwd: install,
           stdio: "pipe",
