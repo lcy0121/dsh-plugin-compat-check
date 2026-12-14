@@ -213,6 +213,22 @@ export function validateUi018Evidence(
   for (const [section, keys] of Object.entries(required))
     for (const key of keys)
       expect(result[section]?.[key] === true, section + "." + key);
+  const saves = result.localHistory.snapshotSaves;
+  expect(
+    Array.isArray(saves) &&
+      saves.length === 2 &&
+      saves.every(
+        (entry) =>
+          entry?.clicked === true &&
+          entry.requests === 1 &&
+          entry.payloadMatched === true &&
+          entry.status === 200 &&
+          entry.finished === true &&
+          entry.failed === false &&
+          entry.listed === true,
+      ),
+    "two explicit snapshot saves",
+  );
   expect(
     result.ui018.initial?.order === true &&
       result.ui018.initial.collapsed === true &&

@@ -22,6 +22,15 @@ function complete() {
     localHistory: {
       realBrowser: true,
       explicitSnapshotSave: true,
+      snapshotSaves: Array.from({ length: 2 }, () => ({
+        clicked: true,
+        requests: 1,
+        payloadMatched: true,
+        status: 200,
+        finished: true,
+        failed: false,
+        listed: true,
+      })),
       archiveCapacityFreed: true,
       referenceImportOnly: true,
       fullExportPreview: true,
@@ -81,6 +90,21 @@ function complete() {
 }
 test("UI CI evidence gate rejects unavailable, incomplete, wrong-host and wrong-artifact acceptance", () => {
   const good = complete();
+  for (const missing of [
+    { requests: 2 },
+    { status: 403 },
+    { failed: true },
+    { payloadMatched: false },
+    { listed: false },
+    { finished: false },
+  ]) {
+    const bad = complete();
+    Object.assign(bad.localHistory.snapshotSaves[1], missing);
+    assert.throws(
+      () => validateUi018Evidence(bad, good.artifactSha256),
+      /two explicit snapshot saves/,
+    );
+  }
   assert.equal(validateUi018Evidence(good, "a".repeat(64)), true);
   for (const patch of [
     { ok: false },

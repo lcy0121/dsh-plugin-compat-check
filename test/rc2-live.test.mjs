@@ -130,6 +130,7 @@ describe(
 import fs from "node:fs";
 import { createServer } from "node:http";
 import { launchChromePipe } from "../lib/debugger.mjs";
+import { saveHistorySnapshot } from "../tools/ui018-history.mjs";
 import {
   setInstalledPluginEnabled,
   submitUpgradeTarget,
@@ -329,8 +330,16 @@ test(
       "Real Chrome is required for controlled upgrade submission acceptance",
     );
     let browser,
-      requestCount = 0;
+      requestCount = 0,
+      snapshotCount = 0;
     const server = createServer((req, res) => {
+      if (req.url.startsWith("/plugin-compat-check/history")) {
+        snapshotCount++;
+        req.resume();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end("{}");
+        return;
+      }
       if (req.url.startsWith("/plugin-compat-check/upgrade-preview")) {
         requestCount++;
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -443,6 +452,94 @@ test(
       await setInstalledPluginEnabled(evaluate, releaseBusy, true);
       assert.equal(waits, 3);
       assert.deepEqual(await evaluate("window.changes"), [false, true]);
+
+      await evaluate(`(() => {
+        const form = document.createElement('div');
+        form.innerHTML = '<input aria-label="快照备注"><button disabled>保存当前报告快照</button>';
+        const stale = form.cloneNode(true);
+        stale.hidden = true;
+        document.body.append(stale, form);
+        const field = form.querySelector('input'), save = form.querySelector('button');
+        let draft = '', stored = '';
+        window.snapshotClicks = 0;
+        field.oninput = () => {
+          draft = field.value;
+          field.value = stored;
+          save.disabled = false;
+          window.snapshotStage = 'pending';
+        };
+        window.publishValue = () => {
+          field.value = draft;
+          save.disabled = true;
+          window.snapshotStage = 'busy';
+        };
+        window.publishHandler = () => {
+          stored = draft;
+          save.disabled = false;
+          window.snapshotStage = 'ready';
+        };
+        save.onclick = async () => {
+          window.snapshotClicks++;
+          if (window.skipPost) return;
+          await fetch('/plugin-compat-check/history?token=private-query', {
+            method: 'POST',
+            body: JSON.stringify({action:'snapshot-save', label:stored, contextToken:'private-token'})
+          });
+          const article = document.createElement('article');
+          article.textContent = stored;
+          const view = document.createElement('button');
+          view.textContent = '查看快照';
+          article.append(view);
+          document.body.append(article);
+        };
+      })()`);
+      let pending = 0,
+        busy = 0;
+      const historyPoll = (fn, message) =>
+        poll(
+          async () => {
+            const done = await fn();
+            const stage = await evaluate("window.snapshotStage");
+            if (stage === "pending" && ++pending % 3 === 0)
+              await evaluate("window.publishValue()");
+            if (stage === "busy" && ++busy % 3 === 0)
+              await evaluate("window.publishHandler()");
+            return done;
+          },
+          message,
+          1000,
+        );
+      for (const label of ["owned-before", "owned-after"]) {
+        const evidence = await saveHistorySnapshot(
+          browser,
+          evaluate,
+          historyPoll,
+          label,
+        );
+        assert.equal(evidence.requests, 1);
+        assert.equal(evidence.payloadMatched, true);
+        assert.equal(evidence.status, 200);
+        assert.equal(evidence.finished && evidence.listed, true);
+        assert.doesNotMatch(
+          JSON.stringify(evidence),
+          /private|owned-|history\?/,
+        );
+      }
+      assert.deepEqual([pending, busy, snapshotCount], [6, 6, 2]);
+      assert.equal(await evaluate("window.snapshotClicks"), 2);
+
+      // A real click without a POST must fail without retrying, even with an old matching row.
+      await evaluate("window.skipPost = true");
+      await assert.rejects(
+        saveHistorySnapshot(browser, evaluate, historyPoll, "owned-before"),
+        (error) => {
+          assert.match(error.message, /"clicked":true,"requests":0/);
+          assert.doesNotMatch(error.message, /private|owned-|history\?/);
+          return true;
+        },
+      );
+      assert.equal(await evaluate("window.snapshotClicks"), 3);
+      assert.equal(snapshotCount, 2);
     } finally {
       await browser?.close();
       await new Promise((resolve) => server.close(resolve));

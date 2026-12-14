@@ -1,6 +1,106 @@
 /** Controlled actual-browser history acceptance; only owned profile/fixtures. */
 import fs from "node:fs";
 import path from "node:path";
+
+/** One deadline covers focus, the controlled input, one click, its POST and the rendered result. */
+export async function saveHistorySnapshot(chrome, evalx, poll, label) {
+  const target = JSON.stringify(label);
+  const controls = `
+    const visible = el => el.getClientRects().length && !el.closest('[inert]');
+    const field = [...document.querySelectorAll('input[aria-label="快照备注"]')].find(visible);
+    const button = [...(field?.parentElement.querySelectorAll('button') || [])]
+      .find(b => visible(b) && b.innerText === '保存当前报告快照');
+    const enabled = el => !!el && !el.matches(':disabled,[aria-disabled="true"]');
+    const editable = enabled(field) && !field.readOnly;`;
+  const evidence = {
+    focused: false,
+    matched: false,
+    enabled: false,
+    clicked: false,
+    requests: 0,
+    payloadMatched: false,
+    status: null,
+    finished: false,
+    failed: false,
+    listed: false,
+  };
+  let cursor, requestId;
+  const message = "Explicit snapshot was not listed";
+  try {
+    await poll(async () => {
+      if (!evidence.focused) {
+        evidence.focused = await evalx(`(() => {${controls}
+          if (!editable) return false;
+          field.focus();
+          field.select();
+          return document.activeElement === field && field.selectionStart === 0 &&
+            field.selectionEnd === field.value.length;
+        })()`);
+        if (!evidence.focused) return false;
+        await chrome.send("Input.insertText", { text: label });
+        return false;
+      }
+      if (!evidence.clicked) {
+        // Input.insertText can complete before React updates the handler or clears busy.
+        // Confirm a stable value over two observations, then recheck and click atomically.
+        cursor = chrome.events.length;
+        const state = await evalx(`(() => {${controls}
+          const matched = editable && field.value === ${target};
+          const ready = enabled(button);
+          const clicked = matched && ready && ${evidence.matched && evidence.enabled};
+          if (clicked) button.click();
+          return {matched, enabled: ready, clicked};
+        })()`);
+        if (!state) throw Error(message);
+        evidence.matched = state.matched === true;
+        evidence.enabled = state.enabled === true;
+        evidence.clicked = state.clicked === true;
+        return false;
+      }
+      for (; cursor < chrome.events.length; cursor++) {
+        const { method, params } = chrome.events[cursor];
+        if (
+          method === "Network.requestWillBeSent" &&
+          params.request.method === "POST" &&
+          new URL(params.request.url).pathname ===
+            "/plugin-compat-check/history"
+        ) {
+          if (++evidence.requests !== 1) throw Error(message);
+          requestId = params.requestId;
+          const postData =
+            params.request.postData ??
+            (await chrome.send("Network.getRequestPostData", { requestId }))
+              .postData;
+          const body = JSON.parse(postData);
+          evidence.payloadMatched =
+            body.action === "snapshot-save" && body.label === label;
+          if (!evidence.payloadMatched) throw Error(message);
+        }
+        if (!requestId || params?.requestId !== requestId) continue;
+        if (method === "Network.responseReceived") {
+          evidence.status = params.response.status;
+          if (evidence.status !== 200) throw Error(message);
+        }
+        if (method === "Network.loadingFailed") {
+          evidence.failed = true;
+          throw Error(message);
+        }
+        if (method === "Network.loadingFinished") evidence.finished = true;
+      }
+      if (!evidence.finished || evidence.status !== 200) return false;
+      evidence.listed =
+        await evalx(`[...document.querySelectorAll('article')].some(a =>
+        a.getClientRects().length && a.innerText.includes(${target}) &&
+        [...a.querySelectorAll('button')].some(b => b.innerText === '查看快照' && !b.disabled))`);
+      return evidence.listed;
+    }, message);
+  } catch {
+    // Do not echo request URLs, JSON, DOM text or a native JSON parser's input excerpt.
+    throw Error(`${message}: ${JSON.stringify(evidence)}`);
+  }
+  return evidence;
+}
+
 export async function verifyLocalHistory({
   chrome,
   evalx,
@@ -36,10 +136,6 @@ export async function verifyLocalHistory({
     );
   };
   const field = (label) => `document.querySelector('[aria-label="${label}"]')`;
-  const input = async (label, text) => {
-    await evalx(`${field(label)}.focus();${field(label)}.select()`);
-    await chrome.send("Input.insertText", { text });
-  };
   const select = async (label, value) => {
     await evalx(
       `(()=>{const select=${field(label)};select.value=${JSON.stringify(value)};select.dispatchEvent(new Event('change',{bubbles:true}));})()`,
@@ -155,17 +251,9 @@ export async function verifyLocalHistory({
   await evalx(
     `document.querySelector('[aria-label="展开本地历史报告与趋势"]').scrollIntoView({block:'center'});document.querySelector('[aria-label="展开本地历史报告与趋势"]').click()`,
   );
-  for (const label of ["owned-before", "owned-after"]) {
-    await input("快照备注", label);
-    await click("保存当前报告快照");
-    await poll(
-      () =>
-        evalx(
-          `!![...document.querySelectorAll('article')].find(a=>a.innerText.includes(${JSON.stringify(label)})&&a.innerText.includes('查看快照'))`,
-        ),
-      "Explicit snapshot was not listed",
-    );
-  }
+  const snapshotSaves = [];
+  for (const label of ["owned-before", "owned-after"])
+    snapshotSaves.push(await saveHistorySnapshot(chrome, evalx, poll, label));
   const options = await evalx(
       `[...${field("对照起点快照")}.options].filter(o=>o.value).map(o=>({id:o.value,label:o.textContent}))`,
     ),
@@ -259,6 +347,7 @@ export async function verifyLocalHistory({
   return {
     realBrowser: true,
     explicitSnapshotSave: true,
+    snapshotSaves,
     archiveCapacityFreed: true,
     referenceImportOnly: true,
     fullExportPreview: true,
