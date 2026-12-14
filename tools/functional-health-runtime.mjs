@@ -17,13 +17,15 @@ import {
   validateFunctionalManifest,
   canonicalFunctionalManifest,
 } from "../lib/functional-health-contract.mjs";
-import { executeFunctionalChecks } from "./functional-checks.mjs";
+import {
+  executeFunctionalChecks,
+  functionalAuth,
+  functionalError,
+} from "./functional-checks.mjs";
+import { ownedHostHeaders } from "./owned-host-session.mjs";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const summary = (error) =>
-  String(error?.message || error)
-    .replace(/Bearer\s+\S+|([?&]token=)[^\s&]+/gi, "[redacted]")
-    .slice(0, 1024);
+const summary = (error) => functionalError(error).slice(0, 1024);
 
 export {
   verifyFunctionalArtifact,
@@ -34,7 +36,7 @@ import { verifyFunctionalArtifactInWorker } from "./functional-artifact.mjs";
 export async function createFunctionalDom(
   chrome,
   origin,
-  { signal, token = null } = {},
+  { signal, cookie = null, token = null } = {},
 ) {
   const allowed = new URL(origin);
   if (
@@ -44,6 +46,7 @@ export async function createFunctionalDom(
     allowed.origin !== origin
   )
     throw Error("Expected owned loopback origin");
+  const auth = Object.entries(functionalAuth({ cookie, token }));
   await chrome.send("Page.enable");
   await chrome.send("Page.setLifecycleEventsEnabled", { enabled: true });
   await chrome.send("Network.enable");
@@ -64,30 +67,37 @@ export async function createFunctionalDom(
         const p = event.params;
         let same = false;
         try {
-          same = new URL(p.request.url).origin === origin;
+          const resource = new URL(p.request.url);
+          same =
+            resource.protocol === "http:" &&
+            resource.origin === origin &&
+            !resource.username &&
+            !resource.password;
         } catch {}
-        const block = !same || Boolean(p.redirectedRequestId);
+        const block =
+          !same || Boolean(p.redirectedRequestId) || p.request.method !== "GET";
         await chrome.send(
           block ? "Fetch.failRequest" : "Fetch.continueRequest",
           {
             requestId: p.requestId,
             ...(block
               ? { errorReason: "BlockedByClient" }
-              : token
-                ? {
-                    headers: [
-                      ...Object.entries(p.request.headers)
-                        .filter(
-                          ([name]) => name.toLowerCase() !== "authorization",
-                        )
-                        .map(([name, value]) => ({
-                          name,
-                          value: String(value),
-                        })),
-                      { name: "Authorization", value: "Bearer " + token },
-                    ],
-                  }
-                : {}),
+              : {
+                  headers: [
+                    ...Object.entries(p.request.headers)
+                      .filter(
+                        ([name]) =>
+                          !/^(?:authorization|cookie|x-dsh-compat-request)$/i.test(
+                            name,
+                          ),
+                      )
+                      .map(([name, value]) => ({
+                        name,
+                        value: String(value),
+                      })),
+                    ...auth.map(([name, value]) => ({ name, value })),
+                  ],
+                }),
           },
         );
         if (block && p.resourceType === "Document")
@@ -115,13 +125,25 @@ export async function createFunctionalDom(
     signal?.throwIfAborted();
     fault = null;
     await navigateOwnedDocument(chrome, url, poll);
-    const tree = await chrome.send("Page.getFrameTree");
-    if (new URL(tree.frameTree.frame.url).origin !== origin)
+    const {
+      frameTree: { frame },
+    } = await chrome.send("Page.getFrameTree");
+    if (new URL(frame.url).origin !== origin)
       throw Error("DOM document left owned origin");
+    // An error page with zero matches must not satisfy an absence check.
+    const document = chrome.events.findLast(
+      ({ method, params }) =>
+        method === "Network.responseReceived" &&
+        params.type === "Document" &&
+        params.frameId === frame.id &&
+        params.loaderId === frame.loaderId,
+    );
+    const status = document?.params.response.status;
+    if (!(status >= 200 && status < 300))
+      throw Error("DOM check requires a successful HTTP document");
   };
   try {
-    // DSH query-token login redirects. Fixed bearer headers are added only
-    // after the owned-origin and no-redirect checks, without navigating a login page.
+    // Inject per request, never via the browser's host-wide cookie jar.
     return {
       async count(check) {
         await navigate(new URL(check.path, origin).href);
@@ -294,6 +316,14 @@ async function runVerifiedHealth(
     // Keep draining bounded startup logs without retaining credentials/content.
     host.stdout.resume();
     host.stderr.resume();
+    // Exchange the launch token once, without following the login redirect.
+    // Only the signed session is needed for GET, never the plugin write marker.
+    const { Cookie: cookie } = await ownedHostHeaders(url, {
+      signal: AbortSignal.any([
+        cancellation.signal,
+        AbortSignal.timeout(LIMITS.requestMs),
+      ]),
+    });
     if (manifest.checks.some((c) => c.type === "dom")) {
       chromePath ||=
         process.env.DSC_CHROME ||
@@ -310,12 +340,12 @@ async function runVerifiedHealth(
       cancellation.signal.throwIfAborted();
       dom = await createFunctionalDom(chrome, url.origin, {
         signal: cancellation.signal,
-        token: url.searchParams.get("token"),
+        cookie,
       });
     }
     const checks = await executeFunctionalChecks(manifest.checks, {
       origin: url.origin,
-      token: url.searchParams.get("token"),
+      cookie,
       signal: cancellation.signal,
       dom,
     });

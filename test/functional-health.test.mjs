@@ -85,6 +85,11 @@ test("HTTP evidence observes healthy, 503 and recovered endpoints without follow
     const failed = (await health.executeFunctionalChecks(check, { origin }))[0];
     assert.equal(failed.status, "failed");
     assert.equal(failed.evidence.httpStatus, 503);
+    const [expected] = await health.executeFunctionalChecks(
+      [{ id: "outage", type: "http", path: "/health", status: 503 }],
+      { origin },
+    );
+    assert.equal(expected.status, "pass");
     status = 200;
     assert.equal(
       (await health.executeFunctionalChecks(check, { origin }))[0].status,
@@ -479,7 +484,7 @@ test("cancelling runner preflight terminates verification without DSH or result 
 
 function fixtureDsh(
   root,
-  { status = 200, stall = false, stallVersion = false } = {},
+  { status = 200, stall = false, stallVersion = false, badLogin = false } = {},
 ) {
   const bin = path.join(root, "bin");
   fs.mkdirSync(bin);
@@ -494,7 +499,19 @@ if(args.includes('--dump-config')){fs.mkdirSync(path.join(process.env.DSH_HOME,'
 if(args[0]==='plugin'){process.exit(0);}
 if(!args.includes('--no-open'))process.exit(92);
 fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify({pid:process.pid,home:process.env.DSH_HOME,account:process.env.OPENAI_API_KEY||null}));
-${stall ? "setInterval(()=>{},1000);" : `const server=require('node:http').createServer((req,res)=>{res.writeHead(${status},{'content-type':'application/json'});res.end('{"ready":true}');});server.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port+'/?token=owned-test'));`}
+${
+  stall
+    ? "setInterval(()=>{},1000);"
+    : `const server=require('node:http').createServer((req,res)=>{
+  const cookie='dsh-auth-owned=v1.fixture.signature';
+  if(req.url==='/?token=owned-test'){
+    res.writeHead(303,{location:'/unexpected','set-cookie':${badLogin}?'invalid=1':cookie+'; HttpOnly; Path=/'});res.end();return;
+  }
+  if(${badLogin}||req.url!=='/health')fs.writeFileSync(${JSON.stringify(marker + ".unexpected")},'unexpected request');
+  const valid=req.method==='GET'&&req.headers.cookie===cookie&&!req.headers.authorization&&!req.headers['x-dsh-compat-request'];
+  res.writeHead(valid?${status}:401,{'content-type':'application/json'});res.end('{"ready":true}');
+});server.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port+'/?token=owned-test'));`
+}
 `,
     { mode: 0o700 },
   );
@@ -534,11 +551,43 @@ test("owned runner installs only reviewed bytes, records 503 and removes its hos
     const output = JSON.parse(fs.readFileSync(path.join(root, "result.json")));
     assert.equal(output.status, "tested-failed");
     assert.equal(output.checks[0].evidence.httpStatus, 503);
+    assert.equal(fs.existsSync(fixture.marker + ".unexpected"), false);
+    assert.doesNotMatch(
+      result.stdout + result.stderr + JSON.stringify(output),
+      /owned-test|dsh-auth-|fixture\.signature/,
+    );
     assert.equal(contract.validateFunctionalHealthResult(output).valid, true);
     const owned = JSON.parse(fs.readFileSync(fixture.marker));
     assert.equal(owned.account, null);
     assert.equal(fs.existsSync(owned.home), false);
     assert.throws(() => process.kill(owned.pid, 0), { code: "ESRCH" });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+test("a missing signed session stops checks without following login or falling back to Bearer", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-health-login-"));
+  try {
+    const artifact = fixtureArtifact(root);
+    const fixture = fixtureDsh(root, { badLogin: true });
+    const run = spawnSync(process.execPath, fixtureArgs(root, artifact), {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: fixture.bin + path.delimiter + process.env.PATH,
+      },
+      timeout: 15000,
+    });
+    assert.equal(run.status, 3);
+    const output = JSON.parse(fs.readFileSync(path.join(root, "result.json")));
+    assert.match(output.error, /session exchange failed/i);
+    assert.deepEqual(output.checks, []);
+    assert.deepEqual(output.cleanup, { stopped: true, removed: true });
+    assert.equal(fs.existsSync(fixture.marker + ".unexpected"), false);
+    assert.doesNotMatch(
+      run.stdout + run.stderr + JSON.stringify(output),
+      /owned-test|dsh-auth-|fixture\.signature/,
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -702,7 +751,7 @@ test(
       const failed = (
         await health.executeFunctionalChecks(checks, { origin, dom })
       )[0];
-      assert.equal(failed.status, "failed");
+      assert.equal(failed.status, "failed", failed.evidence.error);
       assert.equal(failed.evidence.count, 0);
       present = true;
       assert.equal(
@@ -1074,14 +1123,48 @@ test("actual DSH version early failure emits valid importable error evidence", (
   }
 });
 
+test("functional failures do not retain credentials or accept two authentication modes", async () => {
+  const origin = "http://127.0.0.1:8014";
+  const cookie = "dsh-auth-owned=v2.private.signature";
+  const checks = [
+    {
+      id: "status",
+      type: "dom",
+      path: "/",
+      selector: "main",
+      minCount: 1,
+      maxCount: 1,
+    },
+  ];
+  await assert.rejects(
+    health.executeFunctionalChecks(checks, { origin, cookie, token: "unused" }),
+    /ambiguous/i,
+  );
+  const [failed] = await health.executeFunctionalChecks(checks, {
+    origin,
+    cookie,
+    dom: {
+      count() {
+        throw Error("Cookie: " + cookie + " /?token=hidden Bearer unused");
+      },
+    },
+  });
+  assert.equal(failed.status, "error");
+  assert.doesNotMatch(
+    JSON.stringify(failed),
+    /private|signature|hidden|unused|dsh-auth-/,
+  );
+});
+
 test(
-  "owned Chrome authenticates with same-origin bearer headers while query-login and external redirects remain unused",
+  "owned Chrome authenticates scoped GETs without duplicate credentials, query login or redirects",
   { skip: process.env.DSC_SLOW !== "1" },
   async () => {
     assert.ok(
       chromePath && fs.existsSync(chromePath),
       "Real Chrome is required for functional health DOM acceptance",
     );
+    const cookie = "dsh-auth-owned=v2.browser.signature";
     let queryLogins = 0,
       externalHits = 0;
     const external = http.createServer((req, res) => {
@@ -1097,9 +1180,20 @@ test(
         res.end();
         return;
       }
-      if (req.headers.authorization !== "Bearer owned-token") {
-        res.writeHead(401);
-        res.end("unauthorized");
+      const authenticated =
+        req.url === "/"
+          ? req.headers.authorization === "Bearer owned-token"
+          : req.headers.cookie === cookie &&
+            !req.headers.authorization &&
+            !req.headers["x-dsh-compat-request"] &&
+            req.rawHeaders.filter(
+              (v, i) => i % 2 === 0 && v.toLowerCase() === "cookie",
+            ).length === 1;
+      if (!authenticated || req.url.startsWith("/status/")) {
+        res.writeHead(authenticated ? Number(req.url.slice(8)) : 401, {
+          "content-type": "text/html",
+        });
+        res.end("<!doctype html><title>Empty</title>");
         return;
       }
       if (req.url === "/external") {
@@ -1137,6 +1231,55 @@ test(
         "pass",
       );
       assert.equal(queryLogins, 0);
+      await dom.close();
+      await chrome.send("Network.setCookie", {
+        url: origin + "/",
+        name: "ambient",
+        value: "ignore",
+      });
+      await chrome.send("Network.setExtraHTTPHeaders", {
+        headers: { Authorization: "Bearer stale", "X-DSH-Compat-Request": "1" },
+      });
+      dom = await runtime.createFunctionalDom(chrome, origin, { cookie });
+      checks[0].path = "/signed";
+      assert.equal(
+        (await health.executeFunctionalChecks(checks, { origin, dom }))[0]
+          .status,
+        "pass",
+      );
+      const jar = await chrome.send("Network.getCookies", {
+        urls: [origin + "/", outside + "/"],
+      });
+      assert.equal(
+        jar.cookies.some((c) => c.name === "dsh-auth-owned"),
+        false,
+      );
+      // The local test page must not turn an observation into a write.
+      const blocked = await chrome.send("Runtime.evaluate", {
+        expression:
+          "fetch('/would-write',{method:'POST'}).then(()=>false,()=>true)",
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      assert.equal(blocked.result.value, true);
+      for (const status of [200, 401, 403, 404, 503]) {
+        const [empty] = await health.executeFunctionalChecks(
+          [
+            {
+              ...checks[0],
+              path: "/status/" + status,
+              minCount: 0,
+              maxCount: 0,
+            },
+          ],
+          { origin, dom },
+        );
+        assert.equal(
+          empty.status,
+          status === 200 ? "pass" : "error",
+          "empty DOM with HTTP " + status,
+        );
+      }
       checks[0].path = "/external";
       assert.equal(
         (await health.executeFunctionalChecks(checks, { origin, dom }))[0]
@@ -1144,12 +1287,13 @@ test(
         "error",
       );
       assert.equal(externalHits, 0);
-      checks[0].path = "/";
+      checks[0].path = "/signed";
       assert.equal(
         (await health.executeFunctionalChecks(checks, { origin, dom }))[0]
           .status,
         "pass",
       );
+      assert.equal(queryLogins, 0);
     } finally {
       await dom?.close();
       await chrome?.close();

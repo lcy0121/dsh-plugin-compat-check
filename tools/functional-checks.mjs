@@ -20,35 +20,45 @@ function originUrl(origin) {
     throw Error("Expected owned loopback HTTP origin");
   return u;
 }
-function readHttp(url, { signal, token }) {
+// Only an owned credential can enter checks, never arbitrary author headers.
+// The explicit token option is for standalone legacy callers. The DSH runner
+// exchanges its launch URL first and never retries a failed session as Bearer.
+export function functionalAuth({ cookie, token }) {
+  if (cookie && token) throw Error("Ambiguous functional credentials");
+  if (cookie) return { Cookie: cookie };
+  return token ? { Authorization: "Bearer " + token } : {};
+}
+export function functionalError(error) {
+  return String(error?.message || error).replace(
+    /Bearer\s+\S+|[?&]token=[^\s&]+|dsh-auth-[\w-]+=[^\s;,]+/gi,
+    "[redacted]",
+  );
+}
+function readHttp(url, { signal, headers }) {
   return new Promise((resolve, reject) => {
     let bytes = 0;
     const chunks = [];
-    const req = http.get(
-      url,
-      { signal, headers: token ? { Authorization: "Bearer " + token } : {} },
-      (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400) {
-          res.resume();
-          reject(Error("Redirect refused"));
-          return;
-        }
-        res.on("data", (chunk) => {
-          bytes += chunk.length;
-          if (bytes > LIMITS.responseBytes)
-            req.destroy(Error("Response exceeds byte budget"));
-          else chunks.push(chunk);
-        });
-        res.on("end", () =>
-          resolve({
-            status: res.statusCode,
-            body: Buffer.concat(chunks).toString("utf8"),
-            bytes,
-          }),
-        );
-        res.on("error", reject);
-      },
-    );
+    const req = http.get(url, { signal, headers }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400) {
+        res.resume();
+        reject(Error("Redirect refused"));
+        return;
+      }
+      res.on("data", (chunk) => {
+        bytes += chunk.length;
+        if (bytes > LIMITS.responseBytes)
+          req.destroy(Error("Response exceeds byte budget"));
+        else chunks.push(chunk);
+      });
+      res.on("end", () =>
+        resolve({
+          status: res.statusCode,
+          body: Buffer.concat(chunks).toString("utf8"),
+          bytes,
+        }),
+      );
+      res.on("error", reject);
+    });
     req.setTimeout(LIMITS.requestMs, () =>
       req.destroy(Error("HTTP request timed out")),
     );
@@ -70,7 +80,7 @@ function pointerValue(value, pointer) {
 }
 export async function executeFunctionalChecks(
   checks,
-  { origin, token = null, signal, dom = null } = {},
+  { origin, cookie = null, token = null, signal, dom = null } = {},
 ) {
   originUrl(origin);
   const manifest = validateFunctionalManifest({
@@ -84,6 +94,7 @@ export async function executeFunctionalChecks(
     checks,
   });
   if (!manifest.valid) throw Error(manifest.errors.join("; "));
+  const headers = functionalAuth({ cookie, token });
   const results = [];
   for (const check of checks) {
     const started = Date.now();
@@ -92,7 +103,7 @@ export async function executeFunctionalChecks(
       let passed, evidence;
       if (check.type === "http") {
         const response = await readHttp(new URL(check.path, origin), {
-          token,
+          headers,
           signal: AbortSignal.any([
             ...(signal ? [signal] : []),
             AbortSignal.timeout(LIMITS.requestMs),
@@ -138,7 +149,7 @@ export async function executeFunctionalChecks(
           error:
             error.name === "AbortError"
               ? "Cancelled or timed out"
-              : String(error.message).slice(0, 256),
+              : functionalError(error).slice(0, 256),
           elapsedMs: Date.now() - started,
         },
       });
