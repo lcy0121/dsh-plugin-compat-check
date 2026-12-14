@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-import { terminalText } from "../lib/contracts.mjs";
-import { exitCodeForSummary } from "../lib/contracts.mjs";
+import { terminalText, exitCodeForSummary } from "../lib/contracts.mjs";
 import { installAndProbe } from "../lib/probe-runner.mjs";
-import { extractWithProvenance } from "../lib/extract.mjs";
 import { run } from "./compat-check.mjs";
 import { toJSON, render } from "../lib/report.mjs";
 
@@ -22,7 +20,16 @@ try {
         throw new Error("--timeout 需要正数");
     } else throw new Error("未知参数: " + args[i]);
   }
-  const servicesFor = (nm) => extractWithProvenance(nm).report;
+  const servicesFor = (nm, dshVersion) => {
+    const result = run({
+      nm,
+      dshVersion,
+      baseline: false,
+      _ignoreAutoProbe: true,
+    });
+    if (result.error) throw Error(result.error);
+    return result.extract.report;
+  };
   servicesFor.finish = (observed) =>
     run({
       nm: observed.nm,

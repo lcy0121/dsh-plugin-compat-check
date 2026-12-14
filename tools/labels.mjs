@@ -150,15 +150,23 @@ async function main() {
       nm = await syntheticProfile(root);
     } else nm = resolveNodeModules(opts.nm);
     if (opts.probeBoot || opts.synthetic) {
-      const extracted = run({ nm, baseline: false, _ignoreAutoProbe: true });
-      if (extracted.error) throw new Error(extracted.error);
-      if (!extracted.extract.report.scanComplete)
-        throw new Error(
-          "Source analysis is incomplete; measurement is not scored",
-        );
+      const inspect = (dshVersion) => {
+        const result = run({
+          nm,
+          dshVersion,
+          baseline: false,
+          _ignoreAutoProbe: true,
+        });
+        if (result.error) throw new Error(result.error);
+        if (dshVersion && !result.extract.report.scanComplete)
+          throw new Error(
+            "Source analysis is incomplete; measurement is not scored",
+          );
+        return result.extract.report;
+      };
+      const initial = inspect(opts.version);
       const boot = await probeProfile(nm, {
-        services: extracted.extract.report.services,
-        manifests: extracted.extract.report.manifests,
+        inventoryFor: (version) => (opts.version ? initial : inspect(version)),
         keepDir: opts.keepDir || null,
       });
       cleanup = {

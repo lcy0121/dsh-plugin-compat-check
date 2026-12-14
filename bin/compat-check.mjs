@@ -387,8 +387,20 @@ export async function runAsync(options = {}, supervision = {}) {
   const boot = await probeProfile(before.inputs.nodeModules, {
     timeoutSec: options.probeTimeout || 40,
     keepDir: options.probeKeepDir,
-    services: before.extract.report.services,
-    manifests: before.extract.report.manifests,
+    async inventoryFor(version) {
+      if (options.dshVersion) return before.extract.report;
+      // Boot resolved the real version after the preliminary source check.
+      // Its selected dependency can call different services from the top copy.
+      const exact = await analyze({
+        ...options,
+        dshVersion: version,
+        probeBoot: false,
+        baseline: false,
+        _ignoreAutoProbe: true,
+      });
+      if (exact.error) throw Error(exact.error);
+      return exact.extract.report;
+    },
   });
   const info = {
     notes: boot.notes,

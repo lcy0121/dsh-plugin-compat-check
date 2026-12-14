@@ -147,6 +147,18 @@ test('only an explicit DSH compatibility rejection is classified incompatible',(
     assert.equal(r.status,2);assert.equal(JSON.parse(r.stdout).status,'gate-rejected');
   });
 });
+test('current DSH refusals need a real declaration and an intact profile',async()=>{
+  const {isCompatibilityRejection}=await import('../lib/probe-runner.mjs');
+  const header='dsh: installation rejected: Plugin @sample/plugin@1.0.0 is incompatible with dsh 0.3.0-rc.2: requirements {"engines.dsh":"^0.2.2"}. Update the plugin. Exact-version exemption: not active.';
+  const gate=header+'\ndsh: nothing was installed.';
+  assert(isCompatibilityRejection(gate));
+  assert(isCompatibilityRejection(gate.replace('engines.dsh','@deepseek-ai/dsh-client').replace('nothing was installed','restored package.json, pnpm-lock.yaml, and node_modules')));
+  for(const invalid of [header,gate.replace('engines.dsh','other'),gate.replace('not active','active'),gate.replace('nothing was installed','restored package.json and pnpm-lock.yaml, but node_modules could not be reinstalled'),gate.replace('{"engines.dsh":"^0.2.2"}','{}'),gate.replace('{"engines.dsh":"^0.2.2"}','{broken}')]) assert.equal(isCompatibilityRejection(invalid),false,invalid);
+  withFakeDsh('if(process.argv.includes("--dump-config"))process.exit(0);console.error('+JSON.stringify(gate)+');process.exit(1);',({env,scriptPath})=>{
+    const r=spawnSync('bash',[scriptPath,'file:/fake-plugin','--json','--timeout','1'],{env,encoding:'utf8',timeout:5000});
+    assert.equal(r.status,2,r.stderr+r.stdout);assert.equal(JSON.parse(r.stdout).status,'gate-rejected');
+  });
+});
 test('unrelated caffeinate process is not targeted by cleanup',()=>{
   withFakeDsh('process.exit(1)',({dir,env,scriptPath})=>{
     fs.writeFileSync(path.join(dir,'bin','pkill'),'#!/bin/sh\necho "$@" >> "$DSH_HOME/pkill-calls"\n',{mode:0o755});

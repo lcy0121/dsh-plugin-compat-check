@@ -33,6 +33,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { apply as applyProbe } from "../probe/index.mjs";
+import { matchesLoadedPackage } from "../lib/dependency-graph.mjs";
 
 const REPO = path.resolve(new URL(".", import.meta.url).pathname, "..");
 function offlineCase(check) {
@@ -314,6 +316,190 @@ test("real probe writes raw independent labels even when production package mapp
     assert.equal(gold.sampleId, probe.sampleId);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+function inventoryProbe(t, manager, version = "0.3.0-rc.2") {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-probe-rows-"));
+  const context = {
+    DSC_OUT_DIR: dir,
+    DSC_PROFILE_ID: "/profile/node_modules",
+    DSC_DSH_VERSION: version,
+  };
+  const before = {};
+  const requests = [];
+  let dispose;
+  const read = (name) => {
+    const file = path.join(dir, name + ".json");
+    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : null;
+  };
+  const entries = ["shared", "other"].map((name) => ({
+    id: "include:" + name,
+    options: { name },
+    disabled: false,
+    fiber: { state: 3 },
+  }));
+  fs.writeFileSync(
+    path.join(dir, "services.json"),
+    JSON.stringify({
+      services: [],
+      manifests: entries.map(({ options }) => options),
+    }),
+  );
+  for (const [name, value] of Object.entries(context)) {
+    before[name] = process.env[name];
+    process.env[name] = value;
+  }
+  try {
+    applyProbe({
+      get(service, required) {
+        if (service === "loader") return { entries: () => entries };
+        requests.push([service, required]);
+        if (service === "pluginManager") return manager;
+      },
+      effect(start) {
+        dispose = start();
+      },
+    });
+  } finally {
+    for (const [name, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+  t.after(() => {
+    dispose?.();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  return {
+    requests,
+    dispose,
+    report: () => read("probe-report"),
+    gold: () => read("loader-labels"),
+  };
+}
+
+test("rc.2 probe corroborates loader rows with manager paths but never changes independent labels", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const manager = {
+    async listPlugins() {
+      assert.equal(this, manager);
+      return [
+        {
+          entryId: "include:shared",
+          moduleName: "shared",
+          packagePath: "first/node_modules/shared",
+          packageVersion: "2.0.0",
+          fiberPhase: "active",
+          enabled: false,
+        },
+        { entryId: "include:other", moduleName: "different" },
+      ];
+    },
+    list() {
+      throw Error("Unexpected legacy lookup");
+    },
+  };
+  const active = inventoryProbe(t, manager);
+  const legacy = inventoryProbe(t, manager, "0.2.2-rc.5");
+  t.mock.timers.tick(4000);
+  await nextTurn();
+  const report = active.report(),
+    gold = active.gold();
+  assert.deepEqual(active.requests, [["pluginManager", false]]);
+  assert.deepEqual(legacy.requests, []);
+  assert.equal(report.sampleId, gold.sampleId);
+  assert.deepEqual(gold.entries, legacy.gold().entries);
+  assert.equal(gold.entries[0].stateCode, 3);
+  assert.equal(gold.entries[0].packageName, null);
+  assert.equal(report.entries.note, null);
+  assert.deepEqual(report.entries.unmapped, ["include:other"]);
+  assert.deepEqual(report.entries.plugins, [
+    {
+      id: "include:shared",
+      packageName: "shared",
+      packagePath: "first/node_modules/shared",
+      packageVersion: "2.0.0",
+      state: "FAILED",
+      disabled: false,
+      group: false,
+    },
+  ]);
+  assert.equal(legacy.report().entries.plugins.length, 2);
+});
+
+test("rc.2 manager timeout and lookup failure leave selected copy identity unverified", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const stalled = inventoryProbe(t, {
+    listPlugins: () => new Promise(() => {}),
+  });
+  const failed = inventoryProbe(t, {
+    async listPlugins() {
+      throw Error("private diagnostic");
+    },
+  });
+  const absent = inventoryProbe(t, undefined);
+  const bare = inventoryProbe(t, {
+    listPlugins: () => [{ entryId: "include:shared", moduleName: "shared" }],
+  });
+  t.mock.timers.tick(4000);
+  await nextTurn();
+  t.mock.timers.tick(1499);
+  await nextTurn();
+  assert.equal(stalled.report(), null);
+  t.mock.timers.tick(1);
+  await nextTurn();
+  for (const sample of [stalled, failed, absent, bare]) {
+    const report = sample.report();
+    assert.equal(
+      report.entries.note,
+      sample === bare ? null : "Plugin inventory unavailable",
+    );
+    assert.doesNotMatch(JSON.stringify(report), /private diagnostic/);
+    assert.equal(sample.gold().entries[0].stateCode, 3);
+    assert.equal(sample.gold().sampleId, report.sampleId);
+    const [row] = report.entries.plugins;
+    assert.equal(row.packageVersion, undefined);
+    assert.equal(row.packagePath, undefined);
+    assert.equal(
+      matchesLoadedPackage(
+        {
+          version: "2.0.0",
+          packageSelection: {
+            version: "2.0.0",
+            relative: "first/node_modules/shared",
+          },
+        },
+        row,
+      ),
+      false,
+    );
+  }
+});
+
+test("disposing a probe before or during manager lookup prevents late evidence writes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let finish;
+  const manager = {
+    listPlugins: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  };
+  const early = inventoryProbe(t, manager);
+  const pending = inventoryProbe(t, manager);
+  early.dispose();
+  t.mock.timers.tick(4000);
+  assert.deepEqual(early.requests, []);
+  assert.deepEqual(pending.requests, [["pluginManager", false]]);
+  pending.dispose();
+  finish([{ entryId: "include:shared", moduleName: "shared" }]);
+  t.mock.timers.tick(2000);
+  await nextTurn();
+  for (const sample of [early, pending]) {
+    assert.equal(sample.report(), null);
+    assert.equal(sample.gold(), null);
   }
 });
 

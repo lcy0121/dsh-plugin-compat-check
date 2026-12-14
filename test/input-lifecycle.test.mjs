@@ -119,7 +119,16 @@ test("direct compatReport bounds rules and probe files without relying on cache 
         fs.mkdirSync(profileRoot, { recursive: true });
         fs.symlinkSync(f.nm, path.join(profileRoot, "node_modules"));
         fs.mkdirSync(rulesDir, { recursive: true });
-        fs.symlinkSync(path.resolve("lib"), path.join(kernel, "lib"));
+        // Provide a self-contained kernel, including dependencies. Resolving
+        // through a linked lib alone depends on the child loader's link policy.
+        fs.cpSync(path.resolve("lib"), path.join(kernel, "lib"), {
+          recursive: true,
+        });
+        fs.symlinkSync(
+          path.resolve("node_modules"),
+          path.join(kernel, "node_modules"),
+          "junction",
+        );
         for (const name of fs.readdirSync("rules"))
           fs.copyFileSync(path.join("rules", name), path.join(rulesDir, name));
         const file =

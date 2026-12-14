@@ -288,14 +288,18 @@ test("command timeout records a blocked parent's timer overrun separately from b
   try {
     // This control tests parent overrun after a successful handshake; give the
     // cold Node fixture its own scheduling margin under parallel suite load.
-    const timeoutMs = 2000;
-    browser = await launchChromePipe(executable, { timeoutMs });
+    const timeoutMs = 500;
+    browser = await launchChromePipe(executable, {
+      timeoutMs,
+      startupTimeoutMs: 10000,
+    });
     const pending = browser.send("Runtime.evaluate");
     const end = performance.now() + timeoutMs + 500;
     while (performance.now() < end) {}
     await assert.rejects(pending, (e) => {
       assert.equal(e.code, "CDP_COMMAND_TIMEOUT");
       assert.equal(e.diagnostic.phase, "session");
+      assert.equal(e.diagnostic.timeoutMs, timeoutMs);
       assert.ok(e.diagnostic.timing, "Missing parent timer evidence");
       assert.ok(e.diagnostic.timing.requestElapsedMs >= timeoutMs);
       assert.ok(e.diagnostic.timing.timerOverrunMs >= 300);
