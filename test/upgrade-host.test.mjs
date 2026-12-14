@@ -80,7 +80,38 @@ test("unloading during a pending preflight cannot return success or leave the pr
   ));
 test("same-target requests can share an in-flight preflight while a different target is rejected as busy", () =>
   execute(
-    `const a=request('targetVersion=0.2.1-rc.2');const b=request('targetVersion=0.2.1-rc.2');const c=request('targetVersion=0.2.0-rc.2');const results=await Promise.all([a,b,c]);assert.equal(results[0].body.ok,true);assert.equal(results[1].body.ok,true);assert.equal(results[0].body.artifact.sha256,results[1].body.artifact.sha256);assert.equal(results[2].body.ok,false);assert.match(results[2].body.error,/正在运行/);assert(!fs.existsSync(root+'/home/dsh-plugin-compat-check'));`,
+    `// Profile resolution is asynchronous. Hold the admitted preview at snapshot
+     // creation so the competing request cannot win the race to start first.
+     const started = Promise.withResolvers(), resume = Promise.withResolvers();
+     const mkdtemp = fs.promises.mkdtemp;
+     let captures = 0;
+     fs.promises.mkdtemp = async (prefix, ...args) => {
+       if (prefix.endsWith('dsc-upgrade-input-')) {
+         captures++;
+         started.resolve();
+         await resume.promise;
+       }
+       return mkdtemp(prefix, ...args);
+     };
+     try {
+       const a = request('targetVersion=0.2.1-rc.2');
+       const b = request('targetVersion=0.2.1-rc.2');
+       const early = await Promise.race([started.promise, a, b]);
+       if (early) assert.fail(early.body.error || 'Preview finished without starting a snapshot');
+       const busy = await request('targetVersion=0.2.0-rc.2');
+       resume.resolve();
+       const [first, same] = await Promise.all([a, b]);
+       assert.equal(first.body.ok, true, first.body.error);
+       assert.equal(same.body.ok, true, same.body.error);
+       assert.equal(captures, 1, 'same-target requests must share one snapshot');
+       assert.equal(first.body.artifact.sha256, same.body.artifact.sha256);
+       assert.equal(busy.body.ok, false);
+       assert.match(busy.body.error, /正在运行/);
+       assert(!fs.existsSync(root+'/home/dsh-plugin-compat-check'));
+     } finally {
+       resume.resolve();
+       fs.promises.mkdtemp = mkdtemp;
+     }`,
   ));
 test("tool arguments are validated before any implicit default profile scan", () =>
   execute(
