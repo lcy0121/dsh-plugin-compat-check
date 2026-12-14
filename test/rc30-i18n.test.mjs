@@ -2,13 +2,50 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkApiSemantics } from "../lib/api-semantics.mjs";
 import rules from "../rules/severity.json" with { type: "json" };
-import { evidenceNote } from "../plugin/src/i18n/presentation.mjs";
+import {
+  evidenceNote,
+  findingExplanation,
+} from "../plugin/src/i18n/presentation.mjs";
 import { localeStore } from "../plugin/src/i18n/runtime.mjs";
 import { responseError } from "../plugin/src/http-errors.mjs";
 
 const version = "0.3.0-rc.2";
 const notices = rules.apiSemantics.baselines[version].migrationNotices;
 const file = "src/entry.js";
+
+test("only fixed checker explanations change language, keeping rule text and original evidence intact", () => {
+  const finding = Object.freeze({
+    category: "host-service-missing",
+    ruleSource: "default",
+    impact: "插件顶层硬依赖在本次运行时面中明确不存在",
+    basis: "本次探针明确记录该服务不存在；依赖种类与作用域独立保留",
+  });
+  const previous = localeStore.preference();
+  try {
+    for (const locale of ["zh", "en", "ko"]) {
+      localeStore.setPreference(locale);
+      for (const field of ["impact", "basis"]) {
+        const value = findingExplanation(finding, field);
+        if (locale === "zh") assert.equal(value, finding[field]);
+        else assert.doesNotMatch(value, /\p{Script=Han}/u);
+        if (locale === "ko") assert.match(value, /\p{Script=Hangul}/u);
+        for (const ruleSource of ["runtime", "rule", undefined]) {
+          assert.equal(
+            findingExplanation({ ...finding, ruleSource }, field),
+            finding[field],
+          );
+        }
+        const raw = "用户备注 " + finding[field];
+        assert.equal(
+          findingExplanation({ ...finding, [field]: raw }, field),
+          raw,
+        );
+      }
+    }
+  } finally {
+    localeStore.setPreference(previous);
+  }
+});
 
 test("host denials are localized without reading login or rejection text", async () => {
   const previous = localeStore.preference();

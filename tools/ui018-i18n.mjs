@@ -133,6 +133,18 @@ export async function verifyUiI18n({
           "Short verdict word was split across lines",
         );
       const vocabulary = messages[locale];
+      for (const key of [
+        "插件顶层硬依赖在本次运行时面中明确不存在",
+        "本次探针明确记录该服务不存在；依赖种类与作用域独立保留",
+      ]) {
+        await poll(
+          () =>
+            evalx(
+              `[...document.querySelectorAll('[data-compat-finding]')].some(row=>row.innerText.includes(${JSON.stringify(vocabulary[key])}))`,
+            ),
+          `Missing localized built-in finding in ${locale}`,
+        );
+      }
       await evalx(
         `document.querySelector('[data-advanced-tools] > .compat-fold-header button[aria-expanded="false"]')?.click()`,
       );

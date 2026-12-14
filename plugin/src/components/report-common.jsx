@@ -3,7 +3,7 @@ import { t, builtin, localeStore } from "../i18n/runtime.mjs";
 import * as React from "react";
 import { ui, Pager, Fold, Badge as StatusBadge } from "./ui/index.jsx";
 import { nextSteps } from "../../../lib/finding-guidance.mjs";
-import { evidenceNote } from "../i18n/presentation.mjs";
+import { evidenceNote, findingExplanation } from "../i18n/presentation.mjs";
 const FindingGuidance = { nextSteps };
 const h = (type, props, ...children) =>
   React.createElement(ui[type] || type, props, ...children);
@@ -297,6 +297,8 @@ function Findings(p) {
       focus: p.focus,
       focusIndex: p.focusIndex,
       renderItem: function (f, i) {
+        const impact = findingExplanation(f, "impact"),
+          basis = findingExplanation(f, "basis");
         var api = f.service
           ? f.method
             ? f.service + "." + f.method
@@ -350,16 +352,26 @@ function Findings(p) {
           f.impact
             ? h(
                 "div",
-                { style: styles.body },
+                {
+                  style: styles.body,
+                  title: impact !== f.impact ? f.impact : undefined,
+                },
                 (f.impactBasis === "measured"
                   ? t("影响（实测）：")
                   : f.impactBasis === "inferred"
                     ? t("影响（推断，非实测）：")
-                    : t("影响（依据未提供）：")) + f.impact,
+                    : t("影响（依据未提供）：")) + impact,
               )
             : null,
           f.basis
-            ? h("div", { style: styles.body }, t("依据：{p0}", { p0: f.basis }))
+            ? h(
+                "div",
+                {
+                  style: styles.body,
+                  title: basis !== f.basis ? f.basis : undefined,
+                },
+                t("依据：{p0}", { p0: basis }),
+              )
             : null,
           h(
             "div",

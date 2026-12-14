@@ -1,5 +1,5 @@
 import { t } from "../i18n/runtime.mjs";
-import { evidenceNote } from "../i18n/presentation.mjs";
+import { evidenceNote, findingExplanation } from "../i18n/presentation.mjs";
 import { responseError } from "../http-errors.mjs";
 /** Explicit static upgrade comparison, isolated from ordinary report state. */
 import * as React from "react";
@@ -148,8 +148,12 @@ function UpgradeDetails(p) {
                           }),
                         )
                       : null,
-                    h("div", null, f.impact),
-                    h("div", { style: styles.body }, f.basis),
+                    h("div", null, findingExplanation(f, "impact")),
+                    h(
+                      "div",
+                      { style: styles.body },
+                      findingExplanation(f, "basis"),
+                    ),
                   );
                 },
               }),

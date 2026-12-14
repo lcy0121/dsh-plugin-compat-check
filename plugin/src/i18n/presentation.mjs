@@ -6,6 +6,31 @@ import {
 } from "../../../lib/finding-guidance.mjs";
 /** Only known producer-owned status fields are localized; arbitrary diagnostics remain verbatim. */
 import { t, builtin, hasMessage } from "./runtime.mjs";
+
+// These fields are fixed sentences supplied by the checker. Rule overrides,
+// loader errors, declarations with user data and source excerpts stay literal.
+const fixedFindingFields = new Set([
+  "default/host-service-missing/impact",
+  "default/host-service-missing/basis",
+  "default/unprovided-dependency/impact",
+  "default/unprovided-dependency/basis",
+  "default/host-method-missing/impact",
+  "static/client-entry-missing/impact",
+  "declaration/declared-incompatible/impact",
+  "declaration/declaration-mismatch/basis",
+]);
+export function findingExplanation(finding, field) {
+  const value = finding[field];
+  return fixedFindingFields.has(
+    `${finding.ruleSource}/${finding.category}/${field}`,
+  ) &&
+    typeof value === "string" &&
+    !/\{p\d+\}/.test(value) &&
+    hasMessage(value)
+    ? t(value)
+    : value;
+}
+
 // Only producer-owned explanation fields use this formatter. Finding text,
 // source excerpts, user notes and unknown diagnostics are never passed here.
 // Require an exact translated template on both sides of the source location.
