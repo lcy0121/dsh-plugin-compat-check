@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ["22.19.0", "24.9.0"]
+        node: ["22.19.0", "24.22.3"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24.9.0"
+          node-version: "24.22.3"
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Set matrix from reviewed host capabilities
@@ -88,7 +88,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24.9.0"
+          node-version: "24.22.3"
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify selected host runtime before installation
@@ -259,7 +259,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24.9.0"
+          node-version: "24.22.3"
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Audit the frozen workspace and independent plugin runtime graph

@@ -32,6 +32,31 @@ test("new host runtime rejects Node22 and early24 without dropping old host supp
   assert.doesNotThrow(() => assertHostRuntime("0.2.1-rc.5", "22.19.0"));
   assert.throws(() => assertHostRuntime("0.2.2-rc.1", "garbage"), /runtime/);
 });
+test("the host runtime changes at alpha.2 and excludes Node 25 and pre-releases", async () => {
+  const { assertHostRuntime, readHostRuntime } = await import(
+    "../tools/acceptance-target.mjs"
+  );
+  assertHostRuntime("0.2.3-alpha.1", "24.9.0");
+  for (const target of ["0.2.3-alpha.2", "0.3.0-rc.1", "0.3.0-rc.2"]) {
+    for (const bad of [
+      "22.19.0",
+      "24.22.2",
+      "25.9.9",
+      "26.13.0",
+      "27.0.0-rc.1",
+    ])
+      assert.throws(() => assertHostRuntime(target, bad), /24\.22\.3/);
+    for (const good of ["24.22.3", "24.23.0", "26.13.1", "27.0.0"])
+      assertHostRuntime(target, good);
+    await assert.rejects(
+      readHostRuntime(target, {}, () => "24.22.2"),
+      /24\.22\.3/,
+    );
+  }
+  assert.equal(acceptanceCapabilities("0.3.0-rc.2").registry, true);
+  assert.equal(acceptanceCapabilities("0.3.0-rc.1").registry, false);
+  assert.throws(() => acceptanceTarget("0.3.0-rc.1", "0.3.0-rc.1"), /exact/);
+});
 test("CI keeps static Node22 while new host verifies its runtime before installation", async () => {
   const fs = await import("node:fs");
   const YAML = (await import("yaml")).default;
@@ -42,7 +67,9 @@ test("CI keeps static Node22 while new host verifies its runtime before installa
     ),
   );
   assert(w.jobs.test.strategy.matrix.node.includes("22.19.0"));
+  assert(w.jobs.test.strategy.matrix.node.includes("24.22.3"));
   const job = w.jobs["linux-live"];
+  assert(job.steps.some((s) => s.with?.["node-version"] === "24.22.3"));
   for (const v of ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3", "0.2.2-rc.5"])
     assert(
       linuxAcceptanceMatrix().include.some(

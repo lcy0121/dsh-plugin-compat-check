@@ -11,11 +11,13 @@ const hostModes = Object.freeze({
   "0.2.2-rc.2": "modern",
   "0.2.2-rc.3": "modern",
   "0.2.2-rc.5": "modern",
+  "0.3.0-rc.2": "registry",
 });
 
 export function acceptanceCapabilities(version) {
   const mode = Object.hasOwn(hostModes, version) ? hostModes[version] : null;
-  const modern = mode === "modern";
+  const registry = mode === "registry";
+  const modern = registry || mode === "modern";
   const node24 = modern || mode === "node24";
   const candidate = node24 || mode === "candidate";
   return {
@@ -24,9 +26,10 @@ export function acceptanceCapabilities(version) {
     candidate,
     node24,
     modern,
+    registry,
     chatImport: version === "0.2.2-rc.3",
     liveshareWorker: version === "0.2.2-rc.5",
-    fixedBusiness: version === "0.2.2-rc.5",
+    fixedBusiness: registry || version === "0.2.2-rc.5",
   };
 }
 
@@ -73,6 +76,13 @@ export function assertHostRuntime(
   nodeVersion = process.versions.node,
 ) {
   if (!semver.valid(nodeVersion)) throw Error("Invalid host runtime version");
+  const range = "^24.22.3 || >=26.13.1";
+  if (
+    semver.valid(hostVersion) &&
+    semver.gte(hostVersion, "0.2.3-alpha.2") &&
+    !semver.satisfies(nodeVersion, range)
+  )
+    throw Error(`DSH ${hostVersion} requires Node ${range} for host acceptance`);
   if (
     semver.valid(hostVersion) &&
     semver.gte(hostVersion, "0.2.2-rc.1") &&
