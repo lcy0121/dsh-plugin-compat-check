@@ -2,7 +2,7 @@
 """从 DSH 桌面端 app.asar 里抽出**官方生成的宿主 API 目录**。
 
 为什么要它：判定「插件调用的服务/方法在不在」需要一个权威的宿主侧清单。
-官方把它生成在 `@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js` 里
+官方从 0.2.3-alpha.3 起将宿主目录从 dsh-tool-cordis 移至 dsh-cordis-host-runner
 （0.2.0-rc.2 共 91 个宿主服务），直接读它比"起一个宿主去 dump"快得多，
 也不需要动用户的环境。
 
@@ -16,7 +16,25 @@ import json, re, struct, sys, os, pathlib, hashlib
 ASAR = sys.argv[1] if len(sys.argv) > 1 else "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar"
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
 HOST_TARGET = "dsh/node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js"
+RUNNER_TARGET = "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js"
+BOOT_TARGET = "dsh/node_modules/@deepseek-ai/dsh-app-boot/package.json"
 CLIENT_TARGET = "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js"
+
+
+def host_target(version):
+    if version is None:
+        return HOST_TARGET  # Versionless legacy fixture, explicit output only.
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?", version)
+    if not match:
+        raise ValueError("Invalid DSH version")
+    core = tuple(map(int, match.groups()[:3]))
+    if core == (0, 2, 3):
+        pre = match[4]
+        if pre and not re.fullmatch(r"alpha\.\d+|(?:beta|rc)\.\d+", pre):
+            raise ValueError("Unreviewed 0.2.3 layout")
+        if pre and pre.startswith("alpha.") and int(pre.split(".")[1]) < 3:
+            return HOST_TARGET
+    return RUNNER_TARGET if core >= (0, 2, 3) else HOST_TARGET
 
 
 def read_asar_entry(asar, logical_path):
@@ -34,7 +52,7 @@ def read_asar_entry(asar, logical_path):
         json_size = struct.unpack("<I", head[12:16])[0]
         header_size = struct.unpack("<I", head[4:8])[0]
         if (struct.unpack("<I", head[:4])[0] != 4 or header_size < 8
-                or header_size > 64 * 1024 * 1024 or json_size > header_size - 8):
+                or header_size > 8 * 1024 * 1024 or json_size > header_size - 8):
             raise ValueError("Invalid ASAR header lengths")
         f.seek(16)
         header = json.loads(f.read(json_size).decode("utf-8"))
@@ -45,7 +63,7 @@ def read_asar_entry(asar, logical_path):
         if node.get("unpacked") or "link" in node:
             raise ValueError("Only packed regular ASAR entries are supported")
         offset, size = int(node["offset"]), int(node["size"])
-        if offset < 0 or size < 0 or store_offset + offset + size > os.fstat(f.fileno()).st_size:
+        if offset < 0 or not 0 <= size <= 8 * 1024 * 1024 or store_offset + offset + size > os.fstat(f.fileno()).st_size:
             raise ValueError("ASAR entry outside archive bounds")
         f.seek(store_offset + offset)
         data = f.read(size)
@@ -74,6 +92,11 @@ def method_names(seg):
         # Keep escaped quotes inside the literal instead of ending at @Remote('…').
         for literal in re.finditer(r"signature:\s*(['\"`])((?:\\.|(?!\1)[^\\])*)\1", body):
             sig = re.sub(r"\\(['\"\\])", lambda m: m.group(1), literal.group(2))
+            # The generator flattens newlines. Strip only a recognized lint
+            # directive before an async declaration, never arbitrary prose.
+            if sig.startswith("@Remote "):
+                sig = re.sub(r"^@Remote\s+/\*.*?\*/\s*", "@Remote ", sig)
+                sig = re.sub(r"^@Remote\s+//\s*oxlint-disable-next-line typescript/require-await -- [^()]*?\s+(?=async\s+[\w$]+\s*[<(])", "@Remote ", sig)
             mm = re.match(r"\s*(?:(?:@\w+(?:\([^)]*\))?|abstract|async\*?|public|protected|private|static|override|readonly)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*\??\s*(?:\(|<)", sig)
             if mm:
                 names.append(mm.group(1))
@@ -98,7 +121,12 @@ def bracket_slice(text, start):
 
 
 def main():
-    host_bytes = read_asar_entry(ASAR, HOST_TARGET)
+    try:
+        version = json.loads(read_asar_entry(ASAR, BOOT_TARGET))["version"]
+    except KeyError:
+        version = None
+    source = host_target(version)
+    host_bytes = read_asar_entry(ASAR, source)
     host_src = host_bytes.decode("utf-8")
     i = host_src.index("export const SERVICE_API")
     host = method_names(host_src[i:host_src.index("export const EVENT_API")])
@@ -114,10 +142,6 @@ def main():
               file=sys.stderr)
         sys.exit(1)
 
-    try:
-        version = json.loads(read_asar_entry(ASAR, "dsh/node_modules/@deepseek-ai/dsh-app-boot/package.json"))["version"]
-    except KeyError:
-        version = None
     if OUT is None and (not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?", version)):
         raise ValueError("Unknown DSH version: provide an explicit output path")
     target = OUT or ("rules/dsh-api-catalog.json" if version == "0.2.0-rc.2" else f"rules/dsh-api-catalog-{version}.json")
@@ -127,7 +151,7 @@ def main():
                  "目录不等于运行时 API 面。这里只收录可识别的可调用方法签名；"
                  "属性类型、动态扩展和实际服务提供仍可能未覆盖。方法级判定优先使用合格运行时观测，"
                  "目录缺项不能直接证明方法不存在。",
-        "_source": {"host": HOST_TARGET, "client": CLIENT_TARGET},
+        "_source": {"host": source, "client": CLIENT_TARGET},
         "_asar": ASAR,
         "_dshVersion": version,
         "_sourceSha256": {"host": hashlib.sha256(host_bytes).hexdigest(), "client": hashlib.sha256(client_bytes).hexdigest()},

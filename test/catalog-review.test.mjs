@@ -6,8 +6,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 
-const hostPath =
+const legacyHostPath =
   "dsh/node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js";
+const runnerHostPath =
+  "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js";
 const clientPath =
   "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js";
 const bootPath = "dsh/node_modules/@deepseek-ai/dsh-app-boot/package.json";
@@ -79,7 +81,7 @@ test("registry maintenance rejects changed pinned bytes and ignores unregistered
 
 // Real packed ASAR plus hand-authored generated API text: the test never uses
 // the extractor to calculate its candidate or expected diff.
-function fixture() {
+function fixture(version = "0.3.0-rc.1", hostPath = runnerHostPath) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "catalog-review-test-"));
   const scratch = path.join(root, "scratch");
   fs.mkdirSync(scratch);
@@ -108,7 +110,7 @@ function fixture() {
   for (const [name, bytes] of [
     [hostPath, hostBytes],
     [clientPath, clientBytes],
-    [bootPath, Buffer.from('{"version":"0.3.0-rc.1"}')],
+    [bootPath, Buffer.from(JSON.stringify({ version }))],
   ]) {
     let node = { files };
     const parts = name.split("/");
@@ -136,7 +138,7 @@ function fixture() {
     ]),
   );
   const candidate = {
-    _dshVersion: "0.3.0-rc.1",
+    _dshVersion: version,
     _source: { host: hostPath, client: clientPath },
     _sourceSha256: { host: sha(hostBytes), client: sha(clientBytes) },
     host,
@@ -240,6 +242,30 @@ test("offline review verifies ASAR contents, reports separate host/client additi
     unchanged(f, original);
   } finally {
     f.cleanup();
+  }
+});
+
+test("the host runner move has an exact boundary and cannot authenticate a swapped source", () => {
+  for (const [version, expected] of [
+    ["0.2.2-rc.5", legacyHostPath],
+    ["0.2.3-alpha.2", legacyHostPath],
+    ["0.2.3-alpha.3", runnerHostPath],
+    ["0.3.0-rc.2", runnerHostPath],
+  ]) {
+    for (const path of [legacyHostPath, runnerHostPath]) {
+      const f = fixture(version, path);
+      try {
+        const r = run(f);
+        assert.equal(
+          r.status,
+          path === expected ? 0 : 3,
+          version + " " + path + r.stderr,
+        );
+        assert.equal(JSON.parse(r.stdout).sourceVerified, path === expected);
+      } finally {
+        f.cleanup();
+      }
+    }
   }
 });
 

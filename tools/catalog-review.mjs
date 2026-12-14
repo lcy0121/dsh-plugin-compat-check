@@ -12,11 +12,13 @@ import { SUPPORTED_PREVIEW_VERSIONS } from "../lib/upgrade-contract.mjs";
 import { loadCatalog } from "../lib/catalog.mjs";
 import { validateSemanticBaselines } from "../lib/api-semantics.mjs";
 
-const SOURCES = {
-  host: "dsh/node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js",
+const sourcesFor = (version) => ({
+  host: semver.gte(version, "0.2.3-alpha.3")
+    ? "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js"
+    : "dsh/node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js",
   client:
     "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js",
-};
+});
 const BOOT = "dsh/node_modules/@deepseek-ai/dsh-app-boot/package.json";
 const JSON_LIMIT = 2 * 1024 * 1024;
 const HEADER_LIMIT = 8 * 1024 * 1024;
@@ -127,7 +129,7 @@ function validateCatalog(catalog, provenance) {
     );
     for (const side of ["host", "client"]) {
       requireThat(
-        catalog._source[side] === SOURCES[side],
+        catalog._source[side] === sourcesFor(catalog._dshVersion)[side],
         `${side}: unexpected source path`,
       );
       requireThat(
@@ -172,7 +174,7 @@ function validateCatalog(catalog, provenance) {
 
 // Bound every entry the Python extractor reads before starting it. The extractor
 // also checks packed entries, byte boundaries, and optional ASAR integrity hashes.
-function inspectAsar(file) {
+function inspectAsar(file, version) {
   const { fd, stat } = openRegular(file, 4 * 1024 ** 3);
   try {
     const prefix = Buffer.alloc(16);
@@ -196,7 +198,7 @@ function inspectAsar(file) {
       "Truncated ASAR directory",
     );
     const header = JSON.parse(bytes.toString("utf8"));
-    for (const logical of [...Object.values(SOURCES), BOOT]) {
+    for (const logical of [...Object.values(sourcesFor(version)), BOOT]) {
       let node = header;
       for (const part of logical.split("/")) {
         requireThat(
@@ -265,7 +267,7 @@ function review(options) {
   const oldApi = validateCatalog(before.value, false),
     newApi = validateCatalog(candidate.value, true);
   const asar = path.resolve(options.asar),
-    original = inspectAsar(asar);
+    original = inspectAsar(asar, candidate.value._dshVersion);
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-catalog-review-"));
   try {
     fs.chmodSync(scratch, 0o700);
