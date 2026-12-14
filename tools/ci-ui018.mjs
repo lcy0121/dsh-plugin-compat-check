@@ -227,6 +227,7 @@ export function validateUi018Evidence(
           entry?.clicked === true &&
           entry.requests === 1 &&
           entry.payloadMatched === true &&
+          entry.reportMatched === true &&
           entry.status === 200 &&
           entry.finished === true &&
           entry.failed === false &&

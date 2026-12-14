@@ -1638,6 +1638,7 @@ try {
           evalx,
           poll,
           profile,
+          uploadDir: root,
           screenshotDir: process.env.DSC_UI018_SCREENSHOTS,
         });
       if (process.env.DSC_UI018_I18N === "1")

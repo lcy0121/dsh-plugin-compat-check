@@ -27,6 +27,7 @@ function complete() {
         clicked: true,
         requests: 1,
         payloadMatched: true,
+        reportMatched: true,
         status: 200,
         finished: true,
         failed: false,
@@ -96,6 +97,7 @@ test("UI CI evidence gate rejects unavailable, incomplete, wrong-host and wrong-
     { status: 403 },
     { failed: true },
     { payloadMatched: false },
+    { reportMatched: false },
     { listed: false },
     { finished: false },
   ]) {

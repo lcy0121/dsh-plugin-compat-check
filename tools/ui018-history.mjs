@@ -2,8 +2,43 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Only carry a known category out of the browser. The host error can contain
+// a stack trace, local paths, or text from a private report.
+async function snapshotConflict(chrome, requestId) {
+  try {
+    const response = await chrome.send("Network.getResponseBody", {
+      requestId,
+    });
+    const { error } = JSON.parse(
+      response.base64Encoded
+        ? Buffer.from(response.body, "base64").toString()
+        : response.body,
+    );
+    const firstLine = error.split("\n", 1)[0].replace(/^Error: /, "");
+    switch (firstLine) {
+      case "报告已变化，请重新检查后保存快照":
+        return "stale-report";
+      case "Stale or unloaded history operation / 过期":
+        return "stale-commit";
+      case "历史操作已取消或超时":
+        return "cancelled-or-timeout";
+      case "插件已卸载":
+        return "unloaded";
+    }
+  } catch {
+    /* The response may have expired from the browser buffer. */
+  }
+  return "unknown";
+}
+
 /** One deadline covers focus, the controlled input, one click, its POST and the rendered result. */
-export async function saveHistorySnapshot(chrome, evalx, poll, label) {
+export async function saveHistorySnapshot(
+  chrome,
+  evalx,
+  poll,
+  label,
+  expected,
+) {
   const target = JSON.stringify(label);
   const controls = `
     const visible = el => el.getClientRects().length && !el.closest('[inert]');
@@ -19,6 +54,7 @@ export async function saveHistorySnapshot(chrome, evalx, poll, label) {
     clicked: false,
     requests: 0,
     payloadMatched: false,
+    reportMatched: false,
     status: null,
     finished: false,
     failed: false,
@@ -43,11 +79,31 @@ export async function saveHistorySnapshot(chrome, evalx, poll, label) {
       if (!evidence.clicked) {
         // Input.insertText can complete before React updates the handler or clears busy.
         // Confirm a stable value over two observations, then recheck and click atomically.
+        const readyToSave = evidence.matched && evidence.enabled;
+        if (readyToSave) {
+          const meta = await evalx(
+            `fetch('/plugin-compat-check/report?metadata=1',{headers:{'X-DSH-Compat-Request':'1'}}).then(r=>r.ok?r.json():null)`,
+          );
+          if (!meta?.ok || meta.kind !== "plugin-compat-check/report-metadata")
+            throw Error(message);
+          if (
+            meta.cache?.refreshing ||
+            meta.cache?.stale ||
+            meta.cache?.refreshError ||
+            !expected.computedAt ||
+            meta.computedAt !== expected.computedAt ||
+            !expected.reviews?.contextToken ||
+            meta.reviewsContextToken !== expected.reviews.contextToken
+          )
+            return false;
+        }
         cursor = chrome.events.length;
         const state = await evalx(`(() => {${controls}
           const matched = editable && field.value === ${target};
           const ready = enabled(button);
-          const clicked = matched && ready && ${evidence.matched && evidence.enabled};
+          const report = [...document.querySelectorAll('.compat-report-meta')].find(visible);
+          const current = report?.innerText.includes(${JSON.stringify("报告时间：" + expected.computedAt)});
+          const clicked = matched && ready && ${readyToSave} && !!current;
           if (clicked) button.click();
           return {matched, enabled: ready, clicked};
         })()`);
@@ -74,18 +130,26 @@ export async function saveHistorySnapshot(chrome, evalx, poll, label) {
           const body = JSON.parse(postData);
           evidence.payloadMatched =
             body.action === "snapshot-save" && body.label === label;
-          if (!evidence.payloadMatched) throw Error(message);
+          evidence.reportMatched =
+            body.computedAt === expected.computedAt &&
+            body.contextToken === expected.reviews.contextToken;
+          if (!evidence.payloadMatched || !evidence.reportMatched)
+            throw Error(message);
         }
         if (!requestId || params?.requestId !== requestId) continue;
         if (method === "Network.responseReceived") {
           evidence.status = params.response.status;
-          if (evidence.status !== 200) throw Error(message);
+          if (![200, 409].includes(evidence.status)) throw Error(message);
         }
         if (method === "Network.loadingFailed") {
           evidence.failed = true;
           throw Error(message);
         }
         if (method === "Network.loadingFinished") evidence.finished = true;
+      }
+      if (evidence.finished && evidence.status === 409) {
+        evidence.conflict = await snapshotConflict(chrome, requestId);
+        throw Error(message);
       }
       if (!evidence.finished || evidence.status !== 200) return false;
       evidence.listed =
@@ -106,6 +170,7 @@ export async function verifyLocalHistory({
   evalx,
   poll,
   profile,
+  uploadDir,
   screenshotDir,
 }) {
   const requireTrue = (condition, message) => {
@@ -143,8 +208,12 @@ export async function verifyLocalHistory({
   };
   const upload = async (label, data, name) => {
     const cursor = chrome.events.length;
-    const file = path.join(profile, name);
-    fs.writeFileSync(file, JSON.stringify(data) + "\n", { mode: 0o600 });
+    // Import fixtures are not profile inputs. Keep them away from host watchers.
+    const file = path.join(uploadDir, name);
+    fs.writeFileSync(file, JSON.stringify(data) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
     try {
       const document = await chrome.send("DOM.getDocument", {});
       const node = await chrome.send("DOM.querySelector", {
@@ -253,7 +322,9 @@ export async function verifyLocalHistory({
   );
   const snapshotSaves = [];
   for (const label of ["owned-before", "owned-after"])
-    snapshotSaves.push(await saveHistorySnapshot(chrome, evalx, poll, label));
+    snapshotSaves.push(
+      await saveHistorySnapshot(chrome, evalx, poll, label, before),
+    );
   const options = await evalx(
       `[...${field("对照起点快照")}.options].filter(o=>o.value).map(o=>({id:o.value,label:o.textContent}))`,
     ),

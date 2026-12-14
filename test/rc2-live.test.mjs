@@ -329,15 +329,45 @@ test(
       executable,
       "Real Chrome is required for controlled upgrade submission acceptance",
     );
+    const report = {
+      computedAt: "2026-12-14T00:00:00.000Z",
+      reviews: { contextToken: "private-token" },
+    };
     let browser,
       requestCount = 0,
-      snapshotCount = 0;
+      snapshotCount = 0,
+      conflict = false,
+      metadataReads = 0;
     const server = createServer((req, res) => {
+      if (
+        req.url === "/plugin-compat-check/report?metadata=1" &&
+        req.headers["x-dsh-compat-request"] === "1"
+      ) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            kind: "plugin-compat-check/report-metadata",
+            computedAt: report.computedAt,
+            reviewsContextToken: report.reviews.contextToken,
+            cache: { refreshing: ++metadataReads === 1, stale: false },
+          }),
+        );
+        return;
+      }
       if (req.url.startsWith("/plugin-compat-check/history")) {
         snapshotCount++;
         req.resume();
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end("{}");
+        res.writeHead(conflict ? 409 : 200, {
+          "Content-Type": "application/json",
+        });
+        res.end(
+          conflict
+            ? JSON.stringify({
+                error: "Error: 报告已变化，请重新检查后保存快照\nprivate stack",
+              })
+            : "{}",
+        );
         return;
       }
       if (req.url.startsWith("/plugin-compat-check/upgrade-preview")) {
@@ -455,7 +485,7 @@ test(
 
       await evaluate(`(() => {
         const form = document.createElement('div');
-        form.innerHTML = '<input aria-label="快照备注"><button disabled>保存当前报告快照</button>';
+        form.innerHTML = '<div class="compat-report-meta">报告时间：${report.computedAt} · 缓存报告</div><input aria-label="快照备注"><button disabled>保存当前报告快照</button>';
         const stale = form.cloneNode(true);
         stale.hidden = true;
         document.body.append(stale, form);
@@ -483,7 +513,7 @@ test(
           if (window.skipPost) return;
           await fetch('/plugin-compat-check/history?token=private-query', {
             method: 'POST',
-            body: JSON.stringify({action:'snapshot-save', label:stored, contextToken:'private-token'})
+            body: JSON.stringify({action:'snapshot-save', label:stored, computedAt:'${report.computedAt}', contextToken:'private-token'})
           });
           const article = document.createElement('article');
           article.textContent = stored;
@@ -515,7 +545,9 @@ test(
           evaluate,
           historyPoll,
           label,
+          report,
         );
+        assert.equal(evidence.reportMatched, true);
         assert.equal(evidence.requests, 1);
         assert.equal(evidence.payloadMatched, true);
         assert.equal(evidence.status, 200);
@@ -526,12 +558,19 @@ test(
         );
       }
       assert.deepEqual([pending, busy, snapshotCount], [6, 6, 2]);
+      assert.ok(metadataReads >= 3);
       assert.equal(await evaluate("window.snapshotClicks"), 2);
 
       // A real click without a POST must fail without retrying, even with an old matching row.
       await evaluate("window.skipPost = true");
       await assert.rejects(
-        saveHistorySnapshot(browser, evaluate, historyPoll, "owned-before"),
+        saveHistorySnapshot(
+          browser,
+          evaluate,
+          historyPoll,
+          "owned-before",
+          report,
+        ),
         (error) => {
           assert.match(error.message, /"clicked":true,"requests":0/);
           assert.doesNotMatch(error.message, /private|owned-|history\?/);
@@ -540,6 +579,42 @@ test(
       );
       assert.equal(await evaluate("window.snapshotClicks"), 3);
       assert.equal(snapshotCount, 2);
+
+      // An old matching article must not turn a rejected write into a pass.
+      await evaluate("window.skipPost = false");
+      conflict = true;
+      await assert.rejects(
+        saveHistorySnapshot(
+          browser,
+          evaluate,
+          historyPoll,
+          "owned-before",
+          report,
+        ),
+        (error) => {
+          assert.match(error.message, /"status":409/);
+          assert.match(error.message, /"conflict":"stale-report"/);
+          assert.doesNotMatch(error.message, /private|owned-|history\?/);
+          return true;
+        },
+      );
+      assert.equal(await evaluate("window.snapshotClicks"), 4);
+      assert.equal(snapshotCount, 3);
+      await evaluate(
+        "document.querySelectorAll('.compat-report-meta').forEach(m => m.textContent = '报告时间：旧报告')",
+      );
+      await assert.rejects(
+        saveHistorySnapshot(
+          browser,
+          evaluate,
+          historyPoll,
+          "owned-after",
+          report,
+        ),
+        /"clicked":false,"requests":0/,
+      );
+      assert.equal(await evaluate("window.snapshotClicks"), 4);
+      assert.equal(snapshotCount, 3);
     } finally {
       await browser?.close();
       await new Promise((resolve) => server.close(resolve));
