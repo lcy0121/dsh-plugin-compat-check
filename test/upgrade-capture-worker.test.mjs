@@ -5,6 +5,8 @@ import { writePackageFixture } from "./fixture-utils.mjs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { syncBuiltinESMExports } from "node:module";
+import threads from "node:worker_threads";
 import { runUpgradePreview } from "../lib/upgrade-preview.mjs";
 import { runWorkerTask } from "../lib/worker-analysis.mjs";
 import { captureUpgradeInput } from "../lib/upgrade-input.mjs";
@@ -164,10 +166,31 @@ test("aborting observed real capture cleans its owned snapshot and later preview
   assert.deepEqual(await fs.promises.readdir(temporary), []);
 });
 
+// Stall only this fixture's real worker after a successful copy. An arbitrary
+// number of small files can finish inside the budget on a fast filesystem.
+function pauseCaptureAfterCopy(t, nm) {
+  const { Worker } = threads;
+  const preload = new URL("./support/pause-capture.mjs", import.meta.url);
+  const capture = new URL("../lib/upgrade-capture-worker.mjs", import.meta.url);
+  threads.Worker = class extends Worker {
+    constructor(url, options) {
+      if (url.href === capture.href && options.workerData.nm === nm)
+        options = { ...options, execArgv: ["--import", preload.href] };
+      super(url, options);
+    }
+  };
+  syncBuiltinESMExports();
+  t.after(() => {
+    threads.Worker = Worker;
+    syncBuiltinESMExports();
+  });
+}
+
 // A capture budget must terminate work already copying, not merely time startup.
 test("parent enforces real capture timeout with heartbeats and removes its partial snapshot", async (t) => {
-  const f = fixture(t, 16000),
+  const f = fixture(t, 2),
     temporary = privateTemp(t, f);
+  pauseCaptureAfterCopy(t, f.nm);
   let ticks = 0;
   const timer = setInterval(() => ticks++, 10),
     start = performance.now();
@@ -181,7 +204,7 @@ test("parent enforces real capture timeout with heartbeats and removes its parti
     );
     const result = await pending;
     assert.equal(result.status, "error");
-    assert.match(result.error, /时间预算|预算超限/);
+    assert.match(result.error, /时间预算.*已终止工作线程/);
     assert.equal(result.currentReport, null);
     assert.equal(result.artifact, null);
     assert.ok(ticks > 3, "capture and cleanup must keep scheduling the parent");

@@ -126,7 +126,7 @@ test("legacy incomplete symlink FIFO and oversized metadata are refused", (t) =>
     }),
     "x".repeat(20000),
   ]) {
-    fs.writeFileSync(lock, content);
+    fs.writeFileSync(lock, content, { mode: 0o600 });
     const r = run(lock);
     assert.equal(r.status, 1);
     assert.ok(fs.existsSync(lock));
@@ -159,7 +159,7 @@ test("custom baseline names recover only metadata bound to that exact lock path"
       dir,
       "reviews." + "a".repeat(64) + ".json.lock",
     );
-    fs.writeFileSync(unrelated, original);
+    fs.writeFileSync(unrelated, original, { mode: 0o600 });
     assert.equal(
       run(unrelated).status,
       1,
@@ -179,7 +179,7 @@ test("writer release never deletes replacement lock", (t) => {
     ...snapshot(),
     toJSON() {
       fs.unlinkSync(lock);
-      fs.writeFileSync(lock, "replacement");
+      fs.writeFileSync(lock, "replacement", { mode: 0o600 });
       return snapshot();
     },
   });
@@ -198,13 +198,24 @@ test("unknown birth, foreign host/user and EPERM never authorize removal", async
     { uid: -1 },
     { birth: "different-process-birth" },
   ]) {
-    fs.writeFileSync(lock, JSON.stringify({ ...metadata, ...changes }));
+    fs.writeFileSync(lock, JSON.stringify({ ...metadata, ...changes }), {
+      mode: 0o600,
+    });
     const r = run(lock);
     assert.equal(r.status, 1);
     assert.ok(fs.existsSync(lock));
     fs.unlinkSync(lock);
   }
-  fs.writeFileSync(lock, JSON.stringify(metadata));
+  fs.writeFileSync(lock, JSON.stringify(metadata), { mode: 0o600 });
+  // Exercise the mode check separately from the process identity checks,
+  // including when the runner normally creates group-writable files.
+  if (process.platform !== "win32") {
+    fs.chmodSync(lock, 0o620);
+    const unsafe = run(lock);
+    assert.equal(unsafe.status, 1);
+    assert.match(unsafe.stderr, /nonregular, oversized, linked, or unsafe/);
+    fs.chmodSync(lock, 0o600);
+  }
   const script = `import {recoverStateLock} from ${JSON.stringify(new URL("../lib/state-lock.mjs", import.meta.url).href)};process.kill=()=>{throw Object.assign(new Error('denied'),{code:'EPERM'})};try{recoverStateLock(${JSON.stringify(lock)})}catch(e){console.error(e.message);process.exitCode=1}`;
   const result = spawnSync(
     process.execPath,
@@ -255,11 +266,10 @@ test("stale confirmation and simultaneous recoverers preserve replacement and or
   assert.equal(inspect.status, 0, inspect.stderr);
   const bytes = fs.readFileSync(lock);
   fs.unlinkSync(lock);
-  fs.writeFileSync(lock, bytes);
   // A changed nonce guarantees replacement detection even if the filesystem reuses an inode.
   const next = JSON.parse(bytes);
   next.nonce += "replacement";
-  fs.writeFileSync(lock, JSON.stringify(next));
+  fs.writeFileSync(lock, JSON.stringify(next), { mode: 0o600 });
   assert.equal(run(lock, inspect.body.token).status, 1);
   assert.ok(fs.existsSync(lock));
   const current = run(lock);
