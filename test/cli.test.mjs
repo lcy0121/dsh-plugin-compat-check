@@ -92,8 +92,9 @@ const TEST_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsc-cli-home-'))
 const BASELINE_NM=path.join(TEST_HOME,'fixtures','node_modules');
 fs.mkdirSync(BASELINE_NM,{recursive:true});
 fs.cpSync(path.join(MICRO,'@fixture/clean'),path.join(BASELINE_NM,'clean'),{recursive:true});
-const runCLI = (args, extraEnv) => {
+const runCLI = (args, extraEnv, cwd) => {
   const r = spawnSync(process.execPath, [CLI, ...args], {
+    cwd,
     encoding: 'utf8',
     timeout: 120000,
     env: { ...process.env, DSH_HOME: TEST_HOME, HOME: TEST_HOME, ...(extraEnv || {}) },
@@ -182,6 +183,35 @@ describe('CLI：参数解析', () => {
     const r = runCLI(['--nm'])
     assert.equal(r.code, 3)
     assert.match(r.err + r.out, /需要一个值/)
+  })
+
+  test('空值或后续选项不能充当参数值，错误时不写基线且保留输出格式', () => {
+    const home = fs.mkdtempSync(path.join(TEST_HOME, 'missing-value-'))
+    const check = (...args) => runCLI(['--nm', BASELINE_NM, ...args], { HOME: home, DSH_HOME: home }, home)
+    for (const [option, value] of [
+      ['--baseline-file', '--no-baseline'], ['--baseline-file', '--dry-run'],
+      ['--dsh-version', '-h'], ['--probe', '-V'], ['--profile', ''], ['--rules', '   '],
+    ]) {
+      const r = check(option, value)
+      assert.equal(r.code, 3, option + ' ' + value)
+      assert.ok(r.err.includes(option + ' 需要一个值'))
+    }
+    const json = check('--dsh-version', '--json')
+    assert.equal(json.code, 3)
+    assert.match(JSON.parse(json.out).error, /--dsh-version 需要一个值/)
+    const issue = check('--dsh-version', '--issue-report')
+    assert.equal(issue.code, 3)
+    assert.match(issue.out, /^# DSH 插件兼容性故障报告/m)
+    assert.deepEqual(fs.readdirSync(home), [])
+  })
+
+  test('--probe-timeout 要求有限正数，分析前拒绝无效值', () => {
+    for (const value of ['0', '-1', 'NaN', 'Infinity']) {
+      const r = runCLI(['--nm', BASELINE_NM, '--no-baseline', '--probe-timeout', value])
+      assert.equal(r.code, 3, value)
+      assert.match(r.err, /--probe-timeout 需要一个正数/)
+    }
+    assert.equal(runCLI(['--probe-timeout', '0.5', '--help']).code, 0)
   })
 })
 

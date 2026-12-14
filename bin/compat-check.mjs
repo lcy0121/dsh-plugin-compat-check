@@ -71,7 +71,7 @@ ${versionLine()}
                    会建一个临时 profile、装探针、真实启动、回收报告、删掉临时 profile。
                    默认**不开**：它要起进程、要等几十秒，而多数检查不需要它。
                    给了它就不必再给 --probe（两者同时给时以 --probe 为准）。
-  --probe-timeout <秒>  --probe-boot 的启动等待上限（默认 40）
+  --probe-timeout <秒>  --probe-boot 的启动等待上限（正数，默认 40）
   --probe-keep-dir <dir>  把探针报告与 services.json 留一份到该目录（排查用）
   --dsh-version <v> 目标 DSH 版本（用于声明判断及目录选择；显式值优先）。
   --upgrade-to <精确版本> 升级前静态对比；--dsh-version 必须明确给出当前精确版本。
@@ -151,8 +151,13 @@ function parseArgs(argv) {
     }
     if (takesValue.has(a)) {
       const v = argv[++i];
-      if (v === undefined || (upgradeMode && v.startsWith("--")))
+      if (!v?.trim() || v.startsWith("--") || v === "-h" || v === "-V")
         throw new Error(`${a} 需要一个值`);
+      if (a === "--probe-timeout") {
+        const seconds = Number(v);
+        if (!Number.isFinite(seconds) || seconds <= 0)
+          throw new Error("--probe-timeout 需要一个正数（秒）");
+      }
       out[a.replace(/^--/, "").replace(/-(\w)/g, (_, c) => c.toUpperCase())] =
         v;
       continue;

@@ -375,6 +375,18 @@ describe('脚本：不需要内核的那些入口', () => {
     assert.match(out, /--install-skill/, '用法里没提 --install-skill')
     assert.match(out, /--help/, '用法里没提 --help')
     assert.match(out, /bin\/compat-check\.mjs/, '用法里没提体检的直接用法')
+    assert.match(out, /用法: \.\/dsh-plugin-compat-check\.sh <spec>/)
+    assert.match(out, /^\s*\.\/dsh-plugin-compat-check\.sh --install-skill$/m)
+    assert.doesNotMatch(out, /^(?:用法: |\s*)dsh-plugin-compat-check (?:<spec>|--|github:|file:|dsh-)/m)
+  })
+
+  test('安装脚本的 --timeout 缺值时在查找内核和执行安装前退出', () => {
+    for (const tail of [[], [''], ['--json'], ['--keep']]) {
+      const r = runScript(['some-plugin', '--timeout', ...tail])
+      assert.equal(r.status, 2)
+      assert.match(r.stderr, /--timeout 需要一个正数/)
+      assert.doesNotMatch(r.stderr, /找不到判定内核/)
+    }
   })
 
   test('真去体检但缺内核时才报错，且**明确拒绝降级**', () => {

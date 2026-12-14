@@ -6,13 +6,13 @@ Checks **installed DSH plugins** against a target version, with source locations
 
 ## Quick start
 
-1. [Build](plugin/README.md#从源码构建安装) the complete **0.2.8** archive or verify a copy you received. For Desktop, open the app once, quit it completely, then run the bundled `dsh` command from the archive’s directory. If you installed DSH via npm, replace `desktop` with `web` or another non-Desktop profile.
+1. [Build](plugin/README.md#从源码构建安装) the complete **0.2.8** archive or verify a copy you received. For Desktop, open the app once, quit it completely, then run the bundled `dsh` command from the archive’s directory. If you installed DSH via npm, check that `pnpm --version` works, then replace `desktop` with `web` or another profile with the web interface enabled.
 
    ```sh
    dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
    ```
 
-2. Reopen Desktop or start the corresponding web profile. In the DSH 0.3.0-rc.2 sidebar, select **Plugins → Compatibility**. On older hosts, open the bottom-left More (⋯) or avatar menu and select **Settings → Built-in plugins → Compatibility**.
+2. Reopen Desktop or run `dsh web` using the profile name from step 1. In the DSH 0.3.0-rc.2 sidebar, select **Plugins → Compatibility**. On older hosts, open the bottom-left More (⋯) or avatar menu and select **Settings → Built-in plugins → Compatibility**.
 3. When the check finishes, the page shows the plugin total and counts for Incompatible, Partially available, Unknown and Available. Expand a plugin to see the evidence and coverage limits.
 
 ## Versions and entry points

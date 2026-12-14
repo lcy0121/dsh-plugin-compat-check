@@ -23,7 +23,13 @@ FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep) KEEP=1 ;;
-    --timeout) TIMEOUT="${2:-30}"; shift ;;
+    --timeout)
+      case "${2:-}" in
+        ''|-*) echo "--timeout 需要一个正数（秒）" >&2; exit 2 ;;
+      esac
+      TIMEOUT="$2"
+      shift
+      ;;
     --json) JSON=1 ;;
     --install-skill) INSTALL_SKILL=1 ;;
     --force) FORCE=1 ;;
@@ -137,10 +143,10 @@ usage() {
   local tool_version
   tool_version="$(detect_tool_version)"
   cat >&2 <<USAGE
-用法: dsh-plugin-compat-check <spec> [--keep] [--timeout 秒] [--json]
-       dsh-plugin-compat-check --install-skill [--force]
-       dsh-plugin-compat-check --version
-       dsh-plugin-compat-check --help
+用法: ./dsh-plugin-compat-check.sh <spec> [--keep] [--timeout 秒] [--json]
+       ./dsh-plugin-compat-check.sh --install-skill [--force]
+       ./dsh-plugin-compat-check.sh --version
+       ./dsh-plugin-compat-check.sh --help
 
 $tool_version
 
@@ -164,10 +170,10 @@ $tool_version
   --help            显示这段文字（不需要判定内核）
 
 示例:
-  dsh-plugin-compat-check dsh-keep-awake
-  dsh-plugin-compat-check github:owner/repo
-  dsh-plugin-compat-check file:/path/to/my-plugin
-  dsh-plugin-compat-check --install-skill
+  ./dsh-plugin-compat-check.sh dsh-keep-awake
+  ./dsh-plugin-compat-check.sh github:owner/repo
+  ./dsh-plugin-compat-check.sh file:/path/to/my-plugin
+  ./dsh-plugin-compat-check.sh --install-skill
 USAGE
 }
 
