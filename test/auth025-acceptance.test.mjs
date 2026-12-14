@@ -119,3 +119,14 @@ test("auth runtime admission uses the shared exact host minimum", () => {
   r.carrier.node = "24.8.0";
   assert.throws(() => validateAuthAcceptance(r, "0.2.2-rc.2", sha));
 });
+
+test("rc.2 Desktop auth must be selected explicitly and measured on its own runtime", () => {
+  const version = "0.3.0-rc.2";
+  const r = receipt(version);
+  r.carrier.kind = "desktop";
+  r.carrier.node = "24.22.3";
+  assert.equal(validateAuthAcceptance(r, version, sha, "desktop").ok, true);
+  assert.throws(() => validateAuthAcceptance(r, version, sha));
+  r.carrier.node = "24.22.2";
+  assert.throws(() => validateAuthAcceptance(r, version, sha, "desktop"));
+});

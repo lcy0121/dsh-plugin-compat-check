@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
 import { command, stopOwnedChild } from "../lib/probe-runner.mjs";
-import { prepareOwnedPackageSource } from "./owned-package-source.mjs";
+import { stageOwnedCandidate } from "./owned-candidate.mjs";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-live-engineering-"));
 const home = path.join(root, "home"),
@@ -62,24 +62,13 @@ try {
     "web",
     "--dump-config",
   ]);
-  const source = path.join(root, "source");
-  prepareOwnedPackageSource(repo, source);
-  await run("npm", [
-    "pack",
-    "--ignore-scripts=false",
-    path.join(source, "plugin"),
-    "--silent",
-    "--pack-destination",
-    root,
-  ]);
-  const tgz = fs.readdirSync(root).filter((n) => n.endsWith(".tgz"));
-  if (tgz.length !== 1) throw new Error("Expected one owned tarball");
+  const candidate = await stageOwnedCandidate({ root, repo, exec: run });
   await run("dsh", [
     "plugin",
     "--profile",
     name,
     "add",
-    "file:" + path.join(root, tgz[0]),
+    "file:" + candidate.file,
   ]);
   const pressure = path.join(root, "pressure");
   fs.mkdirSync(pressure);
@@ -197,6 +186,7 @@ try {
     nodeVersion: process.versions.node,
     dshVersion: version,
     artifactVersion: values[0].toolVersion,
+    artifactSha256: candidate.sha256,
     pressureFunctions: functions,
     reportAvailable: true,
     reportMilliseconds: performance.now() - start,

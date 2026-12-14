@@ -12,7 +12,9 @@ const { createHash } = require("node:crypto");
     "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar";
   const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION || "0.2.2-rc.1";
   assert(
-    ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3"].includes(hostVersion),
+    ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3", "0.3.0-rc.2"].includes(
+      hostVersion,
+    ),
     "Refusing unreviewed exact host probe target",
   );
   const review = JSON.parse(
@@ -28,7 +30,7 @@ const { createHash } = require("node:crypto");
   const asarSha256 = digest.digest("hex");
   assert.equal(
     asarSha256,
-    review.asar.sha256,
+    review.desktop?.asarSha256 ?? review.asar.sha256,
     "Refusing unreviewed host ASAR before importing official code",
   );
   const base = archive + "/dsh/node_modules/@deepseek-ai/";
@@ -37,6 +39,65 @@ const { createHash } = require("node:crypto");
     hostVersion,
     "Reviewed archive must contain the selected tools version",
   );
+  // The registry host no longer exposes executor selection. Run both real
+  // roots in its private profile, using the same checks as the browser gate.
+  if (hostVersion === "0.3.0-rc.2") {
+    const { createOwnedLiveHost } = await import("./owned-live-host.mjs");
+    const { stageOwnedCandidate } = await import("./owned-candidate.mjs");
+    const { installIssue023Fixture, verifyRegistry } = await import(
+      "./issue023-acceptance.mjs"
+    );
+    const { ownedHostHeaders } = await import("./owned-host-session.mjs");
+    const { assertHostRuntime } = await import("./acceptance-target.mjs");
+    assertHostRuntime(hostVersion);
+    const owned = createOwnedLiveHost();
+    try {
+      const driver = owned.bootDriver();
+      assert.equal(driver.env.ELECTRON_RUN_AS_NODE, "1");
+      assert.equal(driver.module, path.join(base, "dsh-app-boot/lib/index.js"));
+      assert.equal(
+        (await owned.exec("dsh", ["--version"])).trim().split("\n").at(-1),
+        hostVersion,
+      );
+      const name = "registry-probe";
+      const profile = await owned.init(name);
+      const candidate = await stageOwnedCandidate({
+        ...owned,
+        repo: path.resolve(__dirname, ".."),
+      });
+      await owned.exec("dsh", [
+        "plugin",
+        "--profile",
+        name,
+        "add",
+        "file:" + candidate.file,
+      ]);
+      installIssue023Fixture(profile, {
+        hostVersion,
+        hostModule: driver.module,
+      });
+      const host = await owned.boot(name);
+      assert(host.url, "Desktop registry host must start");
+      const headers = await ownedHostHeaders(host.url);
+      const registry = await verifyRegistry(
+        { url: host.url, headers },
+        "registry",
+      );
+      console.log(
+        JSON.stringify({
+          ok: true,
+          version: hostVersion,
+          asarSha256,
+          node: process.version,
+          artifactSha256: candidate.sha256,
+          registry,
+        }),
+      );
+    } finally {
+      await owned.cleanup();
+    }
+    return;
+  }
   const load = (n) => import(pathToFileURL(base + n + "/lib/index.js").href);
   const [
     { Context },

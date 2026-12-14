@@ -1,11 +1,12 @@
-/** Same-candidate HTTP auth/fail-closed/restart acceptance in owned npm profiles. */
+/** Same-candidate HTTP auth/fail-closed/restart acceptance in owned npm or Desktop profiles. */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { ownedRejection, ownedOutage } from "./owned-route.mjs";
 import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { verifiedArchive } from "./owned-candidate.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isolatedEnvironment } from "../lib/execution-environment.mjs";
 import { command, stopOwnedChild } from "../lib/probe-runner.mjs";
@@ -15,6 +16,7 @@ import { cleanupAcceptance } from "./acceptance-cleanup.mjs";
 import { hostRuntimeDriver } from "./host-runtime-driver.mjs";
 import {
   assertHostRuntime,
+  readHostRuntime,
   acceptanceCapabilities,
 } from "./acceptance-target.mjs";
 import { TOOL_VERSION } from "../lib/version.mjs";
@@ -25,7 +27,12 @@ const redact = (s) =>
       /dsh-auth-[a-zA-Z0-9_-]+=v[12]\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/g,
       "[redacted-cookie]",
     );
-export function validateAuthAcceptance(r, expectedVersion, expectedSha) {
+export function validateAuthAcceptance(
+  r,
+  expectedVersion,
+  expectedSha,
+  expectedCarrier = "npm",
+) {
   assert(acceptanceCapabilities(expectedVersion).modern);
   assert.equal(r.hostVersion, expectedVersion);
   assert.equal(r.artifactSha256, expectedSha);
@@ -34,7 +41,12 @@ export function validateAuthAcceptance(r, expectedVersion, expectedSha) {
   assert.equal(r.hostStopped, true);
   assert.equal(r.cleaned, true);
   assert.equal(r.cleanupError, undefined);
-  assert.equal(r.carrier.kind, "npm");
+  assert(
+    expectedCarrier === "npm" ||
+      (expectedCarrier === "desktop" &&
+        acceptanceCapabilities(expectedVersion).registry),
+  );
+  assert.equal(r.carrier.kind, expectedCarrier);
   assert.equal(r.carrier.version, expectedVersion);
   assertHostRuntime(expectedVersion, r.carrier.node.replace(/^v/, ""));
   assert.equal(r.initial.status, 200);
@@ -96,6 +108,7 @@ export async function runAuthAcceptance(
   artifact,
   hostVersion,
   expectedSha,
+  expectedCarrier = "npm",
 ) {
   assert.match(
     expectedSha || "",
@@ -110,9 +123,10 @@ export async function runAuthAcceptance(
   fs.mkdirSync(output, { recursive: true });
   assert.equal(fs.readdirSync(output).length, 0);
   artifact = path.resolve(artifact);
-  const artifactBytes = fs.readFileSync(artifact),
-    artifactSha256 = createHash("sha256").update(artifactBytes).digest("hex");
-  assert.equal(artifactSha256, expectedSha, "candidate SHA mismatch");
+  const { bytes: artifactBytes, sha256: artifactSha256 } = verifiedArchive(
+    artifact,
+    expectedSha,
+  );
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "dsc-auth025-")),
     env = isolatedEnvironment(root),
     profileName = "owned-auth025",
@@ -128,8 +142,8 @@ export async function runAuthAcceptance(
     };
   let host;
   const stopped = [];
-  const exec = async (c, a) => {
-    const x = await command(c, a, { env, timeoutMs: 120000 });
+  const exec = async (c, a, timeoutMs = 120000, commandEnv = env) => {
+    const x = await command(c, a, { env: commandEnv, timeoutMs });
     assert.equal(x.code, 0, redact(x.error || x.output).slice(-1800));
     return x.output;
   };
@@ -168,16 +182,12 @@ export async function runAuthAcceptance(
     const actual = (await exec("dsh", ["--version"])).trim().split("\n").at(-1);
     assert.equal(actual, hostVersion);
     const driver = hostRuntimeDriver({ env });
-    assert(
-      !driver.env.ELECTRON_RUN_AS_NODE,
-      "auth runner requires selected official npm host",
-    );
+    const kind = driver.env.ELECTRON_RUN_AS_NODE ? "desktop" : "npm";
+    assert.equal(kind, expectedCarrier, "unexpected auth carrier");
     r.carrier = {
-      kind: "npm",
+      kind,
       version: actual,
-      node: (
-        await exec(driver.command, ["-p", "process.versions.node"])
-      ).trim(),
+      node: await readHostRuntime(actual, driver, exec),
       launcher: driver.cli,
       module: driver.module,
     };
@@ -199,7 +209,7 @@ export async function runAuthAcceptance(
       "file:" + copy,
     ]);
     assert.equal(
-      createHash("sha256").update(fs.readFileSync(artifact)).digest("hex"),
+      verifiedArchive(artifact).sha256,
       artifactSha256,
       "candidate mutated",
     );
@@ -398,7 +408,7 @@ const outage=ownedOutage(ctx);let disabled=false;ctx.effect(()=>ctx.webServer.re
       r.error ||= r.cleanupError;
     }
     try {
-      validateAuthAcceptance(r, hostVersion, artifactSha256);
+      validateAuthAcceptance(r, hostVersion, artifactSha256, expectedCarrier);
     } catch (e) {
       r.ok = false;
       r.error ||= redact(e.stack);
@@ -419,6 +429,7 @@ if (
     process.argv[3],
     process.env.DSC_ACCEPTANCE_DSH_VERSION,
     process.argv[4],
+    process.env.DSC_AUTH_CARRIER ?? "npm",
   );
   console.log(JSON.stringify(r));
   process.exitCode = r.ok ? 0 : 1;

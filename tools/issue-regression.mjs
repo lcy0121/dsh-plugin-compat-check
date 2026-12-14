@@ -15,6 +15,7 @@ const archiveSpecs = [
   ["rc22-2", "DSC_RC22_2_SOURCE_ARCHIVE", "0.2.2-rc.2"],
   ["rc22-3", "DSC_RC22_3_SOURCE_ARCHIVE", "0.2.2-rc.3"],
   ["rc22-5", "DSC_RC22_5_SOURCE_ARCHIVE", "0.2.2-rc.5"],
+  ["rc30-2", "DSC_RC30_2_SOURCE_ARCHIVE", "0.3.0-rc.2"],
 ];
 const sourceArchives = [],
   archiveEnv = {};
@@ -76,6 +77,9 @@ try {
     "tool-json",
     "tool-host-validator",
     "rc22-5-semantics",
+    "rc30-semantics",
+    "rc30-catalog",
+    "bundle-selection",
     "catalog-signature-omissions",
     "verdict-regressions",
   ].map((name) => "test/" + name + ".test.mjs");

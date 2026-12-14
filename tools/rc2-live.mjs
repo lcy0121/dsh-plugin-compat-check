@@ -3,6 +3,7 @@ import { verifyRc5AcpStdout } from "./rc5-acp-stdout.mjs";
 import { verifyUiI18n } from "./ui018-i18n.mjs";
 import { verifyLocalHistory } from "./ui018-history.mjs";
 /** Owned real-host acceptance: declaration gates, metadata, actual settings UI and reload. */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import {
   verifyHostHttpAuth,
@@ -37,7 +38,6 @@ import {
   writeJSON,
 } from "./live-acceptance-receipt.mjs";
 import path from "node:path";
-import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   configureChineseBrowser,
@@ -51,7 +51,7 @@ import {
 import { run as check } from "../bin/compat-check.mjs";
 import { TOOL_VERSION } from "../lib/version.mjs";
 import { assertUpgradePreview } from "../lib/upgrade-contract.mjs";
-import { prepareOwnedPackageSource } from "./owned-package-source.mjs";
+import { stageOwnedCandidate } from "./owned-candidate.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const {
@@ -275,79 +275,14 @@ try {
 
     // Install either the selected release bytes or an independently packed checkout.
     const profile = await init("rc2-ui");
-    if (process.env.DSC_RC2_ARTIFACT) {
-      const artifact = path.resolve(process.env.DSC_RC2_ARTIFACT);
-      const before = fs.lstatSync(artifact);
-      requireTrue(
-        artifact.endsWith(".tgz") &&
-          before.isFile() &&
-          before.size > 0 &&
-          before.size <= 32 * 1024 * 1024,
-        "Expected a regular non-symlink release tgz of at most 32 MiB",
-      );
-      const same = (a, b) =>
-        ["dev", "ino", "size", "mtimeMs", "ctimeMs"].every(
-          (key) => a[key] === b[key],
-        );
-      const fd = fs.openSync(
-        artifact,
-        fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW,
-      );
-      try {
-        requireTrue(
-          same(before, fs.fstatSync(fd)),
-          "Release tgz changed before copy",
-        );
-        const bytes = Buffer.alloc(before.size + 1);
-        let length = 0;
-        while (length < bytes.length) {
-          const n = fs.readSync(fd, bytes, length, bytes.length - length, null);
-          if (!n) break;
-          length += n;
-        }
-        const after = fs.lstatSync(artifact);
-        requireTrue(
-          length === before.size &&
-            after.isFile() &&
-            same(before, after) &&
-            same(before, fs.fstatSync(fd)),
-          "Release tgz changed during copy",
-        );
-        fs.writeFileSync(
-          path.join(root, "candidate.tgz"),
-          bytes.subarray(0, length),
-          {
-            flag: "wx",
-            mode: 0o600,
-          },
-        );
-      } finally {
-        fs.closeSync(fd);
-      }
-    } else {
-      const source = path.join(root, "source");
-      prepareOwnedPackageSource(repo, source);
-      await exec("npm", [
-        "pack",
-        "--ignore-scripts=false",
-        path.join(source, "plugin"),
-        "--silent",
-        "--pack-destination",
-        root,
-      ]);
-    }
-    const tgz = fs.readdirSync(root).filter((f) => f.endsWith(".tgz"));
-    requireTrue(tgz.length === 1, "Expected one candidate tgz");
-    result.artifactSha256 = crypto
-      .createHash("sha256")
-      .update(fs.readFileSync(path.join(root, tgz[0])))
-      .digest("hex");
+    const candidate = await stageOwnedCandidate({ root, repo, exec });
+    result.artifactSha256 = candidate.sha256;
     await exec("dsh", [
       "plugin",
       "--profile",
       "rc2-ui",
       "add",
-      "file:" + path.join(root, tgz[0]),
+      "file:" + candidate.file,
     ]);
     // Public synthetic packages give the real browser fixed filter/finding cases.
     // They are scanned from this owned node_modules, never activated as bundles.

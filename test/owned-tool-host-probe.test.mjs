@@ -4,17 +4,24 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION || "0.2.2-rc.1";
+const registry = hostVersion === "0.3.0-rc.2";
 const carrier =
   process.env.DSC_HOST_ELECTRON ||
   "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness";
 test(
   "selected exact host real tools registry, native/PTC executor policies and prompt assembly",
-  { skip: process.env.DSC_RC22_HOST_PROBE !== "1", timeout: 30000 },
+  {
+    skip: process.env.DSC_RC22_HOST_PROBE !== "1",
+    timeout: registry ? 240000 : 30000,
+  },
   async () => {
     const archive =
       process.env.DSC_HOST_ASAR ||
       "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar";
-    assert(["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3"].includes(hostVersion));
+    assert(
+      registry ||
+        ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3"].includes(hostVersion),
+    );
     const review = JSON.parse(
       fs.readFileSync(
         new URL(`../rules/dsh-${hostVersion}-review.json`, import.meta.url),
@@ -26,18 +33,32 @@ test(
       digest.update(chunk);
     assert.equal(
       digest.digest("hex"),
-      review.asar.sha256,
+      review.desktop?.asarSha256 ?? review.asar.sha256,
       "Refusing unreviewed host ASAR before executing its carrier",
     );
     const output = execFileSync(carrier, ["tools/owned-tool-host-probe.cjs"], {
       env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
       encoding: "utf8",
-      timeout: 25000,
+      timeout: registry ? 230000 : 25000,
       maxBuffer: 2 * 1024 * 1024,
     });
     const receipt = JSON.parse(output);
     assert.equal(receipt.ok, true);
     assert.equal(receipt.version, hostVersion);
+    if (registry) {
+      const { validateRegistry } = await import(
+        "../tools/issue023-acceptance.mjs"
+      );
+      validateRegistry(receipt.registry, "registry");
+      assert.equal(receipt.asarSha256, review.desktop.asarSha256);
+      assert.match(receipt.artifactSha256, /^[a-f0-9]{64}$/);
+      if (process.env.DSC_RC2_ARTIFACT_SHA256)
+        assert.equal(
+          receipt.artifactSha256,
+          process.env.DSC_RC2_ARTIFACT_SHA256,
+        );
+      return;
+    }
     assert(receipt.checks.length >= (hostVersion === "0.2.2-rc.1" ? 9 : 15));
     if (hostVersion !== "0.2.2-rc.1") {
       assert.match(

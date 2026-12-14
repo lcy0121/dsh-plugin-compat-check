@@ -227,6 +227,18 @@ export async function verifyRc3Navigation(evaluate, poll, workspace) {
     await evaluate(
       "window.__DSC_RC3__.pluginNavigation.openBundle('dsh-plugin-compat-check')",
     );
+    // On the sidebar page the version list can push the lazy detail section
+    // below the fold. Visit the header first, then the section as a user would.
+    await poll(
+      () =>
+        evaluate(
+          `Boolean(document.querySelector('[data-compat-detail-badge="dsh-plugin-compat-check"]'))`,
+        ),
+      "Plugin detail badge missing",
+    );
+    await evaluate(
+      `[...document.querySelectorAll('div.dsc-ui')].find(el=>el.getClientRects().length)?.scrollIntoView({block:'center'})`,
+    );
     await poll(
       () =>
         evaluate(

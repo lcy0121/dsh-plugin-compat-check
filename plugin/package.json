@@ -28,7 +28,6 @@
     "lib/",
     "cordis.patch.yml",
     "kernel/",
-    "scripts/",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],

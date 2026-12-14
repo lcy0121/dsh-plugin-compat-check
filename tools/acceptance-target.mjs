@@ -82,7 +82,9 @@ export function assertHostRuntime(
     semver.gte(hostVersion, "0.2.3-alpha.2") &&
     !semver.satisfies(nodeVersion, range)
   )
-    throw Error(`DSH ${hostVersion} requires Node ${range} for host acceptance`);
+    throw Error(
+      `DSH ${hostVersion} requires Node ${range} for host acceptance`,
+    );
   if (
     semver.valid(hostVersion) &&
     semver.gte(hostVersion, "0.2.2-rc.1") &&

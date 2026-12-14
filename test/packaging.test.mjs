@@ -151,6 +151,9 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
         "kernel/lib/source-analysis.mjs",
         "kernel/lib/extract-worker.mjs",
         "kernel/lib/state-store.mjs",
+        "kernel/lib/bundle-selection.mjs",
+        "kernel/lib/profile-identity.mjs",
+        "kernel/rules/dsh-api-catalog-0.3.0-rc.2.json",
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
         "lib/client.js",
@@ -161,6 +164,11 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
           `tarball 里缺少 ${need} —— 装上去就是"找不到判定内核"`,
         );
       }
+      // Prepack runs in the owned checkout. Its tooling requires the source
+      // workspace and must not become an unresolved runtime client module.
+      assert(
+        !list.split("\n").some((file) => file.startsWith("package/scripts/")),
+      );
       for (const removed of [
         "lib/dependency-graph.js",
         "lib/finding-review.js",
@@ -206,7 +214,15 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
         "npm",
         // An empty cwd below another npm project inherits its prefix. Pin it
         // so a TMPDIR inside a checkout cannot change that project's lock.
-        ["install", "--prefix", install, "--ignore-scripts", "--no-audit", "--no-fund", tgz],
+        [
+          "install",
+          "--prefix",
+          install,
+          "--ignore-scripts",
+          "--no-audit",
+          "--no-fund",
+          tgz,
+        ],
         {
           cwd: install,
           stdio: "pipe",

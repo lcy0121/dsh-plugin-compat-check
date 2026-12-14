@@ -33,7 +33,11 @@ export function hostRuntimeDriver({
     !path.isAbsolute(relative)
   ) {
     const asar = path.join(macRoot, "Resources/app.asar");
-    if (!fs.statSync(asar).isFile())
+    // Electron exposes the mounted archive as a directory to ordinary fs.
+    const physical = process.versions.electron
+      ? createRequire(import.meta.url)("original-fs")
+      : fs;
+    if (!physical.statSync(asar).isFile())
       throw Error("Selected Desktop ASAR missing");
     return {
       command: path.join(macRoot, "MacOS/DeepSeek Harness"),

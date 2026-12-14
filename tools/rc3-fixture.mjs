@@ -39,7 +39,7 @@ export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle
   const shape=Object.fromEntries(Array.from({length:10000},(_,i)=>['field'+i,'OWNED_VALUE_NOT_FOR_EXPORT']));ctx.provide('hardeningBudget',shape);
   ctx.inject(${JSON.stringify(["connection", "webServer", ...(registry ? ["connection.authentication"] : [])])}, auth=>auth.webServer.register({kind:'exact',path:'/acceptance/auth-expiry',auth:'required',handler(req,res,peer){
    const current=ownedRejection(auth.connection,req,peer);if(current!==undefined){res.writeHead(current);res.end('{}');return;}
-   const now=Date.now;let expired;try{Date.now=()=>now()+31*24*60*60*1000;expired=typeof auth.connection.admit==='function'?auth.connection.admit(req).rejection:auth.connection.requestRejection(req);}finally{Date.now=now;}
+   const now=Date.now;let expired;try{Date.now=()=>now()+31*24*60*60*1000;expired=${JSON.stringify(registry)}?auth.connection.admit(req).rejection:auth.connection.requestRejection(req);}finally{Date.now=now;}
    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({current:null,expired}));
   }}));
  }

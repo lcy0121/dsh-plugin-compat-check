@@ -27,6 +27,7 @@ jobs:
           echo "DSC_RC22_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC22_2_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-2-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC22_5_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-5-source.tgz" >> "$GITHUB_ENV"
+          echo "DSC_RC30_2_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-2-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC22_3_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-3-source.tgz" >> "$GITHUB_ENV"
       - name: Check maintained sources, generated copies, syntax matrix and catalogue registry
         run: npm run check
@@ -186,7 +187,17 @@ jobs:
       - name: Verify owned LiveShare worker startup and exit
         if: matrix.liveshareWorker
         run: node tools/liveshare-worker-acceptance.mjs > "$RUNNER_TEMP/liveshare-worker.json"
-      - name: Run pinned rc.5 business cases with sealed predictions
+      - name: Compare package selection, loader and manager on the registry host
+        if: matrix.registry
+        run: node tools/rc30-loading.mjs > "$RUNNER_TEMP/rc30-loading.json"
+      - name: Upgrade and roll back the same package across the catalogue boundary
+        if: matrix.fixedBusiness
+        env:
+          DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
+        run: |
+          curl --fail --silent --show-error --max-time 90 https://registry.npmjs.org/dsh-plugin-compat-check/-/dsh-plugin-compat-check-0.2.7.tgz -o "$RUNNER_TEMP/previous.tgz"
+          node tools/rc30-package-cycle.mjs "$RUNNER_TEMP/previous.tgz" > "$RUNNER_TEMP/package-cycle.json"
+      - name: Run pinned business cases with sealed predictions
         if: matrix.fixedBusiness
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
@@ -249,6 +260,8 @@ jobs:
             ${{ runner.temp }}/fixed-business/
             ${{ runner.temp }}/manager025/
             ${{ runner.temp }}/auth025/
+            ${{ runner.temp }}/rc30-loading.json
+            ${{ runner.temp }}/package-cycle.json
             ${{ runner.temp }}/import025/
   dependency-security:
     runs-on: ubuntu-latest

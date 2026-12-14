@@ -1,6 +1,6 @@
 /** Serialized only into the isolated, short-lived acceptance fixtures. */
 export function ownedRejection(connection, req, peer) {
-  if ("admit" in connection || peer !== undefined) {
+  if (peer !== undefined) {
     if (typeof peer?.signal?.aborted !== "boolean") return 503;
     if (peer.signal.aborted) return 401;
     return peer.principal?.kind === "owner" ? undefined : 403;
@@ -14,7 +14,10 @@ export function ownedRejection(connection, req, peer) {
 export function ownedOutage(ctx) {
   const connection = ctx.connection;
   let disabled = false;
-  if (typeof connection.admit === "function") {
+  if (
+    typeof connection.requestRejection !== "function" &&
+    typeof connection.admit === "function"
+  ) {
     ctx.on(
       "webserver/authorize",
       (request) => {
