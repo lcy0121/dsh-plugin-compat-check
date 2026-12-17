@@ -2,6 +2,12 @@
 
 安装 **0.2.8** 请按 [README](../README.md#快速开始) 指定版本或使用本地安装包。宿主验收和发行回执见 [current-state.json](current-state.json)。
 
+## 2026-12-17入口复查
+
+- **dshmarket。** [GitHub 发行](https://github.com/dsh-market/dsh-market/releases/tag/v1.88.4)与 [npm](https://registry.npmjs.org/dshmarket/1.88.4) 均为 1.88.4。上游已修复 [Desktop 工作区安装](https://github.com/dsh-market/dsh-market/pull/1424)、[更新失败通知布局](https://github.com/dsh-market/dsh-market/pull/1427)和[中断修复保留 GitHub 来源](https://github.com/dsh-market/dsh-market/pull/1429)。[#928](https://github.com/dsh-market/dsh-market/issues/928) 和 [#1047](https://github.com/dsh-market/dsh-market/issues/1047) 已关闭，失败原因展示 [#984](https://github.com/dsh-market/dsh-market/issues/984) 仍开放。
+- **待实测。** [新装路由](https://github.com/dsh-market/dsh-market/blob/5cdbf235bf577b349b51dc65f9cc50609c692b7e/src/routes.ts#L10310-L10322)在未指定版本且 latest 缺失或格式无效时仍按包名安装并记录警告。需在 Desktop 核对用户可见提示和实际版本，分别用 npm 与 GitHub 来源复验下述中断恢复流程，核对重启后来源、激活状态和恢复记录。12 月 14 日的八组路由结果仅覆盖 1.88.2。
+- **1024 商店。** 本项目 [npm](https://registry.npmjs.org/dsh-plugin-compat-check/0.2.8) 已发布 0.2.8。[商店接口](https://deepseek1024.com/api/v2/plugins/lcy0121/dsh-plugin-compat-check/plugin) 仍只有 GitHub 子目录安装，验证为 `unknown/not_checked`，`checkedAt` 为空。[#22](https://github.com/imsai-sh/dsh-1024store/issues/22) 仍开放。待新增 npm 入口后核对安装版本、面板加载和报告。
+
 ## 2026-12-15入口复查
 
 - **1024 商店。** [#22](https://github.com/imsai-sh/dsh-1024store/issues/22) 仍开放。[详情接口](https://deepseek1024.com/api/v2/plugins/lcy0121/dsh-plugin-compat-check/plugin) 只列出 GitHub 的 `plugin` 子目录，状态为 `unknown/not_checked`，`checkedAt` 为 `null`。[npm 元数据](https://registry.npmjs.org/dsh-plugin-compat-check/latest) 已声明 `repository.directory=plugin`。待商店列出 npm 包和版本后，需从该入口全新安装，核对实际版本及兼容性报告。
