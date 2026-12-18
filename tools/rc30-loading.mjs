@@ -14,8 +14,13 @@ import { extractWithProvenance } from "../lib/extract.mjs";
 import { matchesLoadedPackage } from "../lib/dependency-graph.mjs";
 import { bundleSelection } from "../lib/bundle-selection.mjs";
 import { pluginInventory } from "../plugin/lib/host-resources.js";
+import { acceptanceCapabilities } from "./acceptance-target.mjs";
 
-const version = "0.3.0-rc.2";
+const version = process.env.DSC_ACCEPTANCE_DSH_VERSION;
+assert(
+  acceptanceCapabilities(version).registry,
+  "select the exact registry host",
+);
 const owned = createOwnedLiveHost();
 const read = (file) => JSON.parse(fs.readFileSync(file));
 const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value));
@@ -101,7 +106,8 @@ async function migration() {
 
 async function inspect() {
   const name = "bindings",
-    profile = await owned.init(name),
+    // import.meta.url is canonical even when macOS TMPDIR uses /var.
+    profile = fs.realpathSync(await owned.init(name)),
     nm = path.join(profile, "node_modules");
   const receipt = path.join(owned.root, "receipt.json");
   const packageFile = path.join(profile, "package.json"),

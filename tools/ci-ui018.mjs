@@ -41,9 +41,17 @@ export function validateUi018Evidence(
       result.rc3Navigation?.itemAndRowOwnership === true,
       "item and row ownership",
     );
-    validateRegistry(result.registry, "registry");
-    validateRegistry(result.registryDisabled, "registry-disabled");
-    validateRegistry(result.registryRestored, "registry-restored");
+    validateRegistry(result.registry, "registry", expectedVersion);
+    validateRegistry(
+      result.registryDisabled,
+      "registry-disabled",
+      expectedVersion,
+    );
+    validateRegistry(
+      result.registryRestored,
+      "registry-restored",
+      expectedVersion,
+    );
   }
   if (capabilities.candidate) {
     for (const key of [

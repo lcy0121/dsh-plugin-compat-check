@@ -5,6 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import {
+  checkCatalogRegistry,
+  checkSemanticReviews,
+} from "../tools/catalog-review.mjs";
 
 const legacyHostPath =
   "dsh/node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/api-catalog.js";
@@ -36,9 +40,14 @@ test("registry maintenance checks exact pinned catalogues without granting new c
       "0.2.2-rc.3",
       "0.2.2-rc.5",
       "0.3.0-rc.2",
+      "0.3.0-rc.3",
     ],
   );
   assert.ok(result.entries.every((entry) => entry.verified === true));
+  assert.deepEqual(
+    result.semanticVersions,
+    result.entries.slice(1).map((entry) => entry.version),
+  );
   assert.equal(result.certification, "unchanged");
   const invalid = spawnSync(
     process.execPath,
@@ -54,31 +63,51 @@ test("registry maintenance checks exact pinned catalogues without granting new c
   assert.equal(invalid.status, 3);
 });
 
-test("registry maintenance rejects changed pinned bytes and ignores unregistered candidates", async (t) => {
+function registryFixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "catalog-registry-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, "rules"));
-  for (const file of [
-    "dsh-api-catalog.json",
-    "dsh-api-catalog-0.2.1-rc.2.json",
-    "dsh-api-catalog-0.2.1-rc.3.json",
-    "dsh-api-catalog-0.2.1-rc.5.json",
-    "dsh-api-catalog-0.2.2-rc.1.json",
-    "dsh-api-catalog-0.2.2-rc.2.json",
-    "dsh-api-catalog-0.2.2-rc.3.json",
-    "dsh-api-catalog-0.2.2-rc.5.json",
-    "dsh-api-catalog-0.3.0-rc.2.json",
-  ])
-    fs.copyFileSync(path.join("rules", file), path.join(root, "rules", file));
-  const mod = await import("../tools/catalog-review.mjs");
-  const first = mod.checkCatalogRegistry(root);
+  fs.cpSync("rules", path.join(root, "rules"), { recursive: true });
+  return root;
+}
+
+test("registry maintenance rejects changed pinned bytes and ignores unregistered candidates", (t) => {
+  const root = registryFixture(t);
+  const first = checkCatalogRegistry(root);
   fs.writeFileSync(path.join(root, "rules/dsh-api-catalog-9.9.9.json"), "{}");
-  assert.deepEqual(mod.checkCatalogRegistry(root), first);
+  assert.deepEqual(checkCatalogRegistry(root), first);
   fs.appendFileSync(
     path.join(root, "rules/dsh-api-catalog-0.2.1-rc.2.json"),
     " ",
   );
-  assert.throws(() => mod.checkCatalogRegistry(root), /摘要|digest/);
+  assert.throws(() => checkCatalogRegistry(root), /摘要|digest/);
+});
+
+test("registry maintenance detects missing baselines and mismatched catalogue and semantic sources", (t) => {
+  const root = registryFixture(t);
+  const version = "0.3.0-rc.3";
+  for (const [file, mutate] of [
+    ["severity.json", (r) => delete r.apiSemantics.baselines[version]],
+    [
+      "severity.json",
+      (r) =>
+        (r.apiSemantics.baselines[version].sourceArchiveSha256 = "a".repeat(
+          64,
+        )),
+    ],
+    [`dsh-${version}-review.json`, (r) => (r.upstream.commit = "f".repeat(40))],
+    [
+      `dsh-${version}-semantics-review.json`,
+      (r) => delete r.interactionNotices.chat,
+    ],
+  ]) {
+    const target = path.join(root, "rules", file);
+    const original = fs.readFileSync(target);
+    const changed = JSON.parse(original);
+    mutate(changed);
+    fs.writeFileSync(target, JSON.stringify(changed));
+    assert.throws(() => checkSemanticReviews(root), /semantic.*0\.3\.0-rc\.3/);
+    fs.writeFileSync(target, original);
+  }
 });
 
 // Real packed ASAR plus hand-authored generated API text: the test never uses
@@ -253,6 +282,7 @@ test("the host runner move has an exact boundary and cannot authenticate a swapp
     ["0.2.3-alpha.2", legacyHostPath],
     ["0.2.3-alpha.3", runnerHostPath],
     ["0.3.0-rc.2", runnerHostPath],
+    ["0.3.0-rc.3", runnerHostPath],
   ]) {
     for (const path of [legacyHostPath, runnerHostPath]) {
       const f = fixture(version, path);

@@ -101,8 +101,8 @@ test("package and row subjects bind to their own version and item IDs require on
   );
   assert.equal(resolve({ kind: "other", pkg }), undefined);
 });
-test("only the reviewed rc.2 host supplies trustworthy client module ownership", () => {
-  const report = { dshVersion: "0.3.0-rc.2", plugins: { a: {}, b: {} } };
+test("reviewed rc.2 and rc.3 item slots map through their trusted module owner", () => {
+  const report = { dshVersion: "0.3.0-rc.3", plugins: { a: {}, b: {} } };
   const entry = { module: "a", options: { id: "b" } };
   const resolve = (itemEntries) =>
     resolveSubject(
@@ -118,6 +118,11 @@ test("only the reviewed rc.2 host supplies trustworthy client module ownership",
       throw Error("retired");
     }),
     undefined,
+  );
+  report.dshVersion = "0.3.0-rc.2";
+  assert.equal(
+    resolve(() => [entry]),
+    "a",
   );
   report.items = [{ id: "b", packageName: "b" }];
   assert.equal(

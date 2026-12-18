@@ -407,7 +407,7 @@ test("a route peer cannot be replaced with a header or downgraded to a legacy su
       LocalRequest.requestRejection(ctx, req, undefined, () => version),
       null,
     );
-  for (const version of ["0.3.0-rc.2", "99.0.0", "unknown"])
+  for (const version of ["0.3.0-rc.2", "0.3.0-rc.3", "99.0.0", "unknown"])
     assert.equal(
       LocalRequest.requestRejection(ctx, req, undefined, () => version),
       503,

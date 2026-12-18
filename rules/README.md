@@ -1,10 +1,10 @@
 # 规则、目录与证据
 
-**0.2.8** 按插件实际使用的服务、方法和目标 DSH 版本判断风险。[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查) · [验收范围](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)
+本分支 **0.2.9** 按插件实际使用的服务、方法和目标 DSH 版本判断风险。[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查) · [验收范围](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)
 
 ## 选择目录
 
-普通检查优先使用显式目录，否则从 `lib/contracts.mjs` 的 `CATALOG_REFERENCES` 选不高于目标的最新目录。目标缺失、无效或过旧时参考 0.2.0-rc.2。回退与自定义目录均未经认证。升级预检的两端都须精确匹配已登记的九版之一。
+普通检查优先使用显式目录，否则从 `lib/contracts.mjs` 的 `CATALOG_REFERENCES` 选不高于目标的最新目录。目标缺失、无效或过旧时参考 0.2.0-rc.2。回退与自定义目录均未经认证。升级预检的两端都须精确匹配已登记的十版之一，未登记版本退出码为 3。
 
 | 文件 | 用途 |
 |---|---|
@@ -13,7 +13,9 @@
 | `severity.json` | `services` 指定方法严重度、影响和端侧，`apiSemantics` 限定参数、弃用及生命周期规则 |
 | `usage-inventory.json` | 2026-10-15 的 desktop 部分样本，DSH 0.2.0-rc.2。仅供回溯 |
 
-DSH 0.3.0-rc.2 的目录含宿主 138 个服务、840 个方法名和客户端 8 个服务、46 个方法名。宿主从新版 `dsh-cordis-host-runner` 取证。迁移提示涉及 Agent、会话及投影、授权、工具和槽位。旧 `agent-loop.agents` 在 0.3.0-rc.1 被拒，在 rc.2 被忽略。rc.1 仅供差异分析。
+DSH 0.3.0-rc.3 的[目录审查](dsh-0.3.0-rc.3-review.json)核对了源码、npm 和 macOS arm64 桌面包。宿主有 139 个服务、843 个方法名。相比 rc.2 新增 `appCastOverlays.register`、`userQuestions.holdTimeout` 和 `userQuestions.watchTimeout`。客户端仍有 8 个服务、46 个方法名。
+
+同名方法也可能改变参数。例如 rc.3 的 `userQuestions.askTimed` 要求单独传入超时值，请求对象不再接收 `wait` 或 `timeoutMs`，详见[语义审查](dsh-0.3.0-rc.3-semantics-review.json)。旧 `agent-loop.agents` 在 0.3.0-rc.1 被拒，在 rc.2 被忽略。rc.1 仅供差异分析。
 
 ## 解读风险
 

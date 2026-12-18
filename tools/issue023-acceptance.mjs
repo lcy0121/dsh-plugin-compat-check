@@ -5,12 +5,14 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { refreshVisibleReport } from "./browser-session.mjs";
 import { TOOL_VERSION } from "../lib/version.mjs";
+import { registryHosts } from "./owned-tool-invocation.mjs";
 
 export function installIssue023Fixture(
   profile,
   { hostVersion = "0.2.1-rc.5", agentPreset, hostModule } = {},
 ) {
-  const registry = hostVersion === "0.3.0-rc.2";
+  const registry = registryHosts.includes(hostVersion);
+  if (registry) agentPreset ??= "standard";
   if (registry && !path.isAbsolute(hostModule ?? ""))
     throw Error("The owned fixture requires the selected host module");
   const dir = path.join(profile, "node_modules/@acceptance/issues023");
@@ -59,8 +61,8 @@ const {ToolStep}=await import(pathToFileURL(createRequire(${JSON.stringify(hostM
 export const inject=${JSON.stringify(["tools", "webServer", "connection", "agents", ...(registry ? ["agentPresets", "skills"] : agentPreset === undefined ? [] : ["agentPresets"])])};
 export function apply(ctx){
  const root=${JSON.stringify(dir)};let writes=0;let agentHandle;
- const check=ToolStep?registryChecks(ctx,ToolStep,${JSON.stringify(profile)}):null;
- const ownedAgent=()=>agentHandle??=ctx.agents.create({sessionId:'owned-issue023',meta:${JSON.stringify({ cwd: profile, ...(agentPreset === undefined ? {} : { agentPreset }) })}${agentPreset === undefined ? "" : ",setup:async(agentCtx)=>{await ctx.agentPresets.mount(agentCtx," + JSON.stringify(agentPreset) + ');agentCtx.tools.restrict({allow:["compat_check"]});}'}});
+ const check=ToolStep?registryChecks(ctx,ToolStep,${JSON.stringify(profile)},${JSON.stringify(hostVersion)}):null;
+ const ownedAgent=()=>agentHandle??=ctx.agents.create({sessionId:'owned-issue023',meta:${JSON.stringify({ cwd: profile, ...(agentPreset === undefined ? {} : { agentPreset }) })}${agentPreset === undefined ? "" : ",setup:async(agentCtx)=>{await ctx.agentPresets.mount(agentCtx," + JSON.stringify(agentPreset) + ");agentCtx.tools.restrict({allow:" + JSON.stringify(registry ? ["compat_check", "skill"] : ["compat_check"]) + "});}"}});
  ctx.effect(()=>async()=>{if(agentHandle)await (await agentHandle).dispose()});
  const write=()=>{const tmp=root+'/state/next.tmp';fs.writeFileSync(tmp,JSON.stringify({writes:++writes}));fs.renameSync(tmp,root+'/state/video-usage.json')};
  write();let timer;ctx.effect(()=>()=>clearInterval(timer));
@@ -89,7 +91,7 @@ export function apply(ctx){
   fs.writeFileSync(file, JSON.stringify(pkg));
 }
 
-export async function verifyRegistry({ url, headers }, mode) {
+export async function verifyRegistry({ url, headers, hostVersion }, mode) {
   const response = await fetch(
     new URL("/acceptance/issues023?mode=" + mode, url),
     {
@@ -100,11 +102,16 @@ export async function verifyRegistry({ url, headers }, mode) {
   const body = await response.text();
   assert.equal(response.status, 200, body.slice(0, 1200));
   const result = JSON.parse(body);
-  validateRegistry(result, mode);
+  validateRegistry(result, mode, hostVersion);
   return result;
 }
 
-export function validateRegistry(result, mode) {
+export function validateRegistry(result, mode, hostVersion) {
+  assert(
+    registryHosts.includes(hostVersion),
+    "select a reviewed registry host",
+  );
+  assert.equal(result?.hostVersion, hostVersion);
   assert(["registry", "registry-disabled", "registry-restored"].includes(mode));
   assert.equal(result?.mode, mode);
   assert.equal(result.skill, mode !== "registry-disabled");
@@ -118,6 +125,8 @@ export function validateRegistry(result, mode) {
         version: TOOL_VERSION,
         ordinary: true,
         preview: true,
+        target: registryHosts.find((v) => v !== hostVersion),
+        skillRead: true,
         argumentsRejected: true,
         structuredError: true,
         cancelled: true,

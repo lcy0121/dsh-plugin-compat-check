@@ -682,7 +682,7 @@ try {
       };
       if (acceptanceCapabilities(version).registry)
         result.registry = await verifyRegistry(
-          { url: host.url, headers },
+          { url: host.url, headers, hostVersion: version },
           "registry",
         );
       await openCompatibility();
@@ -1066,7 +1066,7 @@ try {
       }, "Upgrade route survived disable");
       if (acceptanceCapabilities(version).registry)
         result.registryDisabled = await verifyRegistry(
-          { url: host.url, headers },
+          { url: host.url, headers, hostVersion: version },
           "registry-disabled",
         );
       await setInstalledPluginEnabled(evalx, poll, true);
@@ -1100,7 +1100,7 @@ try {
       );
       if (acceptanceCapabilities(version).registry)
         result.registryRestored = await verifyRegistry(
-          { url: host.url, headers },
+          { url: host.url, headers, hostVersion: version },
           "registry-restored",
         );
       result.upgradePreview.routeRemovedAndRestored = true;

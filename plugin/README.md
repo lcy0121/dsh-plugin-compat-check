@@ -1,19 +1,21 @@
 # dsh-plugin-compat-check
 
-检查已安装的 DSH 插件，定位可能失效的调用。**0.2.8** 支持 DSH 0.3.0-rc.2 和升级预检。[Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+检查已安装的 DSH 插件，定位可能失效的调用。本分支的 **0.2.9** 支持 DSH 0.3.0-rc.3 和升级预检。[Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+
+npm 当前发布版为 0.2.8。下方命令先检查 0.2.9 是否可用，发布前请使用本分支构建的本地包。内置 chat 可能因预设限制返回 UNKNOWN_TOOL，请新建 standard 会话再调用 compat_check。
 
 **简体中文** | [English](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/README.en.md) | [한국어](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/README.ko.md)
 
 ## 快速开始
 
-1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。查不到 `0.2.8` 时可[从本地安装](#安装与使用)。
+1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。查不到 `0.2.9` 时可[从本地安装](#安装与使用)。
 
    ```sh
-   npm view dsh-plugin-compat-check@0.2.8 version &&
-   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.8
+   npm view dsh-plugin-compat-check@0.2.9 version &&
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.9
    ```
 
-2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.2 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
+2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.3 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
 3. 查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开插件可查看源码位置、判断依据和覆盖限制。
 
 ## 安装与使用
@@ -21,7 +23,7 @@
 本地安装可[从源码构建](#从源码构建安装)或核验已有的完整 tgz。在文件所在目录运行，配置名与启动时一致。
 
 ```sh
-dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.8.tgz"
+dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.9.tgz"
 ```
 
 npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目所属的包后，详情与角标才显示结论。CLI、安装检查、批量、作者 CI 和健康执行器从仓库运行。
@@ -45,11 +47,11 @@ npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目
 
 ## 支持范围
 
-已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2**。
+已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3**。
 
-插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.2 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本声明不认证未来版本。
+插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.3 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本声明不认证未来版本。
 
-检查 0.3.0-rc.2 时，工具按配置顺序区分同名副本，提示已知 API 和槽位迁移。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
+检查 0.3.0-rc.3 时，工具按配置顺序区分同名副本，提示已知 API 和槽位迁移。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
 
 声明通过、成功激活或无冲突都不能保证功能正常。Windows 需另验。见[验收与发行记录](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)和[上游核验](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/upstream-verification.md)。
 
@@ -61,7 +63,7 @@ npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目
 
 ## 从源码构建安装
 
-在 0.2.8 仓库根目录运行。生成的 tgz 位于根目录，按[本地安装步骤](#安装与使用)安装。
+在 0.2.9 仓库根目录运行。生成的 tgz 位于根目录，按[本地安装步骤](#安装与使用)安装。
 
 ```sh
 npm ci --ignore-scripts
@@ -72,7 +74,7 @@ npm ci --ignore-scripts
 
 ## 升级预检
 
-让 Agent 调用 `compat_check({"upgradeTo":"0.3.0-rc.2"})`，以当前宿主为起点。结果见 `upgradePreview`，`report` 为 `null`。预检在上述九版间静态比较同一份文件快照，不使用探针、豁免或普通基线。
+让 Agent 调用 `compat_check({"upgradeTo":"0.3.0-rc.3"})`，以当前宿主为起点。结果见 `upgradePreview`，`report` 为 `null`。预检在上述十版间静态比较同一份文件快照，不使用探针、豁免或普通基线。
 
 退出码 0 表示风险未新增或加重，仍可能有旧风险。1 表示新增或加重的风险均非致命，2 表示含致命项，3 表示版本未登记或无法预检。
 

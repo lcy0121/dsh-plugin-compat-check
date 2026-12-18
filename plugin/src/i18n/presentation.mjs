@@ -21,9 +21,19 @@ const fixedFindingFields = new Set([
 ]);
 export function findingExplanation(finding, field) {
   const value = finding[field];
-  return fixedFindingFields.has(
-    `${finding.ruleSource}/${finding.category}/${field}`,
-  ) &&
+  const interaction =
+    finding.ruleSource === "rule" &&
+    ["api-argument-invalid", "api-option-unsupported"].includes(
+      finding.category,
+    ) &&
+    ["impact", "basis"].includes(field) &&
+    /^apiSemantics\.baselines\.0\.3\.0-rc\.(?:2\.questionRequest|3\.(?:migrationNotices\.host:(?:userQuestions\.ask(?:Timed)?|appCastOverlays\.register)|interactionNotices\.(?:approvalCard|overlay)))$/.test(
+      finding.ruleRef,
+    );
+  return (interaction ||
+    fixedFindingFields.has(
+      `${finding.ruleSource}/${finding.category}/${field}`,
+    )) &&
     typeof value === "string" &&
     !/\{p\d+\}/.test(value) &&
     hasMessage(value)

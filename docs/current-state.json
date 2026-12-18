@@ -1,19 +1,19 @@
 {
-  "toolVersion": "0.2.8",
-  "recordedAt": "2026-12-14T16:14:12.015Z",
-  "testFiles": 107,
-  "tests": 1443,
+  "toolVersion": "0.2.9",
+  "recordedAt": "2026-12-18T16:09:34.303Z",
+  "testFiles": 109,
+  "tests": 1477,
   "repositoryFiles": {
-    "total": 477,
+    "total": 486,
     "fixtures": 100,
-    "other": 377
+    "other": 386
   },
   "verification": {
     "platform": "darwin",
     "arch": "arm64",
     "optionalProfiles": {
       "parityfix": false,
-      "desktop": false
+      "desktop": true
     },
     "catalogueScope": {
       "certifiedExactVersions": [
@@ -25,7 +25,8 @@
         "0.2.2-rc.2",
         "0.2.2-rc.3",
         "0.2.2-rc.5",
-        "0.3.0-rc.2"
+        "0.3.0-rc.2",
+        "0.3.0-rc.3"
       ],
       "scope": "Exact catalogue bytes only; dated host/artifact acceptance below. No future-host or general-business certification."
     },
@@ -186,8 +187,125 @@
         }
       ]
     },
+    "adaptation029": {
+      "version": "0.2.9",
+      "status": "locally verified candidate; not published",
+      "branch": "0.2.9-dev",
+      "verifiedAt": "2026-12-18",
+      "upstream": {
+        "dshVersion": "0.3.0-rc.3",
+        "tag": "dsh-v0.3.0-rc.3",
+        "commit": "181d6850adc0aee018af2e4d66def7f42f23e3be",
+        "sourceArchiveSha256": "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
+        "desktopAsarSha256": "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e"
+      },
+      "candidate": {
+        "artifactSha256": "6e1a9ffcfa2ab9092c122f346c1404e47695a368f375142d5646fa55bd800982",
+        "sameArtifactAcrossHosts": true,
+        "comparisonArtifact": {
+          "version": "0.2.8",
+          "sha256": "3a3e8accff135ad4634405d2e4104219f52ab10353aa698156b9e0ad104ad7cf"
+        }
+      },
+      "checks": {
+        "npmRunCheck": "passed on macOS and Debian 13",
+        "localSuite": {
+          "node": "24.22.3",
+          "tests": 1477,
+          "passed": 1468,
+          "skipped": 9,
+          "failed": 0
+        },
+        "syntaxCases": 38,
+        "exactCatalogues": 10,
+        "semanticBaselines": 9,
+        "authorCiMatrix": {
+          "exactVersions": 10,
+          "cellsPerMatrix": 10,
+          "directedUpgradePairs": 90,
+          "formatBytes": {
+            "json": 4858349,
+            "html": 7492413,
+            "sarif": 4842555,
+            "junit": 4097929
+          },
+          "oversizeExitCode": 3
+        }
+      },
+      "hostAcceptance": {
+        "macOSDesktop": {
+          "dshVersion": "0.3.0-rc.3",
+          "carrier": "isolated official Desktop bundle",
+          "browserUi": "passed",
+          "presets": "passed",
+          "lifecycle": "passed"
+        },
+        "macOSNpm": [
+          {
+            "dshVersion": "0.3.0-rc.3",
+            "browserUi": "passed",
+            "httpAuth": "passed",
+            "lifecycle": "passed"
+          },
+          {
+            "dshVersion": "0.3.0-rc.2",
+            "browserUi": "passed",
+            "httpAuth": "passed",
+            "lifecycle": "passed"
+          }
+        ],
+        "debian13Npm": [
+          {
+            "dshVersion": "0.3.0-rc.3",
+            "loading": "passed",
+            "webAndSdkPresets": "passed",
+            "httpAuth": "passed",
+            "lifecycle": "passed"
+          },
+          {
+            "dshVersion": "0.3.0-rc.2",
+            "httpAuth": "passed",
+            "lifecycle": "passed"
+          }
+        ],
+        "lifecycle": {
+          "steps": [
+            "install 0.2.8",
+            "upgrade to 0.2.9",
+            "rollback to 0.2.8",
+            "remove"
+          ],
+          "largeSourceLimitBytes": 2097152,
+          "oversizedSourceBytes": 2097153,
+          "partialReport": true,
+          "cacheHit": true,
+          "baselineUnchanged": true
+        }
+      },
+      "realPluginRegression": {
+        "manifest": "tools/real-regression-manifest-rc30-3.json",
+        "rc3ReportSha256": "1d13165e6c8dbe81291e81b5ae4554edc99fc3f23a2ccf4ae359ea1bc5000c64",
+        "rc2ReportSha256": "cdeb35be89cbb5beddac7536443af08061bab53800692aeffc790fb1ac867ab8",
+        "replayValidation": "passed",
+        "repeats": 2,
+        "distinctPlannedCases": 21,
+        "knownOutcomeCasesPerHost": 42,
+        "admissionRejections": 8,
+        "staticIdentifiedFailures": 0,
+        "serviceOnlyIdentifiedFailures": 0,
+        "unflaggedNaturalFailures": 0,
+        "unflaggedInjectedBusinessOrClientFailures": 18,
+        "driverErrors": 0,
+        "validationErrors": 0
+      },
+      "limitations": [
+        "Windows real-host acceptance remains unverified.",
+        "The pinned business sample is controlled evidence, not an ecosystem-wide accuracy estimate; 18 injected business/client failures were not flagged.",
+        "0.2.8 remains the latest public npm/GitHub release; 0.2.9 is not published."
+      ]
+    },
     "localSuite": {
-      "passed": 1434,
+      "passed": 1468,
       "skipped": 9,
       "failed": 0
     }

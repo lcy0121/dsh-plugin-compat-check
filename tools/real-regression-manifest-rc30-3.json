@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin-compat-check/real-regression-manifest",
+  "dshVersion": "0.3.0-rc.3",
+  "catalogueFile": "rules/dsh-api-catalog-0.3.0-rc.3.json",
+  "catalogueHash": "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e",
+  "expectedSource": "2026-12-18. Freeze the rc.2 plugin bytes, source ranges, action plans and expected results before any rc.3 run. Repeat the same four action suites and four admission-only probes in independent rc.3 profiles. No exemption or model calls.",
+  "cohortSha256": "1c1167f2a2c4d3a2cec36b36ff6bce282ea415db4a74e9dd152971dd1e17ac1e"
+}

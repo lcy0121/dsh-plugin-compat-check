@@ -2,7 +2,7 @@
  * source predictions. All state, profiles, child groups and browser are owned.
  */
 import fs from "node:fs";
-import { rc30BusinessPlan } from "./business-rc30.mjs";
+import { rc30BusinessPlan, registryCohort } from "./business-rc30.mjs";
 import { acceptanceTarget } from "./acceptance-target.mjs";
 import { isolatedEnvironment } from "../lib/execution-environment.mjs";
 import { catalogPathFor } from "../lib/catalog.mjs";
@@ -276,6 +276,7 @@ export async function runBusiness({
         dshVersion: version,
         reason: "No reviewed business cohort for this host version.",
       };
+    const cohort = registryCohort(version);
     const revised = rc30BusinessPlan(version, suite, legacyFeatures);
     const { features, pin } = revised ?? {
       features: legacyFeatures,
@@ -362,10 +363,10 @@ export async function runBusiness({
       harnessSources: Object.fromEntries(
         [
           "tools/business-live.mjs",
-          ...(revised
+          ...(cohort
             ? [
                 "tools/business-rc30.mjs",
-                "tools/real-regression-manifest-rc30-2.json",
+                ...cohort.sources.map((file) => "tools/" + file),
               ]
             : []),
           "tools/browser-session.mjs",

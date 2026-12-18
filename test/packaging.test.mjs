@@ -154,6 +154,8 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
         "kernel/lib/bundle-selection.mjs",
         "kernel/lib/profile-identity.mjs",
         "kernel/rules/dsh-api-catalog-0.3.0-rc.2.json",
+        "kernel/rules/dsh-api-catalog-0.3.0-rc.3.json",
+        "kernel/lib/interaction-semantics.mjs",
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
         "lib/client.js",

@@ -1,5 +1,7 @@
 /** Acceptance dispatch goes through the selected root and the host pipeline.
  * Copied next to private fixtures without bundling any host dependencies. */
+export const registryHosts = Object.freeze(["0.3.0-rc.2", "0.3.0-rc.3"]);
+
 function readInspection(result, callId) {
   const { logs, outputTruncated } = result.value ?? {};
   if (
@@ -43,7 +45,7 @@ export async function invokeOwnedTool({
       parent: Symbol("owned-acceptance"),
     });
   if (!agent) throw new Error("Batch tool invocation requires its owned Agent");
-  const registry = hostVersion === "0.3.0-rc.2";
+  const registry = registryHosts.includes(hostVersion);
   let names, toolStep, toolSet;
   try {
     if (registry) {

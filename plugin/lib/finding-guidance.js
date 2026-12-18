@@ -62,6 +62,25 @@ export function nextSteps(finding) {
       ];
     case "api-argument-invalid":
     case "api-option-unsupported":
+      if (finding.service === "userQuestions")
+        return [
+          "先核对目标版本。阻塞提问用 ask，前台等待用 askTimed。检查超时、用户回答和调用方取消先后发生时的结果。",
+          "复核倒计时和取消路径。超时或取消均不能视为用户同意。",
+        ];
+      if (
+        finding.service === "appCastOverlays" ||
+        (finding.service === "slots" && finding.evidence?.option === "key")
+      )
+        return [
+          "核对宿主与 app-cast.overlay 的 key、data 和可选 rect。用模拟数据检查显示、隐藏与取消订阅。",
+        ];
+      if (
+        finding.service === "slots" &&
+        finding.evidence?.option === "rejectCountdown"
+      )
+        return [
+          "核对提问快照的可选 autoReject。向审批卡传入 rejectCountdown 时，把 hold 绑定到 onClear，并测试没有倒计时的情况。",
+        ];
       if (finding.evidence?.option === "stateVersion")
         return [
           "按 evidence 固定源码核对投影 stateVersion；它必须是非负安全整数，状态结构或折叠语义变化时须更新版本。",

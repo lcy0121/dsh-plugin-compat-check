@@ -88,9 +88,12 @@ export function resolveSubject(data, props) {
       if (item?.id === id)
         packages.add(item.packageName ?? item.package ?? item.name);
     }
-    // rc.2's renderer supplies StoredEntry.module from the Loader. Its
-    // registrant label and the server's loader row ids are not package names.
-    if (report.dshVersion === "0.3.0-rc.2" && props?.itemEntries) {
+    // These DSH renderers expose StoredEntry.module from the Loader. A slot
+    // entry's id/label is only a contribution identity, not its package name.
+    if (
+      ["0.3.0-rc.2", "0.3.0-rc.3"].includes(report.dshVersion) &&
+      props?.itemEntries
+    ) {
       try {
         const entries = props.itemEntries();
         if (Array.isArray(entries)) {

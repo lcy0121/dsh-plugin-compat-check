@@ -2,6 +2,8 @@
 import { CATALOG_REFERENCES } from "./report-contract.js";
 /** Browser-safe preview contract, also staged into the plugin. */
 
+export const bindsBundleRows = (version) =>
+  version === "0.3.0-rc.2" || version === "0.3.0-rc.3";
 export const SUPPORTED_PREVIEW_VERSIONS = Object.freeze(
   CATALOG_REFERENCES.map(({ version }) => version),
 );
@@ -117,7 +119,7 @@ function matchesInventory(body, artifact) {
     if (!record(pkg) || expected.has(pkg.name)) return false;
     expected.set(pkg.name, { version: pkg.version });
   }
-  if (body.dshVersion === "0.3.0-rc.2" && artifact.bundleRows !== undefined) {
+  if (bindsBundleRows(body.dshVersion) && artifact.bundleRows !== undefined) {
     const bound = new Set();
     if (!Array.isArray(artifact.bundleRows)) return false;
     for (const row of artifact.bundleRows) {

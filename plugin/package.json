@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-compat-check",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Check installed DSH plugins and preview upgrade risks across nine API catalogues, including DSH 0.3.0-rc.2. View source locations and coverage limits in Chinese, English or Korean.",
   "license": "MIT",
   "type": "module",

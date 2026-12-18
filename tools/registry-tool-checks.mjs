@@ -1,10 +1,14 @@
 /** Exercises the actual private profile, its two scoped roots and the packaged skill. */
 import assert from "node:assert/strict";
-import { invokeOwnedTool } from "./owned-tool-invocation.mjs";
+import path from "node:path";
+import { invokeOwnedTool, registryHosts } from "./owned-tool-invocation.mjs";
 
 const skill = "dsh-plugin-compat-check";
 const name = "compat_check";
-export function registryChecks(ctx, ToolStep, cwd) {
+export function registryChecks(ctx, ToolStep, cwd, hostVersion) {
+  assert(registryHosts.includes(hostVersion));
+  const target = registryHosts.find((v) => v !== hostVersion);
+  const sessionId = "owned-compat-ptc-" + path.basename(cwd);
   let sequence = 0;
   let ptc;
   ctx.effect(() => async () => {
@@ -23,11 +27,11 @@ export function registryChecks(ctx, ToolStep, cwd) {
     }
     // Retain the same agent across unloading and hot reloading the plugin.
     ptc ??= ctx.agents.create({
-      sessionId: "owned-compat-ptc",
+      sessionId,
       meta: { cwd, agentPreset: "ptc" },
       async setup(agentCtx) {
         await ctx.agentPresets.mount(agentCtx, "ptc");
-        agentCtx.tools.restrict({ allow: [name] });
+        agentCtx.tools.restrict({ allow: [name, "skill"] });
       },
     });
     const evidence = {};
@@ -35,13 +39,13 @@ export function registryChecks(ctx, ToolStep, cwd) {
       ["native", native],
       ["ptc", (await ptc).agent],
     ]) {
-      const call = (args, signal = AbortSignal.timeout(30000)) =>
+      const call = (args, signal = AbortSignal.timeout(30000), tool = name) =>
         invokeOwnedTool({
           tools: ctx.tools,
-          hostVersion: "0.3.0-rc.2",
+          hostVersion,
           ToolStep,
           agent,
-          name,
+          name: tool,
           callId: "owned-" + root + "-" + ++sequence,
           arguments: args,
           signal,
@@ -67,19 +71,24 @@ export function registryChecks(ctx, ToolStep, cwd) {
       const ordinary = await call({});
       assert.equal(ordinary.isError, false, ordinary.error?.message);
       assert.equal(ordinary.value.ok, true, ordinary.value.error);
-      assert.equal(ordinary.value.report.dshVersion, "0.3.0-rc.2");
+      assert.equal(ordinary.value.report.dshVersion, hostVersion);
       assert.equal(ordinary.value.report.catalog.verified, true);
       const version = ordinary.value.toolVersion;
       if (mode === "registry-restored") {
         evidence[root] = { version, restored: true };
         continue;
       }
-      const preview = await call({ upgradeTo: "0.2.2-rc.5" });
+      const read = await call({ name: skill }, undefined, "skill");
+      assert.equal(read.isError, false, read.error?.message);
+      assert.match(read.value.content, /compat_check/);
+      const preview = await call({ upgradeTo: target });
       assert.equal(preview.isError, false, preview.error?.message);
       assert.equal(preview.value.ok, true, preview.value.error);
       assert.equal(preview.value.report, null);
       assert.equal(preview.value.toolVersion, version);
-      assert(preview.value.upgradePreview);
+      assert.equal(preview.value.upgradePreview.status, "compared");
+      assert.equal(preview.value.upgradePreview.currentVersion, hostVersion);
+      assert.equal(preview.value.upgradePreview.targetVersion, target);
       const invalid = await call({ profile: 123 });
       assert.equal(invalid.isError, false);
       assert.equal(invalid.value.ok, false);
@@ -99,11 +108,13 @@ export function registryChecks(ctx, ToolStep, cwd) {
         version,
         ordinary: true,
         preview: true,
+        target,
+        skillRead: true,
         argumentsRejected: true,
         structuredError: true,
         cancelled: true,
       };
     }
-    return { mode, skill: !removed, ...evidence };
+    return { mode, hostVersion, skill: !removed, ...evidence };
   };
 }

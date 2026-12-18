@@ -595,6 +595,27 @@ export function createReportPanels({
             setPagination({ report, filterKey, page: next }),
         }),
         h(ReportPreview, { data }),
+        report.dshVersion === "0.3.0-rc.3"
+          ? h(
+              "details",
+              { style: styles.annotationParagraph },
+              h("summary", null, t("聊天模式找不到 compat_check？")),
+              h(
+                "p",
+                null,
+                t(
+                  "Web、Desktop 和 SDK 的内置 chat 只提供可用的 web_search 和 web_fetch。compat_check 返回 UNKNOWN_TOOL 时，请新建 standard 会话重试。自定义预设和恢复的会话需核对实际工具列表。",
+                ),
+              ),
+              h(
+                "p",
+                null,
+                t(
+                  "仅凭 UNKNOWN_TOOL 不能判断插件失效。Native 直接调用 compat_check，PTC 在 run_code 中调用并用 inspect 输出结果。",
+                ),
+              ),
+            )
+          : null,
         h(
           Fold,
           { title: t("报告与证据说明"), framed: false, keepMounted: true },

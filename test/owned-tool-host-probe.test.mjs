@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
+import { registryHosts } from "../tools/owned-tool-invocation.mjs";
 const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION || "0.2.2-rc.1";
-const registry = hostVersion === "0.3.0-rc.2";
+const registry = registryHosts.includes(hostVersion);
 const carrier =
   process.env.DSC_HOST_ELECTRON ||
   "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness";
@@ -49,7 +50,7 @@ test(
       const { validateRegistry } = await import(
         "../tools/issue023-acceptance.mjs"
       );
-      validateRegistry(receipt.registry, "registry");
+      validateRegistry(receipt.registry, "registry", hostVersion);
       assert.equal(receipt.asarSha256, review.desktop.asarSha256);
       assert.match(receipt.artifactSha256, /^[a-f0-9]{64}$/);
       if (process.env.DSC_RC2_ARTIFACT_SHA256)

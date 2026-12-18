@@ -53,7 +53,13 @@ function receipt(version = "0.2.2-rc.2") {
     restartsStopped: true,
   };
 }
-for (const v of ["0.2.2-rc.2", "0.2.2-rc.3", "0.2.2-rc.5", "0.3.0-rc.2"])
+for (const v of [
+  "0.2.2-rc.2",
+  "0.2.2-rc.3",
+  "0.2.2-rc.5",
+  "0.3.0-rc.2",
+  "0.3.0-rc.3",
+])
   test(
     "auth receipt requires exact host/candidate and persistent-cookie authority policy " +
       v,
@@ -120,13 +126,17 @@ test("auth runtime admission uses the shared exact host minimum", () => {
   assert.throws(() => validateAuthAcceptance(r, "0.2.2-rc.2", sha));
 });
 
-test("rc.2 Desktop auth must be selected explicitly and measured on its own runtime", () => {
-  const version = "0.3.0-rc.2";
-  const r = receipt(version);
-  r.carrier.kind = "desktop";
-  r.carrier.node = "24.22.3";
-  assert.equal(validateAuthAcceptance(r, version, sha, "desktop").ok, true);
-  assert.throws(() => validateAuthAcceptance(r, version, sha));
-  r.carrier.node = "24.22.2";
-  assert.throws(() => validateAuthAcceptance(r, version, sha, "desktop"));
-});
+for (const version of ["0.3.0-rc.2", "0.3.0-rc.3"])
+  test(
+    version +
+      " Desktop auth must be selected explicitly and measured on its own runtime",
+    () => {
+      const r = receipt(version);
+      r.carrier.kind = "desktop";
+      r.carrier.node = "24.22.3";
+      assert.equal(validateAuthAcceptance(r, version, sha, "desktop").ok, true);
+      assert.throws(() => validateAuthAcceptance(r, version, sha));
+      r.carrier.node = "24.22.2";
+      assert.throws(() => validateAuthAcceptance(r, version, sha, "desktop"));
+    },
+  );

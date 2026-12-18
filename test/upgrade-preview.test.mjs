@@ -438,16 +438,8 @@ test("duplicate installed alias identities cannot hide a risk behind a healthy p
 
 test("all reviewed versions compare every direction against one immutable input", async (t) => {
   const f = fixture(t, { range: ">=0.2.1-rc.3 <0.3.0" });
-  const versions = [
-    "0.2.0-rc.2",
-    "0.2.1-rc.2",
-    "0.2.1-rc.3",
-    "0.2.1-rc.5",
-    "0.2.2-rc.1",
-    "0.2.2-rc.2",
-    "0.2.2-rc.3",
-    "0.2.2-rc.5",
-  ];
+  const versions = PureUpgrade.SUPPORTED_PREVIEW_VERSIONS;
+  assert.equal(versions.length * (versions.length - 1), 90);
   for (const currentVersion of versions)
     for (const targetVersion of versions) {
       if (currentVersion === targetVersion) continue;

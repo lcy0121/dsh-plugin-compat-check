@@ -56,9 +56,8 @@ test("only a Desktop-owned launcher selects its Electron and ASAR", (t) => {
   });
   fs.writeFileSync(path.join(macRoot, "Resources/app.asar"), "owned");
   const d = hostRuntimeDriver({
-    env: { PATH: bin },
+    env: { PATH: bin, DSC_DESKTOP_ROOT: macRoot },
     platform: "darwin",
-    macRoot,
   });
   assert.equal(d.command, path.join(macRoot, "MacOS/DeepSeek Harness"));
   assert.equal(d.env.ELECTRON_RUN_AS_NODE, "1");

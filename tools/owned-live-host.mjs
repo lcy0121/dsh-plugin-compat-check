@@ -56,17 +56,23 @@ export function createOwnedLiveHost() {
     disableCredentialOnboarding(profilePath(name));
     return profilePath(name);
   };
-  async function boot(name, overrides = {}) {
+  // Keep stdin open for the SDK's JSON-RPC server. The owner still stops and
+  // cleans up the entire process group if the fixture cannot produce evidence.
+  function launch(name, overrides = {}, sdk = false) {
     const child = spawn(
       "dsh",
-      ["--profile", name, "--", "--port", "0", "--no-open"],
+      ["--profile", name, ...(sdk ? [] : ["--", "--port", "0", "--no-open"])],
       {
         env: { ...env, ...overrides },
         detached: process.platform !== "win32",
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: [sdk ? "pipe" : "ignore", "pipe", "pipe"],
       },
     );
     children.add(child);
+    return child;
+  }
+  async function boot(name, overrides = {}) {
+    const child = launch(name, overrides);
     return new Promise((resolve, reject) => {
       let output = "",
         settled = false;
@@ -153,6 +159,7 @@ export function createOwnedLiveHost() {
     exec,
     profilePath,
     init,
+    launch,
     boot,
     stop,
     bootDriver,

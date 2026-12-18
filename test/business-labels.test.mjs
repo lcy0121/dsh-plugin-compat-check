@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { registryHosts } from "../tools/owned-tool-invocation.mjs";
 const api = await import("../tools/business-metrics.mjs").catch(() => ({}));
 test("market readiness only counts installed-state reads from the current document", async () => {
   const { openMarketDocument } = await import("../tools/business-market.mjs");
@@ -945,7 +946,7 @@ describe(
       assert.equal(v.artifacts.package, "dsh-better-sidebar");
       assert.equal(
         v.artifacts.version,
-        v.dshVersion === "0.3.0-rc.2" ? "0.35.1" : "0.28.0",
+        registryHosts.includes(v.dshVersion) ? "0.35.1" : "0.28.0",
       );
       assert.deepEqual(
         v.rows.map((r) => r.outcome),
@@ -1003,7 +1004,8 @@ describe(
             return;
           }
           const previous = suite === "sidebar-ui-previous";
-          const legacyMissing = previous && v.dshVersion !== "0.3.0-rc.2";
+          const legacyMissing =
+            previous && !registryHosts.includes(v.dshVersion);
           assert.equal(v.rows.length, previous ? 2 : 6);
           assert.equal(v.metrics.baseline.scored, previous ? 2 : 4);
           assert.equal(v.metrics.faultInjected.scored, previous ? 0 : 2);

@@ -1,3 +1,5 @@
+import { bindsBundleRows } from "./upgrade-contract.js";
+
 /** 本地信任栅栏：只有本机的 DSH 界面该读到这份数据。 */
 export function isTrustedRequest(req) {
   try {
@@ -71,7 +73,7 @@ export function requestRejection(ctx, req, peer, resolveDshVersion) {
       typeof version === "string" && /^0\.2\.[012](?:-rc\.\d+)?$/.test(version);
     if (
       !legacy &&
-      (version === "0.3.0-rc.2" || typeof connection.admit === "function")
+      (bindsBundleRows(version) || typeof connection.admit === "function")
     )
       return 503;
     const result = connection.requestRejection(req);

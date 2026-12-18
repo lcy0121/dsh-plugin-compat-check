@@ -19,7 +19,7 @@ import {
   loaderObservations,
 } from "../plugin/lib/host-resources.js";
 
-const next = "0.3.0-rc.2",
+const next = "0.3.0-rc.3",
   previous = "0.2.2-rc.5";
 
 async function preview(nm, currentVersion = previous, targetVersion = next) {
@@ -99,7 +99,7 @@ test("first inserting owner selects its dependency even when the top-level copy 
     relative: "first/node_modules/shared",
     version: "2.0.0",
   });
-  for (const version of [previous, "0.3.0-rc.1", "0.3.0-rc.3"]) {
+  for (const version of [previous, "0.3.0-rc.1", "0.3.0-rc.4"]) {
     const p = scan(version).report.perPlugin.shared;
     assert.equal(p.version, "1.0.0");
     assert.equal(p.packageSelection, undefined);
@@ -227,23 +227,28 @@ test("preview freezes the order once and evaluates both package selections indep
   for (const [currentVersion, targetVersion] of [
     [previous, next],
     [next, previous],
+    [next, "0.3.0-rc.2"],
+    ["0.3.0-rc.2", next],
   ]) {
     const result = await preview(nm, currentVersion, targetVersion);
     for (const row of [result.currentReport, result.targetReport])
       assert.equal(
         row.plugins.shared.version,
-        row.dshVersion === next ? "2.0.0" : "1.0.0",
+        row.dshVersion !== previous ? "2.0.0" : "1.0.0",
       );
-    assert.match(
-      result.limitations.join(" "),
-      /first\/node_modules\/shared@2\.0\.0/,
+    assert.equal(
+      result.limitations.some((note) =>
+        note.includes("first/node_modules/shared@2.0.0"),
+      ),
+      [currentVersion, targetVersion].includes(previous),
     );
     artifacts.push(result.artifact.sha256);
     const forged = structuredClone(result);
     forged.artifact.bundleRows[0].version = "8.0.0";
     assert.throws(() => assertUpgradePreview(forged), /same-input/);
   }
-  assert.equal(...artifacts);
+  assert.equal(artifacts[0], artifacts[1]);
+  assert.equal(artifacts[2], artifacts[3]);
 });
 
 test("retirement of the CUA bundle is distinct from the standalone CUA MCP package", (t) => {

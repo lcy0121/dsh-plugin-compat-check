@@ -4,13 +4,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import semver from "semver";
 import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
 import { SUPPORTED_PREVIEW_VERSIONS } from "../lib/upgrade-contract.mjs";
 import { loadCatalog } from "../lib/catalog.mjs";
-import { validateSemanticBaselines } from "../lib/api-semantics.mjs";
+import {
+  SEMANTIC_VERSIONS,
+  validateSemanticBaselines,
+} from "../lib/api-semantics.mjs";
 
 const sourcesFor = (version) => ({
   host: semver.gte(version, "0.2.3-alpha.3")
@@ -29,6 +33,51 @@ const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const requireThat = (condition, message) => {
   if (!condition) throw new Error(message);
 };
+
+// Runtime checks may use a subset of baselines. Repository checks must prove
+// every reviewed baseline is present and still matches the source it names.
+export function checkSemanticReviews(root = ROOT) {
+  const rule = (file) => readJson(path.join(root, "rules", file)).value;
+  const rules = rule("severity.json");
+  const errors = validateSemanticBaselines(rules);
+  requireThat(errors.length === 0, errors.join("; "));
+  const baselines = rules.apiSemantics.baselines;
+  for (const version of SEMANTIC_VERSIONS) {
+    const baseline = baselines[version];
+    requireThat(baseline, "Missing semantic baseline: " + version);
+    // The first three baselines predate separate migration reviews.
+    if (!baseline.migrationNotices) continue;
+    const entry = CATALOG_REFERENCES.find((ref) => ref.version === version);
+    const catalog = rule(`dsh-${version}-review.json`);
+    const filename = `dsh-${version}-semantics-review.json`;
+    const review = rule(filename);
+    requireThat(
+      entry &&
+        catalog.dshVersion === version &&
+        catalog.catalogue?.sha256 === entry.sha256 &&
+        (typeof catalog.semanticReview !== "string" ||
+          catalog.semanticReview === filename) &&
+        review.dshVersion === version &&
+        /^[0-9a-f]{40}$/.test(review.commit) &&
+        review.commit === catalog.upstream?.commit &&
+        review.sourceTag === catalog.upstream?.tag &&
+        review.sourceTag === baseline.sourceTag &&
+        review.sourceArchiveSha256 === catalog.upstream?.sourceArchiveSha256 &&
+        review.sourceArchiveSha256 === baseline.sourceArchiveSha256 &&
+        isDeepStrictEqual(review.sources, baseline.sources) &&
+        isDeepStrictEqual(
+          review.reviewedContracts,
+          baseline.migrationNotices,
+        ) &&
+        isDeepStrictEqual(
+          review.interactionNotices,
+          baseline.interactionNotices,
+        ),
+      "Catalogue and semantic reviews disagree: " + version,
+    );
+  }
+  return Object.keys(baselines);
+}
 
 /** Check existing registration/selection wiring only; never admit a candidate. */
 export function checkCatalogRegistry(root = ROOT) {
@@ -342,10 +391,7 @@ function main() {
         "Usage: node tools/catalog-review.mjs --check-registry [--json]",
       );
       const result = checkCatalogRegistry();
-      const semantic = readJson(path.join(ROOT, "rules/severity.json")).value;
-      const errors = validateSemanticBaselines(semantic);
-      requireThat(errors.length === 0, errors.join("; "));
-      result.semanticVersions = Object.keys(semantic.apiSemantics.baselines);
+      result.semanticVersions = checkSemanticReviews();
       console.log(
         json
           ? JSON.stringify(result, null, 2)

@@ -409,6 +409,7 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
       "0.2.2-rc.3",
       "0.2.2-rc.5",
       "0.3.0-rc.2",
+      "0.3.0-rc.3",
     ],
   );
   assert(job.needs.includes("candidate"));
@@ -425,7 +426,7 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
     linuxAcceptanceMatrix()
       .include.filter(({ fixedBusiness }) => fixedBusiness)
       .map(({ dsh }) => dsh),
-    ["0.2.2-rc.5", "0.3.0-rc.2"],
+    ["0.2.2-rc.5", "0.3.0-rc.2", "0.3.0-rc.3"],
   );
   const download = job.steps.find((s) =>
     s.uses?.startsWith("actions/download-artifact@"),

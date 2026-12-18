@@ -154,8 +154,8 @@ $tool_version
   安装检查会在临时 profile 中安装目标并启动 DSH，可能执行目标插件代码。
 
   检查已安装插件时，在仓库根目录直接运行 Node CLI。请把示例中的路径和版本换成实际 profile 路径和宿主版本。
-    node bin/compat-check.mjs --nm "\${DSH_HOME:-\$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.2 --json
-    node bin/compat-check.mjs --nm "\${DSH_HOME:-\$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.2 --issue-report > issue-report.md
+    node bin/compat-check.mjs --nm "\${DSH_HOME:-\$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.3 --json
+    node bin/compat-check.mjs --nm "\${DSH_HOME:-\$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.3 --issue-report > issue-report.md
   无法确认宿主版本时可省略 --dsh-version，此时仅参考 0.2.0-rc.2，目标版本未经认证。
   普通检查默认读写基线。若不想读写，加 --no-baseline。只比较不保存用 --dry-run。
   --issue-report 不读写基线。可用 --probe 指定已有探针报告。更多选项见 node bin/compat-check.mjs --help。

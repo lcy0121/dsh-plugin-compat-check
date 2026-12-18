@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Real upgrade, downgrade and removal on the same disposable DSH profile.
- * Previous release is the public v0.2.7 tarball, not the earlier dev build. */
+ * Compare the release candidate to the verified public v0.2.8 tarball. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,17 +10,28 @@ import { assertUpgradePreview } from "../lib/upgrade-contract.mjs";
 import { stageOwnedCandidate, verifiedArchive } from "./owned-candidate.mjs";
 import { createOwnedLiveHost, poll } from "./owned-live-host.mjs";
 import { ownedHostHeaders } from "./owned-host-session.mjs";
-import { readHostRuntime } from "./acceptance-target.mjs";
+import {
+  acceptanceCapabilities,
+  readHostRuntime,
+} from "./acceptance-target.mjs";
 
-const release = "0.2.7",
+const release = "0.2.8",
   releaseSha =
-    "9f6bd0919379b6bbd323ecf4aa47ed57d0aae554967877be99fc517212ba16d2";
+    "3a3e8accff135ad4634405d2e4104219f52ab10353aa698156b9e0ad104ad7cf";
 const name = "dsh-plugin-compat-check",
   profileName = "cycle",
-  rc5 = "0.2.2-rc.5",
+  rc3 = "0.3.0-rc.3",
   rc2 = "0.3.0-rc.2";
 const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION;
-assert([rc2, rc5].includes(hostVersion), "select the exact lifecycle host");
+assert(
+  acceptanceCapabilities(hostVersion).fixedBusiness,
+  "select the exact lifecycle host",
+);
+assert.notEqual(
+  TOOL_VERSION,
+  release,
+  "upgrade requires a new candidate version",
+);
 assert(process.env.DSC_RC2_ARTIFACT, "explicit candidate tgz required");
 assert.match(process.env.DSC_RC2_ARTIFACT_SHA256 ?? "", /^[a-f0-9]{64}$/);
 const older = verifiedArchive(process.argv[2], releaseSha);
@@ -185,21 +196,25 @@ try {
         action + " did not activate",
       );
       const step = { action, version, activated: true };
-      // 0.2.7 predates required Peer routes and the new panel. Check that
-      // rollback really activated its package, not that old UI is supported.
+      const get = await reader(host);
+      const data = await get("report?refresh=1");
+      assert(data.ok, data.error);
+      assert.equal(data.report.toolVersion, version);
+      assert.equal(data.report.dshVersion, hostVersion);
+      // The public 0.2.8 package predates the rc.3 catalogue.
+      assert.equal(
+        data.report.catalog.verified,
+        version === TOOL_VERSION || hostVersion !== rc3,
+      );
+      step.verified = data.report.catalog.verified;
       if (version === TOOL_VERSION) {
-        const get = await reader(host);
-        const data = await get("report?refresh=1");
-        assert(data.ok);
-        assert.equal(data.report.toolVersion, version);
-        assert.equal(data.report.catalog.verified, true);
         assert.equal(data.report.catalog.targetVersion, hostVersion);
         assert.equal(
           data.report.catalog.sha256,
           CATALOG_REFERENCES.find((c) => c.version === hostVersion).sha256,
         );
         step.catalog = data.report.catalog.sha256;
-        const target = hostVersion === rc2 ? rc5 : rc2;
+        const target = hostVersion === rc2 ? rc3 : rc2;
         const preview = await get(
           "upgrade-preview?currentVersion=" +
             hostVersion +

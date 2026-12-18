@@ -1,6 +1,6 @@
 # 维护指南
 
-本文说明 **0.2.8** 的源码检查、打包、宿主验收和发布核对。[使用指南](guide.md) · [作者 CI](author-ci.md) · [开发约定与待办](Plan.md) · [分版验收及发行回执](current-state.json)
+本文记录本分支 **0.2.9** 的源码检查、打包、宿主验收和发布核对。[使用指南](guide.md) · [作者 CI](author-ci.md) · [开发约定与待办](Plan.md) · [分版验收及发行回执](current-state.json)
 
 ## 维护入口与语法覆盖
 
@@ -28,6 +28,7 @@ npm run test:issues -- "$work/issues"
 | 0.2.2-rc.3 | `DSC_RC22_3_SOURCE_ARCHIVE` |
 | 0.2.2-rc.5 | `DSC_RC22_5_SOURCE_ARCHIVE` |
 | 0.3.0-rc.2 | `DSC_RC30_2_SOURCE_ARCHIVE` |
+| 0.3.0-rc.3 | `DSC_RC30_3_SOURCE_ARCHIVE` |
 
 ### 按改动选择回归
 
@@ -48,8 +49,8 @@ npm run test:issues -- "$work/issues"
 ```sh
 build="$work/build"
 node tools/ci-ui018.mjs --build-only "$build"
-export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2
-export DSC_RC2_ARTIFACT="$build/dsh-plugin-compat-check-0.2.8.tgz"
+export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.3
+export DSC_RC2_ARTIFACT="$build/dsh-plugin-compat-check-0.2.9.tgz"
 export DSC_RC2_ARTIFACT_RECEIPT="$build/summary.json"
 export DSC_RC2_ARTIFACT_SHA256="$(node -p 'require(process.env.DSC_RC2_ARTIFACT_RECEIPT).artifact.sha256')"
 node tools/ci-ui018.mjs "$work/ui"
@@ -59,7 +60,7 @@ node tools/ci-ui018.mjs "$work/ui"
 
 密集样本核第 123 条发现定位、间距、标签换行与完整导出。单独测定位须启用 hardening。保存快照需核对页面、元数据和请求的报告时间，每次只发一次 POST 并确认新记录。窄列用夹具。`tools/ui018-performance.mjs` 只测 1000 个合成插件的 hook 树，浏览器性能另验。
 
-[Linux 矩阵](../tools/acceptance-target.mjs)覆盖九个精确版本。0.2.1-rc.5、四个 0.2.2 版本及 0.3.0-rc.2 使用同一 CI 归档。0.2.1-rc.3 独立打包并跑完整 UI。0.2.0-rc.2 和 0.2.1-rc.2 保留各自集成检查。显式目标与实际宿主不符或缺必需浏览器时失败。
+[Linux 矩阵](../tools/acceptance-target.mjs)覆盖十个精确版本。0.2.1-rc.5、四个 0.2.2 版本及 0.3.0-rc.2、rc.3 使用同一 CI 归档。0.2.1-rc.3 独立打包并跑完整 UI。0.2.0-rc.2 和 0.2.1-rc.2 保留各自集成检查。显式目标与实际宿主不符或缺必需浏览器时失败。
 
 ## 同一制品发布核对
 
@@ -70,6 +71,12 @@ node tools/ci-ui018.mjs "$work/ui"
 
 `node tools/meta-check.mjs --json` 只读查询 GitHub 与 npm，可加 `--github` 或 `--npm` 单查。任一请求来源失败或 npm README 缺失时保留成功结果并退出 3。数据齐全时有错误退出 1，仅提示或一致退出 0。npm 描述与关键词随包更新，dist-tags 表示渠道，GitHub 简介与 topics 单独维护。
 
+## 0.2.9 适配 DSH 0.3.0-rc.3
+
+[目录审查](../rules/dsh-0.3.0-rc.3-review.json)与[语义审查](../rules/dsh-0.3.0-rc.3-semantics-review.json)单独固定来源。用 Node 24.22.3 运行宿主。分别设置 `DSC_ACCEPTANCE_DSH_VERSION` 为 0.3.0-rc.2 和 0.3.0-rc.3，执行下列加载与回滚检查。十版预检覆盖 90 个方向。
+
+[2026-12-18 验收记录](current-state.json)确认七项 P0 已完成。macOS Desktop rc.3、macOS npm rc.2/rc.3 与 Debian 13 npm rc.2/rc.3 使用同一归档 `6e1a9ffc…bd800982`，完成浏览器、预设、鉴权、加载以及 0.2.8 升级、回滚、卸载和大文件基线检查。全量测试为 1477 项，1468 通过、9 跳过、0 失败。两轮固定真实插件回归均可回放；每版 21 个计划用例、42 个结果，rc.3 样本有 18 个注入的业务或客户端故障未被识别，因此结果不表示生态准确率。Windows 实机和正式发布尚未验收；0.2.8 仍是公开版本。
+
 ## 0.2.8 适配 DSH 0.3.0-rc.2
 
 [来源审查](../rules/dsh-0.3.0-rc.2-review.json)分别固定官方源码、npm、Desktop ASAR 和双端签名。[语义审查](../rules/dsh-0.3.0-rc.2-semantics-review.json)记录 `agent-loop.agents` 从拒绝到忽略等变化。五个 Alpha 和 rc.1 只作差分。九版静态样本验 72 个有向版本对，未登记版本预检退出 3。
@@ -77,7 +84,7 @@ node tools/ci-ui018.mjs "$work/ui"
 - **宿主和界面**。沿 PATH 核实实际载体。自 0.2.3-alpha.2 起要求 Node `^24.22.3 || >=26.13.1`。用宿主 React 19 验侧栏「插件 → 兼容性」唯一入口与重载，旧版保留设置入口。分别核对[会话和拒绝路径](guide.md#本地http边界)。
 - **工具和 skill**。`ToolStep.capture` 捕获当步声明，`tools.execute` 执行。Native 直接调用，PTC 通过 `run_code`。两条路径均验普通检查、预检、参数、错误、取消、卸载及恢复，另核 skill 列表与读取。
 - **加载**。在 0.3.0-rc.2 运行 `node tools/rc30-loading.mjs`，按 Cordis 4.2 和 Loader/Include 1.2 对照同名副本。路径与版本取样本自身的加载地址，管理页条目 ID 只证实归属。证据不足保留限制。
-- **升级与回滚**。设置[同包变量](#复用同一安装包)，准备 0.2.7 的公开归档。分别在 0.3.0-rc.2 和 0.2.2-rc.5 运行 `node tools/rc30-package-cycle.mjs /绝对路径/previous.tgz`。脚本核对两包摘要，验安装、启停、双向预检、回滚与移除。第二个临时 profile 挂载同一已安装路径，先建立完整基线，再加入 2,097,153 字节的源码，核对提示、缓存和基线原始字节。
+- **升级与回滚**。设置[同包变量](#复用同一安装包)，准备 0.2.8 的公开归档。分别在 0.3.0-rc.3、0.3.0-rc.2 和 0.2.2-rc.5 运行 `node tools/rc30-package-cycle.mjs /绝对路径/previous.tgz`。脚本核对两包摘要，验安装、启停、双向预检、回滚与移除。第二个临时 profile 挂载同一已安装路径，先建立完整基线，再加入 2,097,153 字节的源码，核对提示、缓存和基线原始字节。
 
 [2026-12-14 回执](current-state.json)记录提交 `107127a` 的测试样包。0.3.0-rc.2 覆盖 macOS Desktop、macOS 和 Debian 13 npm，0.2.2-rc.5 覆盖后两种 npm 宿主。五组均通过九项 UI 和大文件回归。Linux 旧版宿主曾在保存时返回 409，独立复验通过，原因未定。检查器自检仍可能因动态导入返回部分报告。Windows 与用户现场须另验。
 
@@ -95,7 +102,7 @@ node tools/ci-ui018.mjs "$work/ui"
 经授权使用真实下载和执行环境。显式选宿主版本，默认两轮，最多两轮。完整回放用证据根目录。回放单个队列还须指定 `--suite`。
 
 ```sh
-export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.2
+export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.3
 out="$(mktemp -d)"
 node tools/real-regression.mjs --live --repeat 1 --out-dir "$out"
 node tools/real-regression.mjs --replay "$out"

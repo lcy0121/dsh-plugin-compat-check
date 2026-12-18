@@ -11,8 +11,9 @@ const { createHash } = require("node:crypto");
     process.env.DSC_HOST_ASAR ||
     "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar";
   const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION || "0.2.2-rc.1";
+  const { registryHosts } = await import("./owned-tool-invocation.mjs");
   assert(
-    ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3", "0.3.0-rc.2"].includes(
+    ["0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3", ...registryHosts].includes(
       hostVersion,
     ),
     "Refusing unreviewed exact host probe target",
@@ -41,7 +42,7 @@ const { createHash } = require("node:crypto");
   );
   // The registry host no longer exposes executor selection. Run both real
   // roots in its private profile, using the same checks as the browser gate.
-  if (hostVersion === "0.3.0-rc.2") {
+  if (registryHosts.includes(hostVersion)) {
     const { createOwnedLiveHost } = await import("./owned-live-host.mjs");
     const { stageOwnedCandidate } = await import("./owned-candidate.mjs");
     const { installIssue023Fixture, verifyRegistry } = await import(
@@ -83,7 +84,7 @@ const { createHash } = require("node:crypto");
       assert(host.url, "Desktop registry host must start");
       const headers = await ownedHostHeaders(host.url);
       const registry = await verifyRegistry(
-        { url: host.url, headers },
+        { url: host.url, headers, hostVersion },
         "registry",
       );
       console.log(

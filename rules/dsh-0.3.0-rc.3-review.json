@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "dshVersion": "0.3.0-rc.3",
+  "reviewedAt": "2026-12-18",
+  "reviewer": "Codex",
+  "upstream": {
+    "tag": "dsh-v0.3.0-rc.3",
+    "commit": "181d6850adc0aee018af2e4d66def7f42f23e3be",
+    "release": "https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3",
+    "sourceArchiveUrl": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.3",
+    "sourceArchiveSha256": "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
+    "npm": {
+      "dsh": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.3.0-rc.3",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.3.tgz",
+        "sha256": "1a2b525d5892a1a5c76558d15d1cc599b2dae3c4fe5266e27172c3d15ddc7b8d",
+        "integrity": "sha512-ASBp5S7iLwPiXq4F2ieQm7dxuXJllid2BcKgxkI2kkOUBIZBXbXblhIBP44Oes+Uq/j5189J6/nIPgcXTNPxUA=="
+      },
+      "dsh-app-boot": {
+        "name": "@deepseek-ai/dsh-app-boot",
+        "version": "0.3.0-rc.3",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.3.0-rc.3.tgz",
+        "sha256": "0e58190c0fb3e217022ec6737b334880b67815a76e17342850b84bf7d651e16f",
+        "integrity": "sha512-qfnc45TuxiYe+zw0OQBbt+H6Ngv7BdyULhC6OKucq8O5guv8eJiQxNufVgEcJVDizWDUb6ZaN2y7X366XXBxEw=="
+      },
+      "runners": {
+        "host": {
+          "name": "@deepseek-ai/dsh-cordis-host-runner",
+          "version": "0.3.0-rc.3",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-host-runner/-/dsh-cordis-host-runner-0.3.0-rc.3.tgz",
+          "sha256": "b1db7e79d31778beae15eb059d6a2753b7ae0cfce6c99f77b55f64abf1432bb7",
+          "integrity": "sha512-2wWjQN+jlK6rlHdHXUEsgZNrDu1U1mdLnDr7X0rWeS0FjEgeRze97h0iJsV1IZZnWVner0MxlR2/wWC/4hdOPw==",
+          "catalogueSha256": "f96c53f1a60a5c67e179b22e14b1aefe2481e68edd5076ba9bd1daba7ef44a42"
+        },
+        "client": {
+          "name": "@deepseek-ai/dsh-cordis-client-runner",
+          "version": "0.3.0-rc.3",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-client-runner/-/dsh-cordis-client-runner-0.3.0-rc.3.tgz",
+          "sha256": "d56dcb5c09cb4ab1039e3608468c3838fe08fd7742916489ae1e64d8f5a278f8",
+          "integrity": "sha512-E8J/TGRI3z+yY8WHS5iw4zogzdR8gzHDchAFVWDjkaajBuj1QUXsV+5FiBhvzySLhiL6v16CK0S9ttz2SEy/mQ==",
+          "catalogueSha256": "1cca836b0f03d6efc30433b5b27c07f1a9f787c371ec87772945d4e955cb044e"
+        }
+      }
+    }
+  },
+  "desktop": {
+    "url": "https://download.deepseek.com/dsh-desk/bin/mac-arm64/stable/deepseek-harness-0.3.0-rc.3-mac-arm64.zip",
+    "bytes": 376667028,
+    "zipSha256": "6643dedc93729185df33dd76e3fa57bb345411e04a662cd3ce704c68858cc6e5",
+    "feedSha512": "xwvtmtyspbiGX1d6nWGoSDudiVZdAbSlFeUmVewhWckWoe8rV2gCCGWUq1158uqZVvtplsIm9pto8TtdFWiGow==",
+    "feedSha512Verified": true,
+    "asarBytes": 246212512,
+    "asarSha256": "845de931bcd2376a3c0bd1116bedecddaefdb1803a9bce6f0cc632647b549640",
+    "installedAsarMatchesOfficialArchive": true,
+    "files": {
+      "host": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js",
+        "sha256": "f96c53f1a60a5c67e179b22e14b1aefe2481e68edd5076ba9bd1daba7ef44a42"
+      },
+      "client": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js",
+        "sha256": "1cca836b0f03d6efc30433b5b27c07f1a9f787c371ec87772945d4e955cb044e"
+      }
+    }
+  },
+  "catalogue": {
+    "file": "rules/dsh-api-catalog-0.3.0-rc.3.json",
+    "sha256": "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e",
+    "sourceVerified": true,
+    "counts": {
+      "host": {
+        "services": 139,
+        "methods": 843
+      },
+      "client": {
+        "services": 8,
+        "methods": 46
+      }
+    },
+    "signatureAudit": {
+      "host": {
+        "properties": [
+          "agentLoop.config",
+          "attachments.imageLimits",
+          "connection.rpc",
+          "connection.fetch",
+          "connection.browserPeer",
+          "connection.allowsRemoteAuthorities",
+          "connection.authentication",
+          "deviceHub.hostId",
+          "execHosts.limits",
+          "headlessStartup.task",
+          "headlessStartup.sessionId",
+          "headlessStartup.json",
+          "headlessStartup.permissionMode",
+          "headlessStartup.approvalPolicy",
+          "headlessStartup.additionalWritableRoots",
+          "hmr.baseDir",
+          "hmr.getOuterStack",
+          "im.store",
+          "im.media",
+          "im.formatter",
+          "im.agentHost",
+          "im.sessions",
+          "im.sender",
+          "im.intake",
+          "im.dispatchers",
+          "im.sources",
+          "im.activity",
+          "inspector.cordis",
+          "inspector.stalls",
+          "jobs.events",
+          "officeKit.generation",
+          "officeKit.outputDirectory",
+          "profileContext.packageManager",
+          "profileContext.startedBundles",
+          "profileContext.overlayPaths",
+          "profileContext.telemetryDisabledEnv",
+          "ptcRuntime.language",
+          "ptcRuntime.isolation",
+          "sandboxPolicy.defaultMode",
+          "sandboxPolicy.workspaceRoot",
+          "sandboxPolicy.additionalWritableRoots",
+          "sessionPersistence.identity",
+          "sessions.messageProjections",
+          "sessionTelemetry.sharing",
+          "ssh.ready",
+          "storage.backend",
+          "toolResultPruner.config",
+          "typertGateway.wireStream",
+          "workingDirectory.defaultDirectory"
+        ],
+        "overloads": [
+          "sessionData.create",
+          "sessionData.open",
+          "sessionProjections.register",
+          "subagents.startActivation",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": [
+          "execHostOption.state",
+          "forgePanel.reviewRefresh",
+          "forgePanel.reviewPoll",
+          "forgePanel.reviewStage"
+        ]
+      },
+      "client": {
+        "properties": [
+          "slots.register",
+          "slots.registerFactory"
+        ],
+        "overloads": [
+          "locale.register",
+          "locale.bind",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": []
+      }
+    }
+  },
+  "comparison": {
+    "baseline": "0.3.0-rc.2",
+    "layout": "packages/extensions/{hostRunner}/src/api-catalog.ts and packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+    "basis": "Each delta counts additions and removals relative to the immediately preceding tag. A changed signature removes one old string and adds one new string. Ordered SHA-256 digests cover the raw [service, signature] pairs and the three literal arrays [SERVICE_API, EVENT_API, TYPE_API].",
+    "history": [
+      {
+        "version": "0.3.0-rc.2",
+        "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+        "sourceArchiveSha256": "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220",
+        "bytes": 57069188,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "6b51e65e065fc7b3586e1faf5f46ea744996a320f64245212a0e7f00d32cc0e4",
+          "services": 138,
+          "signatures": 895,
+          "properties": 49,
+          "overloads": 6,
+          "methods": 840,
+          "events": 113,
+          "types": 1711,
+          "signaturesSha256": "6c624811fc1eb2e1d9a1921b7c09820fca5d9ed9b30fed55887f1978e5e95c18",
+          "arraysSha256": "0f56c40b8d33d2dad6a3bc0dbd992a4c09af947fe3a1b8b040bfcefbffabf5c3"
+        },
+        "client": {
+          "sourceSha256": "3ba79077de4138ecefdbcf46b3c08f70d271ddd394eacf4e48bb1394206c6e12",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "cc566c8e4d85a8865c877c0cb9ce5a7fc83f4650ae060e0cce44747c7083c99f"
+        }
+      },
+      {
+        "version": "0.3.0-rc.3",
+        "commit": "181d6850adc0aee018af2e4d66def7f42f23e3be",
+        "sourceArchiveSha256": "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
+        "bytes": 57143937,
+        "hostRunner": "cordis-host-runner",
+        "host": {
+          "sourceSha256": "2f7d7b241832f734b0dbfd0b7c55e87b8d27de1acd61deb66c56b9790ab37ee3",
+          "services": 139,
+          "signatures": 898,
+          "properties": 49,
+          "overloads": 6,
+          "methods": 843,
+          "events": 113,
+          "types": 1716,
+          "signaturesSha256": "738ee87e6d08aed49b5f13317ca13939d3bf6cbd189012e0b91514ca1a6e66ba",
+          "arraysSha256": "d2e813302d2d1208149ebac336ce9236269a769014bcf9628abf741fb11f22f7",
+          "delta": {
+            "services": {
+              "added": 1,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 4,
+              "removed": 1
+            },
+            "methods": {
+              "added": 3,
+              "removed": 0
+            }
+          }
+        },
+        "client": {
+          "sourceSha256": "3ba79077de4138ecefdbcf46b3c08f70d271ddd394eacf4e48bb1394206c6e12",
+          "services": 8,
+          "signatures": 52,
+          "properties": 2,
+          "overloads": 4,
+          "methods": 46,
+          "events": 4,
+          "types": 168,
+          "signaturesSha256": "6e986105a5bbd36e3d6a78e16fd21a3faf4b4ebb5cee62a4633242f8ec12ec4b",
+          "arraysSha256": "cc566c8e4d85a8865c877c0cb9ce5a7fc83f4650ae060e0cce44747c7083c99f",
+          "delta": {
+            "services": {
+              "added": 0,
+              "removed": 0
+            },
+            "signatures": {
+              "added": 0,
+              "removed": 0
+            },
+            "methods": {
+              "added": 0,
+              "removed": 0
+            }
+          }
+        }
+      }
+    ],
+    "diff": {
+      "host": {
+        "servicesAdded": [
+          "appCastOverlays"
+        ],
+        "servicesRemoved": [],
+        "methodsAdded": [
+          {
+            "service": "appCastOverlays",
+            "method": "register"
+          },
+          {
+            "service": "userQuestions",
+            "method": "holdTimeout"
+          },
+          {
+            "service": "userQuestions",
+            "method": "watchTimeout"
+          }
+        ],
+        "methodsRemoved": []
+      },
+      "client": {
+        "servicesAdded": [],
+        "servicesRemoved": [],
+        "methodsAdded": [],
+        "methodsRemoved": []
+      }
+    },
+    "changedSignatures": [
+      "userQuestions.askTimed"
+    ],
+    "hostTypes": {
+      "added": [
+        "AppCastOverlayData",
+        "AppCastOverlaySource",
+        "AppCastTarget",
+        "QuestionTimeoutEvent",
+        "QuestionTimeoutId"
+      ],
+      "changed": [
+        "AskUserQuestionRequest",
+        "AskUserQuestionRequestEvent"
+      ],
+      "removed": []
+    },
+    "notes": "askTimed now excludes wait and timeoutMs on its request. The timeout is a separate argument. Both event arrays and all three client arrays are unchanged."
+  },
+  "semanticReview": "dsh-0.3.0-rc.3-semantics-review.json",
+  "integrationAcceptance": "See docs/current-state.json for separately measured integration outcomes.",
+  "scope": "The tagged source, npm runners and macOS arm64 Desktop ASAR agree on all generated API arrays. The catalogue records distinct method names. A matching catalogue does not establish that a service is active or a plugin works."
+}

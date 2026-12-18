@@ -11,7 +11,9 @@ import { SUPPORTED_PREVIEW_VERSIONS } from "../lib/upgrade-contract.mjs";
 import { renderIssueReport } from "../lib/issue-report.mjs";
 import { panelHarness } from "./support/panel-harness.mjs";
 const root = path.resolve("."),
-  nm = path.join(root, "test/fixtures/labels");
+  nm = path.join(root, "test/fixtures/labels"),
+  latestDigest =
+    "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e";
 const result = (dshVersion, catalog) =>
   run({ nm, dshVersion, catalog, baseline: false, _ignoreAutoProbe: true });
 
@@ -23,9 +25,11 @@ test("ordinary reports distinguish an exact reviewed catalogue from unknown and 
     ["0.2.1-rc.5", "0.2.1-rc.5", "exact", true],
     ["0.2.2-rc.5", "0.2.2-rc.5", "exact", true],
     ["0.3.0-rc.2", "0.3.0-rc.2", "exact", true],
+    ["0.3.0-rc.3", "0.3.0-rc.3", "exact", true],
     ["0.3.0-rc.1", "0.2.2-rc.5", "fallback", false],
     ["0.2.2-rc.4", "0.2.2-rc.3", "fallback", false],
-    ["9.9.9", "0.3.0-rc.2", "fallback", false],
+    ["0.3.0-rc.4", "0.3.0-rc.3", "fallback", false],
+    ["9.9.9", "0.3.0-rc.3", "fallback", false],
     ["0.2.1-rc.1", "0.2.0-rc.2", "fallback", false],
     [undefined, "0.2.0-rc.2", "fallback", false],
   ]) {
@@ -102,12 +106,9 @@ test("fallback warning and reference digest remain visible in text, quiet and sa
     renderIssueReport(body),
   ]) {
     assert.match(text, /9\.9\.9/);
-    assert.match(text, /0\.3\.0-rc\.2/);
+    assert.match(text, /0\.3\.0-rc\.3/);
     assert.match(text, /未认证/);
-    assert.match(
-      text,
-      /748d9a2abae423c6596298b86e33f1ad2afb9f8b2258e50f57cadd19da52c24c/,
-    );
+    assert.ok(text.includes(latestDigest));
   }
 });
 
@@ -147,12 +148,9 @@ test("panel displays the actual target, reference digest and fallback warning wi
   assert.match(h.text(), /未认证/);
   h.field("展开查看目录与覆盖限制").props.onClick();
   h.render();
-  assert.match(h.text(), /参考目录.*0\.3\.0-rc\.2/);
+  assert.match(h.text(), /参考目录.*0\.3\.0-rc\.3/);
   assert.match(h.text(), /未认证/);
-  assert.match(
-    h.text(),
-    /748d9a2abae423c6596298b86e33f1ad2afb9f8b2258e50f57cadd19da52c24c/,
-  );
+  assert.ok(h.text().includes(latestDigest));
   assert(h.rows().length > 0);
   h.dispose();
 });

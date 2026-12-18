@@ -138,33 +138,51 @@ test("owned PTC fixture mounts composition during unpublished Agent setup", asyn
   assert.equal(disposed, 1);
 });
 
-test("registry evidence is explicit for both roots, the skill and each reload state", async () => {
-  const { validateRegistry } = await import("../tools/issue023-acceptance.mjs");
-  const { TOOL_VERSION: version } = await import("../lib/version.mjs");
-  const receipt = {
-    mode: "registry",
-    skill: true,
-    native: {
-      version,
-      ordinary: true,
-      preview: true,
-      argumentsRejected: true,
-      structuredError: true,
-      cancelled: true,
+for (const hostVersion of ["0.3.0-rc.2", "0.3.0-rc.3"])
+  test(
+    hostVersion +
+      " registry evidence is explicit for both roots, the skill and each reload state",
+    async () => {
+      const { validateRegistry } = await import(
+        "../tools/issue023-acceptance.mjs"
+      );
+      const { TOOL_VERSION: version } = await import("../lib/version.mjs");
+      const target = hostVersion === "0.3.0-rc.3" ? "0.3.0-rc.2" : "0.3.0-rc.3";
+      const receipt = {
+        mode: "registry",
+        hostVersion,
+        skill: true,
+        native: {
+          version,
+          ordinary: true,
+          preview: true,
+          target,
+          skillRead: true,
+          argumentsRejected: true,
+          structuredError: true,
+          cancelled: true,
+        },
+      };
+      receipt.ptc = { ...receipt.native };
+      validateRegistry(receipt, "registry", hostVersion);
+      assert.throws(() => validateRegistry(receipt, "registry", target));
+      for (const root of ["native", "ptc"]) {
+        for (const key of Object.keys(receipt[root])) {
+          const altered = structuredClone(receipt);
+          delete altered[root][key];
+          assert.throws(() =>
+            validateRegistry(altered, "registry", hostVersion),
+          );
+        }
+      }
+      assert.throws(() =>
+        validateRegistry({ ...receipt, skill: false }, "registry", hostVersion),
+      );
+      assert.throws(() =>
+        validateRegistry(receipt, "registry-disabled", hostVersion),
+      );
+      assert.throws(() =>
+        validateRegistry(receipt, "registry-restored", hostVersion),
+      );
     },
-  };
-  receipt.ptc = { ...receipt.native };
-  validateRegistry(receipt, "registry");
-  for (const root of ["native", "ptc"]) {
-    for (const key of Object.keys(receipt[root])) {
-      const altered = structuredClone(receipt);
-      delete altered[root][key];
-      assert.throws(() => validateRegistry(altered, "registry"));
-    }
-  }
-  assert.throws(() =>
-    validateRegistry({ ...receipt, skill: false }, "registry"),
   );
-  assert.throws(() => validateRegistry(receipt, "registry-disabled"));
-  assert.throws(() => validateRegistry(receipt, "registry-restored"));
-});

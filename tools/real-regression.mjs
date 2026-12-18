@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkAdmission, validateAdmission } from "./business-admission.mjs";
 import { scoreBusiness } from "./business-metrics.mjs";
 import { holdoutPostconditions } from "./business-holdout.mjs";
+import { registryCohort } from "./business-rc30.mjs";
 import { stopOwnedChild } from "../lib/owned-process.mjs";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifests = Object.freeze({
@@ -20,17 +21,19 @@ const manifests = Object.freeze({
   "0.2.2-rc.2": "-rc22-2",
   "0.2.2-rc.3": "-rc22-3",
   "0.2.2-rc.5": "-rc22-5",
-  "0.3.0-rc.2": "-rc30-2",
 });
 
 export function createRegression(version = "0.2.1-rc.2") {
-  if (!Object.hasOwn(manifests, version))
+  const review = registryCohort(version);
+  if (!review && !Object.hasOwn(manifests, version))
     throw Error("Regression requires a reviewed exact version");
   const manifestPath = path.join(
     repo,
-    `tools/real-regression-manifest${manifests[version]}.json`,
+    "tools",
+    review?.file ?? `real-regression-manifest${manifests[version]}.json`,
   );
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const manifest =
+    review?.manifest ?? JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const sha = (value) =>
     crypto.createHash("sha256").update(value).digest("hex");
   const jsonSha = (value) => sha(JSON.stringify(value));
@@ -234,7 +237,7 @@ export function createRegression(version = "0.2.1-rc.2") {
     );
     for (const key of ["publishedTarballSha256", "publishedIntegrity"])
       check(artifact[key] === pin[key], "Pinned artifact " + key + " mismatch");
-    if (version === "0.3.0-rc.2" && pin.sourceHashes)
+    if (review && pin.sourceHashes)
       equal(
         artifact.sourceHashes,
         pin.sourceHashes,

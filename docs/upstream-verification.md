@@ -1,6 +1,6 @@
 # 插件市场与安装入口核验
 
-安装 **0.2.8** 请按 [README](../README.md#快速开始) 指定版本或使用本地安装包。宿主验收和发行回执见 [current-state.json](current-state.json)。
+本分支准备的 **0.2.9** 请从源码构建并使用本地安装包。npm 当前发布版为 0.2.8。宿主验收和发行回执见 [current-state.json](current-state.json)。
 
 ## 2026-12-17入口复查
 

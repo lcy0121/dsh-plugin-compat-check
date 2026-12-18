@@ -37,7 +37,12 @@ test("the host runtime changes at alpha.2 and excludes Node 25 and pre-releases"
     "../tools/acceptance-target.mjs"
   );
   assertHostRuntime("0.2.3-alpha.1", "24.9.0");
-  for (const target of ["0.2.3-alpha.2", "0.3.0-rc.1", "0.3.0-rc.2"]) {
+  for (const target of [
+    "0.2.3-alpha.2",
+    "0.3.0-rc.1",
+    "0.3.0-rc.2",
+    "0.3.0-rc.3",
+  ]) {
     for (const bad of [
       "22.19.0",
       "24.22.2",
@@ -54,6 +59,8 @@ test("the host runtime changes at alpha.2 and excludes Node 25 and pre-releases"
     );
   }
   assert.equal(acceptanceCapabilities("0.3.0-rc.2").registry, true);
+  assert.equal(acceptanceCapabilities("0.3.0-rc.3").registry, true);
+  assert.equal(acceptanceCapabilities("0.3.0-rc.4").registry, false);
   assert.equal(acceptanceCapabilities("0.3.0-rc.1").registry, false);
   assert.throws(() => acceptanceTarget("0.3.0-rc.1", "0.3.0-rc.1"), /exact/);
 });

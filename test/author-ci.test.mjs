@@ -38,7 +38,7 @@ test("offline author matrix preserves exact catalogue/kernel results, identity a
   const m = JSON.parse(r.stdout);
   assert.equal(m.kind, "plugin-compat-check/author-ci");
   const versions = CATALOG_REFERENCES.map((row) => row.version);
-  assert.equal(versions.length, 9);
+  assert.equal(versions.length, 10);
   assert.deepEqual(
     m.cells.map((c) => c.dshVersion),
     versions,
@@ -419,7 +419,7 @@ test("JSON fitting the read budget still fails closed when a complete display fo
   assert.match(result.gate.reasons[0].message, /output.*budget/i);
 });
 
-test("an earlier eight-cell matrix replays without inventing or granting an rc.2 cell", (t) => {
+test("an earlier nine-cell matrix replays without inventing or granting an rc.3 cell", (t) => {
   const f = fixture(t);
   const versions = CATALOG_REFERENCES.slice(0, -1).map((v) => v.version);
   const result = run(["--package", f.source, "--versions", versions.join(",")]);
@@ -429,7 +429,7 @@ test("an earlier eight-cell matrix replays without inventing or granting an rc.2
   const replay = run(["--report", file, "--format", "html"]);
   assert.equal(replay.status, result.status, replay.stderr);
   assert.match(replay.stdout, /0\.2\.2-rc\.5/);
-  assert.doesNotMatch(replay.stdout, /0\.3\.0-rc\.2/);
+  assert.doesNotMatch(replay.stdout, /0\.3\.0-rc\.3/);
   const policy = path.join(f.root, "new-only.json");
   fs.writeFileSync(
     policy,

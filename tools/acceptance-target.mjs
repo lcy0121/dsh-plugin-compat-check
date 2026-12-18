@@ -1,5 +1,6 @@
 import semver from "semver";
 import { CATALOG_REFERENCES } from "../lib/contracts.mjs";
+import { registryHosts } from "./owned-tool-invocation.mjs";
 
 // Capabilities are reviewed independently of catalogue registration.
 const hostModes = Object.freeze({
@@ -11,7 +12,7 @@ const hostModes = Object.freeze({
   "0.2.2-rc.2": "modern",
   "0.2.2-rc.3": "modern",
   "0.2.2-rc.5": "modern",
-  "0.3.0-rc.2": "registry",
+  ...Object.fromEntries(registryHosts.map((version) => [version, "registry"])),
 });
 
 export function acceptanceCapabilities(version) {

@@ -20,7 +20,8 @@ export function hostRuntimeDriver({
   env,
   runtimeOnly = false,
   platform = process.platform,
-  macRoot = "/Applications/DeepSeek Harness.app/Contents",
+  macRoot = env.DSC_DESKTOP_ROOT ||
+    "/Applications/DeepSeek Harness.app/Contents",
 }) {
   const cli = executable("dsh", env.PATH || "");
   if (!cli) throw Error("Cannot locate selected dsh launcher");

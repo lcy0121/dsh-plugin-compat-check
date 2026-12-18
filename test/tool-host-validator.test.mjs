@@ -49,6 +49,12 @@ for (const [version, archive, digest, prefix] of [
     "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220",
     "deepseek-harness-dsh-v0.3.0-rc.2/",
   ],
+  [
+    "rc30-3",
+    process.env.DSC_RC30_3_SOURCE_ARCHIVE || "tmp/029-dev/rc3.tgz",
+    "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
+    "deepseek-harness-dsh-v0.3.0-rc.3/",
+  ],
 ]) {
   test(
     `official ${version} registration and output validator accepts ordinary, cached, failure and upgrade results`,

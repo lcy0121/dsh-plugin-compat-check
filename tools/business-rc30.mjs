@@ -1,12 +1,37 @@
-/** Published feature paths in the rc.2 cohort. Keep this map separate from the
- * older binaries. It is frozen before labels and does not infer from verdicts. */
+/** Keep both registry hosts on the same reviewed plugin binaries and paths.
+ * The rc.3 pin covers the complete rc.2 cohort, including outcomes and budgets. */
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 
-const manifest = JSON.parse(
-  fs.readFileSync(
-    new URL("./real-regression-manifest-rc30-2.json", import.meta.url),
-  ),
-);
+const cohort = "real-regression-manifest-rc30-2.json";
+const current = "real-regression-manifest-rc30-3.json";
+const read = (file) => fs.readFileSync(new URL(file, import.meta.url));
+
+export function registryCohort(version) {
+  if (version !== "0.3.0-rc.2" && version !== "0.3.0-rc.3") return null;
+  const bytes = read(cohort);
+  const manifest = JSON.parse(bytes);
+  if (manifest.dshVersion !== "0.3.0-rc.2")
+    throw Error("Wrong registry cohort host");
+  if (version === manifest.dshVersion)
+    return { manifest, file: cohort, sources: [cohort] };
+  const pin = JSON.parse(read(current));
+  if (
+    pin.dshVersion !== version ||
+    pin.cohortSha256 !== createHash("sha256").update(bytes).digest("hex")
+  )
+    throw Error("Registry cohort differs from the frozen rc.3 reference");
+  return {
+    manifest: {
+      ...pin,
+      budgets: manifest.budgets,
+      suites: manifest.suites,
+      holdoutSelection: manifest.holdoutSelection,
+    },
+    file: current,
+    sources: [cohort, current],
+  };
+}
 const span = (file, start, end) => ({ file, start, end });
 const market = [
   span("lib/routes.js", 750, 770),
@@ -65,12 +90,13 @@ function editorPath(version) {
   ];
 }
 export function rc30BusinessPlan(version, suite, features) {
+  const review = registryCohort(version);
   if (
-    version !== manifest.dshVersion ||
+    !review ||
     !["sidebar", "sidebar-ui", "sidebar-ui-previous", "market"].includes(suite)
   )
     return null;
-  const pin = manifest.suites.find(
+  const pin = review.manifest.suites.find(
     (row) => row.suite === (suite === "sidebar" ? "sidebar-ui" : suite),
   );
   const actions = features.map((feature) => {
