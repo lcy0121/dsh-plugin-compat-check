@@ -44,6 +44,10 @@ test('suspected evidence cannot produce a certain measured declaration conflict'
 test('DSH peer ranges include prereleases and workspace peers bind current runtime',()=>{
   const p=result('export function apply(ctx){ctx.settings.absent();}',present,{meta:{peerDependencies:{'@deepseek-ai/dsh':'^0.2.0','@deepseek-ai/dsh-tools':'workspace:^'}},verdict:{dshVersion:'0.2.0-rc.2'}});
   assert.ok(p.findings.some(f=>f.category==='declaration-mismatch'));
+  for(const range of ['>=0.2.0','^0.2.1','^0.2.0-rc.3']){
+    const other=result('export function apply(ctx){ctx.settings.absent();}',present,{meta:{peerDependencies:{'@deepseek-ai/dsh':range}},verdict:{dshVersion:'0.2.0-rc.2'}});
+    assert.ok(!other.findings.some(f=>f.category==='declaration-mismatch'),range);
+  }
 });
 test('unreadable or truncated observations cannot prove absence',()=>{
   const p=result('export function apply(ctx){ctx.settings.absent();}',{root:{settings:{present:true,methods:{},truncated:true}}});

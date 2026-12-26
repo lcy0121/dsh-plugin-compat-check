@@ -42,7 +42,7 @@ npm run test:issues -- "$work/issues"
 | UI 组件 | 使用宿主 React，Tailwind 禁 preflight，样式限 `.dsc-ui`。同步[来源和许可](../plugin/src/components/ui/PROVENANCE.md)，复验三槽位、共享订阅、显隐、迟到响应、主题、键盘和窄屏 |
 | 中英韩 | 更新 `plugin/src/i18n/{zh,en,ko}.json`、ARIA 与测试。保留原文键和 `{pN}` 次数。切换语言须保留编辑器、草稿与焦点。只译固定模板、状态及建议，保留原始发现、用户依据、命令和 JSON |
 
-`prepack` 同步 skill、三份启动契约、客户端和内核。内核重导出共用契约。`tools/owned-package-source.mjs` 核对清单、锁和构建依赖，在私有副本打包，不改源码客户端或向运行包注入工具链。增删模块须复验独立 tgz、worker 及普通和升级工具调用。更新 Tailwind 或 `postcss-selector-parser` 覆盖版本（7.1.6）还须重建并[审计两套依赖](#依赖公告与ci供应链)。
+`prepack` 同步 skill、三份启动契约、客户端和内核。内核重导出共用契约。`tools/owned-package-source.mjs` 核对清单、锁和构建依赖，在私有副本打包，不改源码客户端或向运行包注入工具链。增删模块须复验独立 tgz、worker 及普通和升级工具调用。更新 Tailwind 或 `postcss-selector-parser` 覆盖版本（7.1.8）还须重建并[审计两套依赖](#依赖公告与ci供应链)。
 
 ### 复用同一安装包
 

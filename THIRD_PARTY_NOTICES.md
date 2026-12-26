@@ -11,7 +11,7 @@ This inventory covers the production and development npm closure in the reposito
 | Package | Locked version | License |
 | --- | --- | --- |
 | [`@babel/parser`](https://www.npmjs.com/package/@babel/parser/v/7.29.9) | 7.29.9 | MIT |
-| [`semver`](https://www.npmjs.com/package/semver/v/7.7.3) | 7.7.3 | ISC |
+| [`semver`](https://www.npmjs.com/package/semver/v/7.8.6) | 7.8.6 | ISC |
 | [`yaml`](https://www.npmjs.com/package/yaml/v/2.9.1) | 2.9.1 | ISC |
 
 ### Transitive runtime dependencies
@@ -76,7 +76,6 @@ These packages support repository-only tools and are not declared as npm plugin 
 | [`chokidar`](https://www.npmjs.com/package/chokidar/v/3.6.0) | 3.6.0 | MIT |
 | [`glob-parent`](https://www.npmjs.com/package/glob-parent/v/5.1.2) | 5.1.2 | ISC |
 | [`commander`](https://www.npmjs.com/package/commander/v/4.1.1) | 4.1.1 | MIT |
-| [`cssesc`](https://www.npmjs.com/package/cssesc/v/3.0.0) | 3.0.0 | MIT |
 | [`didyoumean`](https://www.npmjs.com/package/didyoumean/v/1.2.2) | 1.2.2 | Apache-2.0 |
 | [`dlv`](https://www.npmjs.com/package/dlv/v/1.1.3) | 1.1.3 | MIT |
 | [`es-errors`](https://www.npmjs.com/package/es-errors/v/1.3.0) | 1.3.0 | MIT |
@@ -113,7 +112,7 @@ These packages support repository-only tools and are not declared as npm plugin 
 | [`postcss-js`](https://www.npmjs.com/package/postcss-js/v/4.1.0) | 4.1.0 | MIT |
 | [`postcss-load-config`](https://www.npmjs.com/package/postcss-load-config/v/6.0.1) | 6.0.1 | MIT |
 | [`postcss-nested`](https://www.npmjs.com/package/postcss-nested/v/6.2.0) | 6.2.0 | MIT |
-| [`postcss-selector-parser`](https://www.npmjs.com/package/postcss-selector-parser/v/7.1.6) | 7.1.6 | MIT |
+| [`postcss-selector-parser`](https://www.npmjs.com/package/postcss-selector-parser/v/7.1.8) | 7.1.8 | MIT |
 | [`postcss-value-parser`](https://www.npmjs.com/package/postcss-value-parser/v/4.2.0) | 4.2.0 | MIT |
 | [`prettier`](https://www.npmjs.com/package/prettier/v/3.6.2) | 3.6.2 | MIT |
 | [`queue-microtask`](https://www.npmjs.com/package/queue-microtask/v/1.2.3) | 1.2.3 | MIT |
@@ -737,29 +736,6 @@ DeepSeek Harness and React are supplied by the host, not bundled here. The API c
 > CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 > TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 > SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-### cssesc@3.0.0 (MIT)
-
-> Copyright Mathias Bynens <https://mathiasbynens.be/>
->
-> Permission is hereby granted, free of charge, to any person obtaining
-> a copy of this software and associated documentation files (the
-> "Software"), to deal in the Software without restriction, including
-> without limitation the rights to use, copy, modify, merge, publish,
-> distribute, sublicense, and/or sell copies of the Software, and to
-> permit persons to whom the Software is furnished to do so, subject to
-> the following conditions:
->
-> The above copyright notice and this permission notice shall be
-> included in all copies or substantial portions of the Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-> MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-> LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-> OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-> WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### didyoumean@1.2.2 (Apache-2.0)
 
@@ -1414,7 +1390,7 @@ DeepSeek Harness and React are supplied by the host, not bundled here. The API c
 > IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 > CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### postcss-selector-parser@7.1.6 (MIT)
+### postcss-selector-parser@7.1.8 (MIT)
 
 > Copyright (c) Ben Briggs <beneb.info@gmail.com> (http://beneb.info)
 >
@@ -1592,7 +1568,7 @@ DeepSeek Harness and React are supplied by the host, not bundled here. The API c
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-### semver@7.7.3 (ISC)
+### semver@7.8.6 (ISC)
 
 > The ISC License
 >
