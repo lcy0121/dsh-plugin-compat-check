@@ -34,7 +34,9 @@ import {
 import {
   validateFunctionalHealthResult,
   canonicalFunctionalManifest,
+  functionalFailure,
 } from "../../lib/functional-health-contract.mjs";
+import { validateBusinessVerification } from "../../lib/business-verification.mjs";
 import * as WorkflowPanelFactory from "../../lib/workflow-panels.mjs";
 import { ui, Badge as StatusBadge, Scope } from "./components/ui/index.jsx";
 const ReportContract = { assertEnvelope, catalogLines };
@@ -48,8 +50,10 @@ const FindingReviewContract = {
   validateReviewEnvelope,
 };
 const FunctionalHealthContract = {
+  validateBusinessVerification,
   validateFunctionalHealthResult,
   canonicalFunctionalManifest,
+  functionalFailure,
 };
 
 const memo = (component) =>
@@ -442,7 +446,7 @@ function Panel(props) {
       null,
   });
 
-  if (value.phase === "loading") {
+  if (value.phase === "loading" || (value.refreshing && !value.data?.ok)) {
     return h(
       "div",
       { style: styles.root },
@@ -455,7 +459,12 @@ function Panel(props) {
       { style: styles.root },
       h(
         "div",
-        { style: styles.err },
+        {
+          role: "alert",
+          "data-feedback": "error",
+          className: "compat-feedback",
+          style: styles.err,
+        },
         h(
           "div",
           { style: { fontWeight: 600, marginBottom: "4px" } },
@@ -488,18 +497,30 @@ function Panel(props) {
       { style: styles.root },
       h(
         "div",
-        { style: styles.err },
+        {
+          role: "alert",
+          "data-feedback": "error",
+          className: "compat-feedback",
+          style: styles.err,
+        },
         h(
           "div",
           { style: { fontWeight: 600, marginBottom: "4px" } },
           t("体检没跑成"),
         ),
         h("div", null, (data && data.error) || t("未知原因")),
+        h(
+          "button",
+          { type: "button", onClick: () => st.reload(true) },
+          t("重试"),
+        ),
       ),
     );
   }
   return h(Table, {
     data: data,
+    refreshing: value.refreshing,
+    recovered: value.recovered,
     onReload: function () {
       st.reload(true);
     },
@@ -509,7 +530,13 @@ function Panel(props) {
 function Progress({ label }) {
   return h(
     "div",
-    { role: "status", "aria-busy": true, style: styles.hint },
+    {
+      role: "status",
+      "aria-busy": true,
+      "data-feedback": "busy",
+      className: "compat-feedback",
+      style: styles.hint,
+    },
     h("progress", { "aria-label": label, style: { width: "100%" } }),
     label,
   );

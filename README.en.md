@@ -1,21 +1,19 @@
 # dsh-plugin-compat-check
 
-Find calls in installed DSH plugins that could break after an upgrade. This branch’s **0.2.9** supports DSH 0.3.0-rc.3. [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+Find calls in installed DSH plugins that may break. The current release **0.2.9** supports static checks and upgrade previews for DSH 0.3.0-rc.3–rc.5.
 
-The published version is 0.2.8. The commands below check for 0.2.9 first. Until publication, build this branch and install its local archive. In built-in chat, UNKNOWN_TOOL can mean the preset hides compat_check. Start a new standard session.
-
-[简体中文](README.md) | **English** | [한국어](README.ko.md)
+[简体中文](README.md) | **English** | [한국어](README.ko.md) | [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
 ## Quick start
 
-1. Open Desktop once, quit it completely and use its bundled `dsh`. For DSH installed via npm, check `pnpm --version` and replace `desktop` with `web`. If npm cannot find `0.2.9`, [install locally](#install-and-use).
+1. Open Desktop once, quit it completely and use its bundled `dsh`. For DSH installed via npm, check `pnpm --version` and replace `desktop` with `web`.
 
    ```sh
    npm view dsh-plugin-compat-check@0.2.9 version &&
    dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.9
    ```
 
-2. Reopen Desktop or run `dsh web`. In DSH 0.3.0-rc.3, select **Plugins → Compatibility** in the sidebar. On older hosts, open More (⋯) or your avatar at the bottom left, then **Settings → Built-in plugins → Compatibility**.
+2. Reopen Desktop or run `dsh web`. In DSH 0.3.0-rc.2–rc.5, select **Plugins → Compatibility** in the sidebar. On older hosts, open More (⋯) or your avatar at the bottom left, then **Settings → Built-in plugins → Compatibility**.
 3. Review the total and counts for Incompatible, Partially available, Unknown and Available. Expand a plugin for source locations, evidence and coverage limits.
 
 ## Install and use
@@ -28,7 +26,7 @@ dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.9.tgz"
 
 The npm package includes the panel, `compat_check` and a skill. Details and badges show verdicts only for identified packages. The CLI, install checks, batch scans, author CI and health runner are repository-only.
 
-The panel follows DSH’s language (Chinese, English or Korean) and defaults to English otherwise. Switching preserves filters, drafts and evidence. Preferences stay local.
+The panel follows DSH’s language (Chinese, English or Korean) with English fallback. Changing language preserves filters, drafts and evidence. Preferences stay local.
 
 | Panel | What to do |
 |---|---|
@@ -36,10 +34,12 @@ The panel follows DSH’s language (Chinese, English or Korean) and defaults to 
 | Dependencies and potential impact | Inspect services, candidate providers and paths. These show potential impact only. |
 | Manual review of findings | Save status and evidence, then return to the finding. |
 | Pre-upgrade compatibility check (static) | Enter an exact version without installing or upgrading DSH. |
-| Advanced tools | Manage archives, compare snapshots or import health JSON offline. |
+| History / Verification | Manage archives and compare snapshots in History. Import health or business verification JSON offline in Verification. |
 | Footer | Inspect versions, sampling and sources. |
 
-Extra panels start collapsed. Details show 50 items per page. Wide tables scroll sideways. Filters preserve full exports. For 401, sign in again. For 403, check the local DSH origin and owner role. For 503, check host authentication. Keep login links and cookies private.
+Switching views preserves filters and reading position. “View causes and suggestions” clears filters and jumps to the first affected plugin. Details show 50 items per page. Wide tables scroll horizontally. Exports include all results.
+
+**Troubleshooting** · The built-in `chat` preset can hide `compat_check`. For `UNKNOWN_TOOL`, retry in a new `standard` session. For 401, sign in again. For 403, check the local DSH origin and owner role. For 503, check host authentication. Keep login links and cookies private.
 
 ### Manual review and history
 
@@ -47,11 +47,11 @@ Reviews leave verdicts and baselines intact. Recheck after source, target or evi
 
 ## Compatibility
 
-The API catalogues are certified for **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2 and 0.3.0-rc.3** only.
+The API catalogues are certified for **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3, 0.3.0-rc.4 and 0.3.0-rc.5** only.
 
-The plugin requires Node `^22.19.0 || >=24` and DSH `>=0.2.0-rc.2`. DSH 0.3.0-rc.3 needs Node `^24.22.3 || >=26.13.1`. Future hosts need separate review.
+The plugin requires Node `^22.19.0 || >=24` and DSH `>=0.2.0-rc.2`. DSH 0.3.0-rc.3–rc.5 needs Node `^24.22.3 || >=26.13.1`. Unlisted versions use a reference catalogue for ordinary checks and cannot be previewed.
 
-For 0.3.0-rc.3, the checker follows profile order for duplicate packages and flags known API and slot changes. The panel skips source files over 2 MiB, listing paths, sizes and limits. Cached partial reports preserve the last complete baseline.
+For 0.3.0-rc.3–rc.5, the checker follows profile order for duplicate packages and flags known API and slot changes. The panel skips source files over 2 MiB, listing paths, sizes and limits. Cached partial reports preserve the last complete baseline.
 
 Valid declarations, activation and clean scans cannot guarantee functionality. Test Windows separately. See [verification and release records](docs/current-state.json) and [upstream checks](docs/upstream-verification.md).
 
@@ -67,7 +67,7 @@ Run from the 0.2.9 source root. Substitute your actual profile path and host ver
 
 ```sh
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --no-baseline
 ```
 
 | Option | Purpose |
@@ -86,11 +86,11 @@ Static checks run offline without executing plugins. Complete scans update the b
 
 ## Upgrade preview and exit codes
 
-Call `compat_check({"upgradeTo":"0.3.0-rc.3"})` to compare the current host with your target. See `upgradePreview` for results. The CLI supports either direction.
+Call `compat_check({"upgradeTo":"0.3.0-rc.5"})` to compare the current host with your target. See `upgradePreview` for results. The CLI supports either direction.
 
 ```sh
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.3 --json
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.2.2-rc.5 --json
 ```
 
 Preview compares the same files under any two listed versions without probes, exemptions or baselines. Only new or worsened risks count. Code 0 may include existing risks.

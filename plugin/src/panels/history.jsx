@@ -1,3 +1,4 @@
+import { feedback } from "../../../lib/workflow-ui.mjs";
 import { t, builtin, uiMessage, messageText } from "../i18n/runtime.mjs";
 import { responseError } from "../http-errors.mjs";
 /** Explicit local history controls. Closed panels never fetch or mount large records. */
@@ -159,12 +160,11 @@ function useHistoryActions(data) {
     run,
     key,
     isCurrent: () => owner.current === key,
-    status: h(
-      "div",
-      null,
-      error ? h(Alert, { role: "alert" }, error) : null,
-      notice ? h("p", { role: "status" }, messageText(notice)) : null,
-    ),
+    status: feedback(h, {
+      busy: busy && t("正在处理历史记录…"),
+      error,
+      notice: notice && messageText(notice),
+    }),
   };
 }
 function ExportPreview({ value, onClose }) {
@@ -213,6 +213,7 @@ function ExportPreview({ value, onClose }) {
 function ImportFile({ session, action, onSuccess, maxBytes, label }) {
   const [error, setError] = React.useState("");
   const serial = React.useRef(0);
+  const [reading, setReading] = React.useState(false);
   React.useEffect(
     () => () => {
       serial.current++;
@@ -223,7 +224,7 @@ function ImportFile({ session, action, onSuccess, maxBytes, label }) {
     "div",
     null,
     h(
-      "label",
+      "div",
       null,
       label,
       h("input", {
@@ -237,6 +238,7 @@ function ImportFile({ session, action, onSuccess, maxBytes, label }) {
             token = ++serial.current;
           if (!file) return;
           setError("");
+          setReading(true);
           try {
             if (
               !Number.isSafeInteger(file.size) ||
@@ -251,12 +253,16 @@ function ImportFile({ session, action, onSuccess, maxBytes, label }) {
             if (token === serial.current && session.isCurrent())
               setError(reason.message || t("导入JSON无效"));
           } finally {
+            if (token === serial.current) setReading(false);
             input.value = "";
           }
         },
       }),
     ),
-    error ? h(Alert, { role: "alert" }, error) : null,
+    feedback(h, {
+      busy: reading && t("正在核验记录…"),
+      error: error && t("导入失败：{p0}", { p0: error }),
+    }),
   );
 }
 function ReviewArchiveContent({ data }) {
@@ -905,8 +911,15 @@ export function HistoryTools({ data }) {
     h(Fold, { title: t("人工处置记录管理"), heading: true }, () =>
       h(ReviewArchiveContent, { data }),
     ),
-    h(Fold, { title: t("本地历史报告与趋势"), heading: true }, () =>
-      h(ReportHistoryContent, { data }),
+    h(
+      Fold,
+      {
+        title: t("本地历史报告与趋势"),
+        heading: true,
+        defaultOpen: true,
+        keepMounted: true,
+      },
+      () => h(ReportHistoryContent, { data }),
     ),
   );
 }

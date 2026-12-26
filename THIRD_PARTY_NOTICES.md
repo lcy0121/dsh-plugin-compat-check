@@ -151,7 +151,7 @@ These packages are build inputs bundled into the precompiled client, not additio
 
 # UI component provenance
 
-The Button, Card, Badge, Input, Textarea, Table, Label, Separator and Alert primitives in
+The Button, Card, Badge, Input, Textarea, NativeSelect, Table, Label, Separator and Alert primitives in
 `index.jsx` are adapted from [shadcn/ui](https://github.com/shadcn-ui/ui), MIT,
 using the [new-york source registry](https://ui.shadcn.com/r/styles/new-york/button.json),
 [Native Select](https://ui.shadcn.com/docs/components/native-select), and

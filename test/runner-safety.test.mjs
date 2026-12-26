@@ -237,7 +237,7 @@ test("cancelling an owned command waits for that process to stop", async () => {
       process.execPath,
       [
         "-e",
-        `require('node:fs').writeFileSync(process.argv[1],String(process.pid));setInterval(()=>{},1000)`,
+        `const fs=require('node:fs'), marker=process.argv[1];fs.writeFileSync(marker+'.tmp',String(process.pid));fs.renameSync(marker+'.tmp',marker);setInterval(()=>{},1000)`,
         marker,
       ],
       { signal: controller.signal, timeoutMs: 1000 },

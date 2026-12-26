@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "dshVersion": "0.3.0-rc.5",
+  "reviewedAt": "2026-12-24",
+  "sourceTag": "dsh-v0.3.0-rc.5",
+  "commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "sourceArchiveSha256": "e06766beb53aaeaaf2a699cc100d2f3c30036c0c3cb04d0aad1e3647e4bbb5e5",
+  "sources": {
+    "packages/account/deepseek-account/src/index.ts": "41be68fd8731ae70a6f111a330cca447ba0b2abb75b2d24487b65408a737fc73",
+    "packages/account/deepseek-auth/src/index.ts": "cc95ffae723bf5e9b4016bfc90301ac94205f5af36f15de6481c53b155dbde14",
+    "packages/api/session-controller/src/client/contract/sessions.ts": "73548703c7a65b06b6e83cdc4955727f0e304f252bec9cb8e62858dd5afc983c",
+    "packages/bundle/sdk-preset/presets/chat.patch.yml": "00b075c029f61ea3527ce330eac91bc3cc9c3e1170cff2afb6e12926e4143a0e",
+    "packages/bundle/web-app/presets/chat.patch.yml": "e4fd8e336520602f468ad80441a6a80b9e4f936f1f5371e411d85535aa8b67b6",
+    "packages/client/connection/src/rpc.ts": "f1571deb2c9b49efd68b316bceffab4cb0dbd3b686e6406f423321ffa3a610b2",
+    "packages/client/ui-approval/src/client/ApprovalCard.tsx": "fafc60d7eb89dec98d99476b69c6683148ee06b3f0dfbd1fc53b94f17e0cb29a",
+    "packages/client/ui-approval/src/client/contract/slots.ts": "44016114ffb1808a0b27a917695b81fcc2a50936306a8565c6913b2e318459ee",
+    "packages/client/ui-chat/src/client/contract/slots.ts": "eb7ef3c45fdaf0b3de7689aa58451862320c2addd87ddeb970022f86a7e85061",
+    "packages/client/ui-chat/src/client/reasoning-text.ts": "e65bed4c7627f02ed2f1db4595cbeca24d767c4c23da517d1bb262995a1bdb17",
+    "packages/client/ui-conversation/src/client/input/facade.ts": "2cadaf5f33c5b7a93cef9bde717e0ede22da1848fd71d77b1ec1c2a436542348",
+    "packages/client/ui-plugin-manager/src/client/slot-contract.ts": "78e135d0d64420ab8a40d603909582bea13aa060ddd1e84095e7340ad6ef3487",
+    "packages/client/ui-slots/src/client/index.ts": "785610b8d2ade53bde41ab16533b1672b0834577c3ebf5e34c764743a83f4330",
+    "packages/client/ui-user-questions/src/client/contract/slots.ts": "130bffc3e8418adcbf4cbbab3598dcaaa1d760e0ee157aead1a5c2ec01e25959",
+    "packages/client/ui-user-questions/src/client/index.ts": "4201031cab2d7e4ef84e9a0cd2734c33b077457c6efd656ce2f38fc942977ab2",
+    "packages/client/ui-workspace/src/client/navigation.ts": "7e7991e573ffc8d118ec5837d3766a45ae8aba96185f182ad857e569638b5eea",
+    "packages/computer-use/app-cast/src/client/mount.ts": "735bbc75eb9d29824bcadcddf6ec6b1d78a30be3a79e89096e8329e0adb23f57",
+    "packages/computer-use/app-cast/src/index.ts": "637b7e31ba59d63e864a1d65b19f06c7c1cdbe8f78ad158d0ab26ca53e5484ad",
+    "packages/computer-use/app-cast/src/types.ts": "b692f96a50c6c1897d0843a39b494f71b6309f9b25180ec97fac0cd18cf0af6b",
+    "packages/computer-use/cua/src/client/ApplicationApproval.tsx": "69e4951e54581f472c25059efacaad8c9840a99f8ed45e1f5f5038f5c5b4733f",
+    "packages/core/agent-loop/src/agent.ts": "6e898110ede40ecd996d4a2fdc3441a8b4318b5a89ce8f90af521de4b93d3ae2",
+    "packages/core/agent-loop/src/index.ts": "e3b6cac8c83e6d801266d3128e47bfbb4ad02b16bb260530603048d60d4e53b6",
+    "packages/core/agent/src/index.ts": "e765e424641cb0dac2c0fc55d292608aba672dae428fc9ccd4fa0069fefcce7a",
+    "packages/core/session-data/src/data.ts": "b810803787dc7ce2c1fcd7c3b64229c445aeea6af1a6430181792841e4e2a677",
+    "packages/core/session-store/src/index.ts": "2a658f093f5c3273633df6d002de219c961f85bb6299724d68e4d27900c336fa",
+    "packages/core/tool-registry-native/src/index.ts": "07897de7605c1010a8962c729e23e171fb71ea993cd32e831f9b10080d9cd377",
+    "packages/core/tools/src/index.ts": "4539fa609091eda4c7ec3afea5d7d25da0b8ebd5096ef8a4512e1916f6f48047",
+    "packages/core/tools/src/json-schema.ts": "13deffdfd34539e23706b0fde235991da45b2f07c5c18dbbf3ca734c1da0c788",
+    "packages/core/tools/src/registry.ts": "6bb812802cbbf122cee44e116058dd22f2e97c9c66916007c06e1300234b34a8",
+    "packages/core/tools/src/step.ts": "db6352333effca7fbc23a93702fa55a174608416899eaab2572e255d10b64a2b",
+    "packages/experimental/liveshare/src/endpoint-classification.ts": "e057b8e6eb2c44f964d5e6cd103e0ea8e446989deed92984011dccb287b8ad95",
+    "packages/host/webserver/src/index.ts": "bf77537d4cd43a58d2aace2b9ed88fce3da14a727252404818d988724aa8f0d2",
+    "packages/interaction/user-questions/src/index.ts": "0a895aff7382b678ff73dc8a8de4753c991926f4a208775bb50a6f47cc3efd64",
+    "packages/interaction/user-questions/src/question-deadline.ts": "fcd7f2d4a2ec010e757ecbdcd1f2b8df020245c0e8f8e25b3a4ba932d86c539d",
+    "packages/interaction/user-questions/src/timed-wait.ts": "adc8a7ac7d079a8d468a0607329aec6025865ff366482790cf62edeb269c61ae",
+    "packages/interaction/user-questions/src/types.ts": "1bd016fd4c173f50aa7205610695dca3a3d26a459ad216f3621e124ffce3f4bd",
+    "packages/preset/agent-preset-registry/src/session.ts": "46d6c67dc5864f5cab6a4337baad85c9b5825cc81797a362b09a2edfb2c014e1",
+    "packages/session/session-projection-cache/src/index.ts": "ab44650d48a8ac9792c042806e2033b6c70651b6da61f69169fb6b3801f599e2",
+    "packages/session/session-projection/src/index.ts": "6e59fe4b3a04d59d46cb0d7ba8caf51c0ceecd373c38eb15a79d1fd72d8639b3",
+    "packages/util/values/src/index.ts": "93d7d5c6a0bf14442534226ca127308ffb4bf9dae297ed6e5f435603c9fd30a5",
+    "vendor/timer/src/index.ts": "abea90efa55dadef02ea7ef7810d5f1a578bacf1db78f0d376548efdde4875cc"
+  },
+  "reviewedContracts": {
+    "client:sessions.retain": {
+      "source": "packages/api/session-controller/src/client/contract/sessions.ts",
+      "message": "使用持有的会话引用，按作用域结束时机调用 release()。"
+    },
+    "client:slots.register": {
+      "source": "packages/client/ui-plugin-manager/src/client/slot-contract.ts",
+      "message": "新版侧栏插件页改用 plugins.tab。兼容旧宿主时按已声明的槽位选择一次注册。"
+    },
+    "client:uiWorkspace.startSession": {
+      "source": "packages/client/ui-conversation/src/client/input/facade.ts",
+      "message": "已有草稿默认保留。whenDraftExists 优先于 clearPreviousDraft，启动调用本身不能证明草稿已应用。"
+    },
+    "host:agentLoop.createAgent": {
+      "source": "packages/core/agent-loop/src/index.ts",
+      "message": "已改为私有方法。改用拥有该生命周期的 ctx.agents.create()，由调用方管理返回的 AgentHandle。"
+    },
+    "host:agentLoop.createFromData": {
+      "source": "packages/core/agent-loop/src/index.ts",
+      "message": "已改为私有方法。改用拥有该生命周期的 ctx.agents.createFromData()，由调用方管理返回的 AgentHandle。"
+    },
+    "host:agentLoop.resume": {
+      "source": "packages/core/agent-loop/src/index.ts",
+      "message": "已改为私有方法。改用拥有该生命周期的 ctx.agents.resume()，由调用方管理返回的 AgentHandle。"
+    },
+    "host:agents.create": {
+      "source": "packages/core/agent/src/index.ts",
+      "message": "使用调用方的 ctx.agents 获取 AgentHandle。setup 在发布前完成作用域配置，调用方负责释放句柄。"
+    },
+    "host:agents.createFromData": {
+      "source": "packages/core/agent/src/index.ts",
+      "message": "使用调用方的 ctx.agents 获取 AgentHandle。setup 在发布前完成作用域配置，调用方负责释放句柄。"
+    },
+    "host:agents.get": {
+      "source": "packages/core/agent/src/index.ts",
+      "message": "get(id) 只查找当前 Agent。agent/request 回调中的 Agent 归属和会话生命周期需单独核对。"
+    },
+    "host:agents.resume": {
+      "source": "packages/core/agent/src/index.ts",
+      "message": "使用调用方的 ctx.agents 获取 AgentHandle。setup 在发布前完成作用域配置，调用方负责释放句柄。"
+    },
+    "host:appCastOverlays.register": {
+      "source": "packages/computer-use/app-cast/src/index.ts",
+      "message": "每个叠层 key 只能有一个来源。watch 返回取消订阅函数。通过 changed 发布标量字段组成的 data 和可选 rect，传 undefined 可隐藏叠层。卸载时释放注册。"
+    },
+    "host:connection.requestRejection": {
+      "source": "packages/client/connection/src/rpc.ts",
+      "message": "requestRejection 已移除。HTTP 路由启用强制鉴权并检查处理器收到的 peer，独立准入检查使用 connection.admit。"
+    },
+    "host:deepseekAccount.rejectToken": {
+      "source": "packages/account/deepseek-account/src/index.ts",
+      "message": "已改为私有方法。改用 ctx.deepseekAuth.authorize(request, signal)，通过返回的授权对象处理拒绝，避免自行传递令牌。"
+    },
+    "host:deepseekAccount.resolveToken": {
+      "source": "packages/account/deepseek-account/src/index.ts",
+      "message": "已改为私有方法。改用 ctx.deepseekAuth.authorize(request, signal)，通过返回的授权对象处理拒绝，避免自行传递令牌。"
+    },
+    "host:deepseekAuth.authorize": {
+      "source": "packages/account/deepseek-auth/src/index.ts",
+      "message": "按候选顺序取得首个可用授权。请处理无可用凭据、撤销和拒绝，不记录授权头。"
+    },
+    "host:sessionProjectionCache.cachedPredecessorTitle": {
+      "source": "packages/session/session-projection-cache/src/index.ts",
+      "message": "缓存读取门面已移除。按用途改用 sessionData.getStatesFromCache 或 sessionProjections.getProjectionsFromCache。"
+    },
+    "host:sessionProjectionCache.cachedSnapshot": {
+      "source": "packages/session/session-projection-cache/src/index.ts",
+      "message": "缓存读取门面已移除。按用途改用 sessionData.getStatesFromCache 或 sessionProjections.getProjectionsFromCache。"
+    },
+    "host:sessionProjectionCache.coldSnapshot": {
+      "source": "packages/session/session-projection-cache/src/index.ts",
+      "message": "缓存读取门面已移除。按用途改用 sessionData.getStatesFromCache 或 sessionProjections.getProjectionsFromCache。"
+    },
+    "host:sessionProjectionCache.hydratePrepared": {
+      "source": "packages/session/session-projection-cache/src/index.ts",
+      "message": "缓存读取门面已移除。按用途改用 sessionData.getStatesFromCache 或 sessionProjections.getProjectionsFromCache。"
+    },
+    "host:sessionProjections.cachedSnapshot": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessionProjections.checkpoint": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessionProjections.hydrate": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessionProjections.register": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "注册依赖 sessionData。等待注册完成后再发布使用方，stateVersion 必须为非负安全整数。"
+    },
+    "host:sessionProjections.restore": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessionProjections.restoreFloor": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessionProjections.snapshot": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "已弃用，仍可调用。可改用 getProjections(subject, keys) 读取会话或只读数据的投影视图。"
+    },
+    "host:sessionProjections.snapshotData": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "已弃用，仍可调用。可改用 getProjections(subject, keys) 读取会话或只读数据的投影视图。"
+    },
+    "host:sessionProjections.viewCheckpoint": {
+      "source": "packages/session/session-projection/src/index.ts",
+      "message": "旧的投影状态入口已移除。状态归 ctx.sessionData，客户端视图用 getProjections 或 getProjectionsFromCache。"
+    },
+    "host:sessions.create": {
+      "source": "packages/core/session-store/src/index.ts",
+      "message": "旧的 create(id, options) 已移除。先用 ctx.sessionData.create() 构建可写数据，再用 ctx.sessions.prepare(data, options) 创建会话。"
+    },
+    "host:sessions.fork": {
+      "source": "packages/core/session-data/src/data.ts",
+      "message": "旧的 sessions.fork 已移除。改用 parentData.fork(childId, { at, meta })，明确指定截断位置。"
+    },
+    "host:sessions.prepare": {
+      "source": "packages/core/session-store/src/index.ts",
+      "message": "首参改为可写 SessionData，请核对是否仍传入旧的会话 ID。"
+    },
+    "host:tools.definitions": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧工具集合 API 已移除。用 ToolStep.capture(ctx.tools, agent) 捕获当步声明，PTC 根只声明 run_code。"
+    },
+    "host:tools.executable": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧工具集合 API 已移除。用 ToolStep.capture(ctx.tools, agent) 捕获当步声明，PTC 根只声明 run_code。"
+    },
+    "host:tools.execute": {
+      "source": "packages/core/tools/src/registry.ts",
+      "message": "按当前 Agent 和 toolStep 传入工具批次。Native 直接调用工具，PTC 通过 run_code 调用绑定并用 inspect 输出结果。"
+    },
+    "host:tools.register": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "已移除 register(tool, { when }) 的条件激活方式。用 AgentToolRegistry 和 include() 提供按 Agent 更新的注册项。"
+    },
+    "host:tools.resolve": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧工具集合 API 已移除。用 ToolStep.capture(ctx.tools, agent) 捕获当步声明，PTC 根只声明 run_code。"
+    },
+    "host:tools.schemas": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧工具集合 API 已移除。用 ToolStep.capture(ctx.tools, agent) 捕获当步声明，PTC 根只声明 run_code。"
+    },
+    "host:tools.selectExecutor": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧执行器 API 已移除。通过 ctx.tools.setRoot(registry) 指定根注册表，按 Agent 作用域选择。"
+    },
+    "host:tools.setExecutor": {
+      "source": "packages/core/tools/src/index.ts",
+      "message": "旧执行器 API 已移除。通过 ctx.tools.setRoot(registry) 指定根注册表，按 Agent 作用域选择。"
+    },
+    "host:userQuestions.ask": {
+      "source": "packages/interaction/user-questions/src/index.ts",
+      "message": "阻塞式 ask 的 timeoutMs 与 wait 互斥。超时按 ASK_TIMED_OUT 处理，调用方取消按 ASK_ABORTED 处理。宿主返回回答前仍会检查到期与取消，超时只结束本次提问。"
+    },
+    "host:userQuestions.askTimed": {
+      "source": "packages/interaction/user-questions/src/index.ts",
+      "message": "askTimed 的前台等待时长是第三个参数。请求对象不传 wait 或 timeoutMs。等待到期返回 pending，可稍后回答。"
+    },
+    "host:userQuestions.attachWait": {
+      "source": "packages/interaction/user-questions/src/timed-wait.ts",
+      "message": "attachWait 用 callId 接管前台等待。最后一个接管方离开时宿主按原截止时间恢复计时。阻塞式提问另用 watchTimeout 和 holdTimeout。"
+    },
+    "host:userQuestions.holdTimeout": {
+      "source": "packages/interaction/user-questions/src/index.ts",
+      "message": "holdTimeout 使用所属 Agent 和 timeout.id。成功后永久取消本次超时，提问仍可回答。返回 false 时勿假定倒计时已取消。"
+    },
+    "host:userQuestions.watchTimeout": {
+      "source": "packages/interaction/user-questions/src/question-deadline.ts",
+      "message": "用 timeout.id 观察阻塞提问。只读 remainingMs 或 held，观察和断开连接都不会暂停计时。请求已结束时可能没有事件。"
+    }
+  },
+  "interactionNotices": {
+    "chat": {
+      "source": "packages/core/tool-registry-native/src/index.ts",
+      "message": "Web、Desktop 和 SDK 的内置 chat 只提供可用的 web_search 和 web_fetch。compat_check 返回 UNKNOWN_TOOL 时，请新建 standard 会话重试。自定义预设和恢复的会话需核对实际工具列表。"
+    },
+    "questionEvent": {
+      "source": "packages/interaction/user-questions/src/types.ts",
+      "message": "阻塞提问事件可能携带 timeout.id。前台等待使用 wait.callId，两者互斥，也可能都没有。勿将超时视为用户同意。"
+    },
+    "approvalCard": {
+      "source": "packages/client/ui-approval/src/client/contract/slots.ts",
+      "message": "conversation.approval.card 的 rejectCountdown 可省略。提供时须含 remainingMs 和 onClear。交互时请求取消超时，仍需用户明确决定。"
+    },
+    "questionCard": {
+      "source": "packages/client/ui-user-questions/src/client/contract/slots.ts",
+      "message": "提问快照的 autoReject 可省略。显示 remainingMs，交互时调用 hold 请求取消超时。前台等待另用 countdown。"
+    },
+    "overlay": {
+      "source": "packages/computer-use/app-cast/src/client/mount.ts",
+      "message": "app-cast.overlay 的 key 必须与宿主来源匹配。组件接收 data、width、height 和 frameRate，自行校验 data 的字段。投屏状态可省略 overlays。"
+    }
+  },
+  "comparison": {
+    "baseline": "0.3.0-rc.4",
+    "unchanged": [
+      "host and client generated TypeScript catalogues",
+      "reviewed interaction and migration sources"
+    ]
+  },
+  "scope": "Exact reviewed API contracts only. Shell tool execution is assessed separately."
+}

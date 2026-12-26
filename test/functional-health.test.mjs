@@ -1302,3 +1302,168 @@ test(
     }
   },
 );
+
+test("HTTP distinguishes transport failures, timeouts and invalid response assertions without leaking bodies", async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === "/slow") return;
+    if (req.url === "/drop") return req.socket.destroy();
+    if (req.url === "/partial") {
+      res.writeHead(200, { "Content-Length": "99" });
+      res.write("x");
+      setTimeout(() => res.destroy(), 30);
+      return;
+    }
+    if (req.url === "/down") res.statusCode = 503;
+    res.end(
+      { "/bad": "private-body", "/missing": "{}", "/wrong": '{"ready":false}' }[
+        req.url
+      ] ?? '{"ready":true}',
+    );
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const rows = await health.executeFunctionalChecks(
+      ["slow", "drop", "partial", "bad", "missing", "wrong", "down", "ok"].map(
+        (id) => ({ ...declaration().checks[0], id, path: "/" + id }),
+      ),
+      { origin: "http://127.0.0.1:" + server.address().port },
+    );
+    assert.deepEqual(
+      rows.map(({ evidence: e }) => e.error ?? e.reason ?? "pass"),
+      [
+        "HTTP request timed out",
+        "HTTP request failed",
+        "Incomplete HTTP response",
+        "invalid-json",
+        "missing-pointer",
+        "unexpected-value",
+        "service-unavailable",
+        "pass",
+      ],
+    );
+    assert.doesNotMatch(JSON.stringify(rows), /private-body/);
+    for (const row of rows.slice(3)) {
+      const result = sampleResult();
+      result.checks = [{ ...row, id: "ready" }];
+      if (row.status === "failed") result.status = "tested-failed";
+      assert.equal(contract.validateFunctionalHealthResult(result).valid, true);
+      result.checks[0].evidence.reason = "render-error";
+      assert.equal(
+        contract.validateFunctionalHealthResult(result).valid,
+        false,
+      );
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test("enhanced DOM imports require matching availability and page evidence", () => {
+  const r = sampleResult();
+  r.declaration.checks = [
+    {
+      type: "dom",
+      id: "control",
+      path: "/",
+      selector: "button",
+      minCount: 1,
+      maxCount: 1,
+      requireAvailable: true,
+      readySelector: "main",
+    },
+  ];
+  const evidence = {
+    count: 1,
+    availableCount: 1,
+    pageState: "ready",
+    elapsedMs: 5,
+  };
+  r.checks = [{ id: "control", type: "dom", status: "pass", evidence }];
+  assert.equal(contract.validateFunctionalHealthResult(r).valid, true);
+  for (const bad of [
+    { availableCount: 0 },
+    { availableCount: 2 },
+    { pageState: "loading-timeout" },
+    { pageState: "render-error" },
+    { availableCount: undefined },
+  ]) {
+    const copy = structuredClone(r);
+    Object.assign(copy.checks[0].evidence, bad);
+    assert.equal(contract.validateFunctionalHealthResult(copy).valid, false);
+  }
+  for (const bad of [
+    { readySelector: "a; alert(1)" },
+    { errorSelector: " " },
+    { requireAvailable: "yes" },
+  ]) {
+    const copy = structuredClone(r.declaration);
+    Object.assign(copy.checks[0], bad);
+    assert.equal(contract.validateFunctionalManifest(copy).valid, false);
+  }
+});
+
+test(
+  "owned Chrome rechecks readiness and control availability on each new document",
+  { skip: process.env.DSC_SLOW !== "1" },
+  async () => {
+    const pages = [
+      '<script>setTimeout(()=>document.body.innerHTML="<main><button>Ok</button></main>",150)</script>',
+      "<main></main>",
+      '<main><button disabled>Disabled</button><button hidden>Hidden</button><div inert><button>Inert</button></div><button aria-disabled="true">Blocked</button></main>',
+      "<aside>Render failed</aside>",
+      "<div>Loading</div>",
+      "<main><button>Recovered</button></main>",
+    ];
+    const server = http.createServer((req, res) => {
+      res.writeHead(200, {
+        "Content-Type": "text/html",
+        "Cache-Control": "no-store",
+      });
+      res.end(
+        "<!doctype html><body>" +
+          (req.url === "/" ? pages.shift() : "") +
+          "</body>",
+      );
+    });
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    let chrome, dom;
+    try {
+      const { launchChromePipe } = await import("../lib/debugger.mjs");
+      chrome = await launchChromePipe(chromePath, { timeoutMs: 5000 });
+      const origin = "http://127.0.0.1:" + server.address().port;
+      dom = await runtime.createFunctionalDom(chrome, origin);
+      const rows = await health.executeFunctionalChecks(
+        pages.map((_, i) => ({
+          type: "dom",
+          id: "control" + i,
+          path: "/",
+          selector: "button",
+          minCount: 1,
+          maxCount: 4,
+          requireAvailable: true,
+          readySelector: "main",
+          errorSelector: "aside",
+        })),
+        { origin, dom },
+      );
+      assert.deepEqual(
+        rows.map((r) => r.evidence.reason ?? r.evidence.error ?? r.status),
+        [
+          "pass",
+          "missing-control",
+          "unavailable-control",
+          "render-error",
+          "loading-timeout",
+          "pass",
+        ],
+      );
+      assert.equal(rows[2].evidence.availableCount, 0);
+    } finally {
+      await dom?.close();
+      await chrome?.close();
+      server.closeAllConnections();
+      server.close();
+    }
+  },
+);

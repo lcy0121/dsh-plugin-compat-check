@@ -138,7 +138,12 @@ test("owned PTC fixture mounts composition during unpublished Agent setup", asyn
   assert.equal(disposed, 1);
 });
 
-for (const hostVersion of ["0.3.0-rc.2", "0.3.0-rc.3"])
+for (const hostVersion of [
+  "0.3.0-rc.2",
+  "0.3.0-rc.3",
+  "0.3.0-rc.4",
+  "0.3.0-rc.5",
+])
   test(
     hostVersion +
       " registry evidence is explicit for both roots, the skill and each reload state",
@@ -147,7 +152,7 @@ for (const hostVersion of ["0.3.0-rc.2", "0.3.0-rc.3"])
         "../tools/issue023-acceptance.mjs"
       );
       const { TOOL_VERSION: version } = await import("../lib/version.mjs");
-      const target = hostVersion === "0.3.0-rc.3" ? "0.3.0-rc.2" : "0.3.0-rc.3";
+      const target = hostVersion !== "0.3.0-rc.2" ? "0.3.0-rc.2" : "0.3.0-rc.3";
       const receipt = {
         mode: "registry",
         hostVersion,

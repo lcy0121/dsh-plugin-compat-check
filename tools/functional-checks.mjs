@@ -3,6 +3,7 @@ import http from "node:http";
 import {
   FUNCTIONAL_HEALTH_LIMITS as LIMITS,
   validateFunctionalManifest,
+  functionalFailure,
 } from "../lib/functional-health-contract.mjs";
 
 function originUrl(origin) {
@@ -44,11 +45,13 @@ function readHttp(url, { signal, headers }) {
         reject(Error("Redirect refused"));
         return;
       }
+      res.on("aborted", () => reject(Error("Incomplete HTTP response")));
       res.on("data", (chunk) => {
         bytes += chunk.length;
-        if (bytes > LIMITS.responseBytes)
-          req.destroy(Error("Response exceeds byte budget"));
-        else chunks.push(chunk);
+        if (bytes > LIMITS.responseBytes) {
+          reject(Error("Response exceeds byte budget"));
+          req.destroy();
+        } else chunks.push(chunk);
       });
       res.on("end", () =>
         resolve({
@@ -100,16 +103,30 @@ export async function executeFunctionalChecks(
     const started = Date.now();
     try {
       signal?.throwIfAborted();
-      let passed, evidence;
+      let evidence;
       if (check.type === "http") {
+        const deadline = AbortSignal.timeout(LIMITS.requestMs);
         const response = await readHttp(new URL(check.path, origin), {
           headers,
-          signal: AbortSignal.any([
-            ...(signal ? [signal] : []),
-            AbortSignal.timeout(LIMITS.requestMs),
-          ]),
+          signal: AbortSignal.any([...(signal ? [signal] : []), deadline]),
+        }).catch((error) => {
+          if (signal?.aborted) throw Error("HTTP request cancelled");
+          if (deadline.aborted || error.message === "HTTP request timed out")
+            throw Error("HTTP request timed out");
+          if (
+            [
+              "Redirect refused",
+              "Response exceeds byte budget",
+              "Incomplete HTTP response",
+            ].includes(error.message)
+          )
+            throw error;
+          throw Error(
+            error.code?.startsWith("HPE_")
+              ? "Malformed HTTP response"
+              : "HTTP request failed",
+          );
         });
-        passed = response.status === check.status;
         evidence = {
           httpStatus: response.status,
           responseBytes: response.bytes,
@@ -122,22 +139,28 @@ export async function executeFunctionalChecks(
               check.json.pointer,
             );
             matches = found.found && Object.is(found.value, check.json.equals);
+            if (!matches)
+              evidence.jsonIssue = found.found
+                ? "unexpected-value"
+                : "missing-pointer";
           } catch {
-            /* Non-JSON is a failed declared JSON expectation, not a tool failure. */
+            evidence.jsonIssue = "invalid-json";
           }
           evidence.jsonMatched = matches;
-          passed &&= matches;
         }
       } else {
         if (!dom) throw Error("Owned Chrome required for DOM check");
-        const count = await dom.count(check);
-        passed = count >= check.minCount && count <= check.maxCount;
-        evidence = { count };
+        evidence =
+          check.requireAvailable || check.readySelector || check.errorSelector
+            ? await dom.inspect(check)
+            : { count: await dom.count(check) };
       }
+      const reason = functionalFailure(check, evidence);
+      if (reason) evidence.reason = reason;
       results.push({
         id: check.id,
         type: check.type,
-        status: passed ? "pass" : "failed",
+        status: reason ? "failed" : "pass",
         evidence: { ...evidence, elapsedMs: Date.now() - started },
       });
     } catch (error) {

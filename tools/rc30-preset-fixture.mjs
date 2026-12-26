@@ -39,7 +39,8 @@ async function check(ctx, { hostModule, hostVersion, cwd, mode }) {
   const custom = mode === "custom";
   const restored = mode === "resumed";
   const seed = mode === "seed" || custom;
-  const limited = hostVersion === "0.3.0-rc.3" && !custom;
+  const limited =
+    ["0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"].includes(hostVersion) && !custom;
   const receipt = { hostVersion, mode };
   const sample = sampleServices(ctx, services, { dshVersion: hostVersion });
   assert.equal(sample.sampling.truncated, false);

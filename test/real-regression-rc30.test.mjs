@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { createRegression } from "../tools/real-regression.mjs";
-import { rc30BusinessPlan } from "../tools/business-rc30.mjs";
+import { rc30BusinessPlan, registryCohort } from "../tools/business-rc30.mjs";
 import {
   insertDocument,
   editorFeatures,
@@ -14,7 +14,9 @@ import {
 const prior = createRegression("0.2.2-rc.5");
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-for (const version of ["0.3.0-rc.2", "0.3.0-rc.3"]) {
+const targets = ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"];
+
+for (const version of targets) {
   const regression = createRegression(version);
   const { manifest } = regression;
   test(
@@ -22,6 +24,10 @@ for (const version of ["0.3.0-rc.2", "0.3.0-rc.3"]) {
       " pins published action paths and keeps old installation failures separate",
     () => {
       assert.equal(manifest.dshVersion, version);
+      assert.equal(
+        manifest.catalogueFile,
+        `rules/dsh-api-catalog-${version}.json`,
+      );
       assert.equal(
         manifest.catalogueHash,
         sha(
@@ -138,24 +144,28 @@ for (const version of ["0.3.0-rc.2", "0.3.0-rc.3"]) {
   );
 }
 
-test("rc.3 holds all rc.2 samples fixed against its own catalogue", () => {
-  const old = createRegression("0.3.0-rc.2").manifest;
-  const next = createRegression("0.3.0-rc.3").manifest;
-  assert.equal(
-    next.cohortSha256,
-    sha(
-      fs.readFileSync(
-        new URL(
-          "../tools/real-regression-manifest-rc30-2.json",
-          import.meta.url,
-        ),
-      ),
-    ),
+test("each later registry host binds its own catalogue directly to the unchanged rc.2 plan", () => {
+  const old = registryCohort(targets[0]);
+  const digest = sha(
+    fs.readFileSync(new URL("../tools/" + old.file, import.meta.url)),
   );
-  assert.deepEqual(next.suites, old.suites);
-  assert.deepEqual(next.budgets, old.budgets);
-  assert.notEqual(next.catalogueHash, old.catalogueHash);
-  assert.throws(() => createRegression("0.3.0-rc.4"), /reviewed exact/);
+  const hashes = new Set([old.manifest.catalogueHash]);
+  for (const version of targets.slice(1)) {
+    const { file, manifest, sources } = registryCohort(version);
+    assert.deepEqual(sources, [old.file, file]);
+    assert.equal(manifest.cohortSha256, digest);
+    for (const key of ["suites", "budgets", "holdoutSelection"])
+      assert.deepEqual(manifest[key], old.manifest[key]);
+    hashes.add(manifest.catalogueHash);
+  }
+  assert.equal(hashes.size, targets.length);
+  for (const version of [
+    "0.3.0-rc.1",
+    "0.3.0-rc.6",
+    "0.3.0",
+    "0.3.0-rc.5+build",
+  ])
+    assert.throws(() => createRegression(version), /reviewed exact/);
 });
 
 test("editor input drives native Enter for every line including the final empty line", async () => {

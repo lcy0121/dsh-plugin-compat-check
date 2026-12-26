@@ -1,7 +1,11 @@
 /** Browser-only market controls. Navigation readiness never requires a business action. */
 import { businessOutcome } from "./business-metrics.mjs";
 // Serialized into the owned browser; do not capture Node state here.
-export function marketNavigationStep(tab, sidebarEntry = false) {
+export function marketNavigationStep(
+  tab,
+  sidebarEntry = false,
+  awaitWelcome = false,
+) {
   const visible = (e) =>
     e &&
     e.isConnected &&
@@ -15,13 +19,14 @@ export function marketNavigationStep(tab, sidebarEntry = false) {
   const cont = button("继续");
   if (cont) {
     cont.click();
-    return false;
+    return awaitWelcome ? "continued" : false;
   }
   const root = [...document.querySelectorAll("[data-dsh-market-root]")].find(
     (e) => visible(e) && e.dataset.dshMarketTab,
   );
   if (visible(root)) {
     if (root.dataset.dshMarketTab === tab) {
+      if (awaitWelcome) return false;
       // The independently identified card is ready even if its business controls are absent.
       return [
         ...root.querySelectorAll(
@@ -109,10 +114,17 @@ export async function openMarketDocument(driver, url, tab) {
       [...reads.values()].every((read) => read.status === 200 && read.finished)
     );
   };
-  const navigateToCard = () =>
-    evalx(
-      `(${marketNavigationStep})(${JSON.stringify(tab)},${Boolean(sidebarEntry)})`,
+  // A new 1.88 profile mounts its notice asynchronously, after the first
+  // installed-state read. Do not score the inert card beneath it.
+  let awaitWelcome = Boolean(driver.firstMarketVisit);
+  const navigateToCard = async () => {
+    const step = await evalx(
+      `(${marketNavigationStep})(${JSON.stringify(tab)},${Boolean(sidebarEntry)},${awaitWelcome})`,
     );
+    if (step !== "continued") return step;
+    awaitWelcome = false;
+    return false;
+  };
   let sawCard = false;
   try {
     await poll(async () => {
@@ -227,6 +239,30 @@ export async function marketCases(driver, features) {
       const desired = note ? "business-note-" + phase.id : phase.favorite;
       const route = note ? "/dsh-market/note" : "/dsh-market/favorite";
       await openMarket(tab);
+      // Retain only this fixture's own value. Missing state cannot prove that
+      // removing a favorite succeeded, even if its expected value is false.
+      const readValue = () => {
+        const state = disk();
+        if (!note) {
+          if (Array.isArray(state.favorites))
+            return state.favorites.includes(entry.url);
+          // dshmarket 1.88.2 omits an empty favorites array on disk.
+          // Distinguish a saved empty list from a missing or malformed file.
+          return !Object.hasOwn(state, "favorites") &&
+            Array.isArray(state.disabled) &&
+            Array.isArray(state.groupOrder) &&
+            state.groups &&
+            typeof state.groups === "object" &&
+            !Array.isArray(state.groups)
+            ? false
+            : null;
+        }
+        const value = state.notes?.["dsh-plugin-compat-check"];
+        return marketPhases.some((p) => value === "business-note-" + p.id)
+          ? value
+          : null;
+      };
+      const before = readValue();
       const initiallyAvailable = await evalx(
         `(${marketControl})(${JSON.stringify(feature.id)},'observe')`,
       );
@@ -273,10 +309,9 @@ export async function marketCases(driver, features) {
           );
         }
       }
-      const state = disk();
-      const persisted = note
-        ? state.notes?.["dsh-plugin-compat-check"] === desired
-        : (state.favorites || []).includes(entry.url) === desired;
+      const stored = readValue();
+      const persisted =
+        actionAvailable && before !== desired && stored === desired;
       const controlAfterReload = await evalx(
         `(${marketControl})(${JSON.stringify(feature.id)},'observe')`,
       );
@@ -295,12 +330,21 @@ export async function marketCases(driver, features) {
         actionAvailable,
         ...(response ? { requestStatus: response.status } : {}),
         persisted,
-        uiAfterReload: Boolean(controlAfterReload && valueVisible),
+        uiAfterReload: Boolean(
+          actionAvailable && controlAfterReload && valueVisible,
+        ),
       };
       rows.push({
         caseId,
         featureId: feature.id,
         control: phase.control,
+        marketEvidence: {
+          requested: desired,
+          before,
+          stored,
+          controlAfterReload: actionAvailable && controlAfterReload,
+          valueVisible: actionAvailable && valueVisible,
+        },
         action:
           "Target-card action and fresh reload, with independent durable-state observation",
         expected:

@@ -204,7 +204,7 @@ try {
       // The public 0.2.8 package predates the rc.3 catalogue.
       assert.equal(
         data.report.catalog.verified,
-        version === TOOL_VERSION || hostVersion !== rc3,
+        version === TOOL_VERSION || [rc2, "0.2.2-rc.5"].includes(hostVersion),
       );
       step.verified = data.report.catalog.verified;
       if (version === TOOL_VERSION) {
@@ -214,7 +214,14 @@ try {
           CATALOG_REFERENCES.find((c) => c.version === hostVersion).sha256,
         );
         step.catalog = data.report.catalog.sha256;
-        const target = hostVersion === rc2 ? rc3 : rc2;
+        const target =
+          hostVersion === rc2
+            ? rc3
+            : hostVersion === "0.3.0-rc.5"
+              ? "0.3.0-rc.4"
+              : hostVersion === "0.3.0-rc.4"
+                ? "0.3.0-rc.5"
+                : rc2;
         const preview = await get(
           "upgrade-preview?currentVersion=" +
             hostVersion +

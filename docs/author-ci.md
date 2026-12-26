@@ -1,8 +1,8 @@
 # 插件作者 CI
 
-用本分支的 **0.2.9** 源码工具检查准备交付的插件目录。检查器离线复制一次，逐版分析同一份代码，不安装或执行目标，不读用户 profile、不写基线。通过只表示满足所选策略。
+**0.2.9** 源码工具离线复制一次交付目录，逐版分析同一份代码，不安装或执行目标，不读用户 profile、不写基线。通过只表示满足所选策略。
 
-在检查器仓库根目录安装依赖，替换下方的 `./dist-plugin`。目录须含交付代码和 `package.json`，写明第三方 npm 包名、精确版本及对象形式的 `dsh`。不要把开发用 `node_modules` 或输出报告放进待扫目录。链接和特殊文件会被拒绝。
+在检查器仓库根目录运行，替换 `./dist-plugin`。交付目录须含插件代码和 `package.json`，写明第三方 npm 包名、精确版本及对象形式的 `dsh`。移出开发用 `node_modules` 和报告。链接和特殊文件会被拒绝。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -10,10 +10,10 @@ node tools/author-ci.mjs --package ./dist-plugin > compatibility.json
 node tools/author-ci.mjs --report compatibility.json --format html > compatibility.html
 ```
 
-默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`。静态检查可用 Node 22.19.0。用 `--versions` 选择子集，未知、重复或超过 10 个版本退出 3。
+默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`。静态检查可用 Node 22.19.0。用 `--versions` 选择子集，未知、重复或超过 12 个版本退出 3。
 
 ```sh
-node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.2,0.3.0-rc.3
+node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.4,0.3.0-rc.5
 ```
 
 ## 门禁策略
@@ -33,7 +33,7 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.2,0.3.0-rc.
 
 发现须同时命中严重度和确定性才触发策略。`mode` 改为 `new` 时还须指定 `--previous reviewed.json`。新旧报告须包名、工具版本、规则与目录摘要、DSH 版本集合一致，允许插件版本和源码变化。
 
-`new` 逐项抵扣旧发现，匹配类别、服务、方法、位置、严重度和确定性。位置移动、等级变化或多出同类发现都会重新计入。原始风险和当前覆盖限制仍在报告中。九版报告可单独回放，十版比较须另审十版基线。
+`new` 逐项抵扣旧发现，匹配类别、服务、方法、位置、严重度和确定性。位置移动、等级变化或多出同类发现都会重新计入。原始风险和当前覆盖限制仍在报告中。旧报告可单独回放，十二版比较须另审十二版基线。
 
 ## 输出和退出码
 
@@ -57,20 +57,20 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.2,0.3.0-rc.
 | 资源 | 上限 |
 |---|---|
 | 快照 | 4096 项、32 层、单文件 2 MiB、合计 16 MiB、10 秒。`package.json` 64 KiB |
-| 矩阵 | 9 版共用 30 秒，worker 代际内存预算 512+64 MiB |
+| 矩阵 | 12 版共用 30 秒，worker 代际内存预算 512+64 MiB |
 | 策略 / 单版紧凑报告 | 64 KiB / 2 MiB |
 | JSON、HTML、SARIF、JUnit 及旧报告输入 | 每份 8 MiB，按 UTF-8 字节计。输出含末尾换行，任一格式超限退出 3 |
 
 作者快照遇超大文件退出 3。[普通检查](guide.md#日常检查与源码交付)可返回部分报告。
 
-2026-12-18 在 macOS、Node 26.15.0 上用 200 个不同调用实测。默认十版耗时 303 ms，显式十版 225 ms，结果一致。JSON、SARIF、JUnit、HTML 分别为 4,858,349、4,842,555、4,097,929、7,492,413 字节。1,500 个调用超出预算，退出 3。
+2026-12-24 在 macOS 用 200 个不同调用实测，默认与显式十二版结果一致。JSON、HTML、SARIF、JUnit 分别为 5,829,757、5,822,233、5,810,667、4,917,169 字节。1,500 个调用超出输出预算，指定 13 版超出矩阵上限，均退出 3。
 
 ## CI接入
 
 将[示例](../examples/author-ci.yml)复制到作者仓库的 `.github/workflows/author-ci.yml`。
 
-1. 手动触发，`tool_ref` 填已审查的公开提交完整 40 位 SHA。示例显式要求十版及 HTML 回放，0.2.8 仅支持九版，会退出 3。
-2. 调整构建和 `SELECTED_PACKAGE`（默认 `dist-plugin`）。作者构建会运行自身脚本，扫描后若重建须重验。
+1. 调整构建和 `SELECTED_PACKAGE`（默认 `dist-plugin`）。构建会运行作者脚本，重建后须重验。
+2. 手动触发，`tool_ref` 填已审查的 0.2.9 公开提交完整 40 位 SHA。示例要求十二版及 HTML 回放。
 3. 归档一次扫描的 JSON、stderr 和退出码，再由同一 JSON 生成 HTML。回放码不一致按 3 阻断，失败也上传证据，保留 7 天。
 
 示例仅用 `workflow_dispatch` 和 `contents: read`，Actions 固定提交，检出不保存凭据，工具按锁文件安装并禁用生命周期脚本。保护策略和基线，避免由待审 PR 自行放宽门禁。分享前核对包名、路径及业务说明，不执行报告中的命令。

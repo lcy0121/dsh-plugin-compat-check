@@ -159,7 +159,13 @@ export function createReportStore({
               }
               if (!current() || signal?.aborted) return;
               latest = accepted;
-              state = { phase: "done", data: accepted, error: null };
+              const recovered =
+                !!(state.error || state.data?.cache?.refreshError) &&
+                accepted.ok &&
+                !accepted.cache?.refreshError &&
+                !accepted.cache?.stale &&
+                !accepted.cache?.refreshing;
+              state = { phase: "done", data: accepted, error: null, recovered };
               notify();
             },
             {
@@ -203,6 +209,10 @@ export function createReportStore({
           return state;
         });
       pending = run;
+      if (force) {
+        state = { ...state, refreshing: true, recovered: false };
+        notify();
+      }
       return run.promise;
     }
     const activate = () => {

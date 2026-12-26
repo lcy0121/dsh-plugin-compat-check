@@ -52,6 +52,7 @@ test("an expired report session explains how to sign in and allows an explicit r
     h.button("重试").props.onClick();
     await h.settle();
     assert.equal(calls, 2);
+    assert.match(h.text(), /报告已恢复/);
     assert.equal(h.rows().length, 4);
     assert.doesNotMatch(h.text(), /HTTP 401/);
   } finally {
@@ -63,6 +64,12 @@ test("panel search and combined verdict/certainty/verification filters change vi
     before = JSON.stringify(data);
   const h = await panelHarness(data);
   change(h, "搜索插件", "broken");
+  const count = h.find(
+    (n) => n.props.role === "status" && h.text(n).includes("显示 2 / 4 个插件"),
+  );
+  assert.equal(count.props["aria-atomic"], true);
+  assert.equal(count.props.tabIndex, 0);
+  assert.equal(count.props["aria-live"], "polite");
   assert.deepEqual(h.rows(), ["@label/broken-client", "@label/broken-service"]);
   change(h, "按结论筛选", "broken");
   assert.deepEqual(h.rows(), ["@label/broken-client"]);

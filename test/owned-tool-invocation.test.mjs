@@ -200,7 +200,12 @@ test("activation receives one captured modelSelection, including Agent route fal
   assert.equal(disposed, 2);
 });
 
-for (const hostVersion of ["0.3.0-rc.2", "0.3.0-rc.3"])
+for (const hostVersion of [
+  "0.3.0-rc.2",
+  "0.3.0-rc.3",
+  "0.3.0-rc.4",
+  "0.3.0-rc.5",
+])
   test(
     hostVersion +
       " captures a single exact step, including a scoped PTC declaration",

@@ -60,7 +60,7 @@ test("the host runtime changes at alpha.2 and excludes Node 25 and pre-releases"
   }
   assert.equal(acceptanceCapabilities("0.3.0-rc.2").registry, true);
   assert.equal(acceptanceCapabilities("0.3.0-rc.3").registry, true);
-  assert.equal(acceptanceCapabilities("0.3.0-rc.4").registry, false);
+  assert.equal(acceptanceCapabilities("0.3.0-rc.6").registry, false);
   assert.equal(acceptanceCapabilities("0.3.0-rc.1").registry, false);
   assert.throws(() => acceptanceTarget("0.3.0-rc.1", "0.3.0-rc.1"), /exact/);
 });

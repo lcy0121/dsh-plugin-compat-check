@@ -231,6 +231,13 @@ function PagedList({ items, label, renderItem, focusIndex, focus }) {
   );
 }
 
+export function SourceLocation({ location }) {
+  return location
+    ? h(Fold, { title: t("源码位置"), framed: false }, () =>
+        h("code", { style: styles.mono }, location.file + ":" + location.line),
+      )
+    : null;
+}
 function Findings(p) {
   var pl = p.plugin;
   if (!pl.findings || pl.findings.length === 0) {
@@ -304,7 +311,7 @@ function Findings(p) {
             ? f.service + "." + f.method
             : f.service
           : t("(包声明)");
-        var loc = f.location ? f.location.file + ":" + f.location.line : "—";
+
         return h(
           "div",
           {
@@ -333,7 +340,7 @@ function Findings(p) {
             " " + (builtin(CATEGORY[f.category]) || f.category) + " ",
           ),
           h("code", { style: styles.mono }, api),
-          h("span", { style: styles.mono }, " @ " + loc),
+
           h(
             "span",
             {
@@ -350,6 +357,7 @@ function Findings(p) {
             },
             f.certainty === "certain" ? t(" [确定]") : t(" [疑似]"),
           ),
+          h(SourceLocation, { location: f.location }),
           f.impact
             ? h(
                 "div",

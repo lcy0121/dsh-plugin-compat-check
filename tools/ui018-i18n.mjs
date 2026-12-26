@@ -2,6 +2,64 @@
 import fs from "node:fs";
 import path from "node:path";
 import { messages } from "../plugin/src/i18n/runtime.mjs";
+// Runs via CDP in the owned host. Resize the mounted panel, keeping live
+// handlers, inherited host styles, and the actual scrolling ancestors.
+function measureReportLayout() {
+  const page = document.querySelector(".compat-page");
+  const primary = page.querySelector(".compat-primary");
+  const table = primary.querySelector('[data-slot="table-container"]');
+  const nav = page.querySelector(".compat-view-nav");
+  const controls = [
+    ...page.querySelectorAll(
+      ".compat-view-nav button, .compat-toolbar :is(input, select, button)",
+    ),
+  ];
+  const visible = (element) => element.getClientRects().length > 0;
+  const action = [...table.querySelectorAll("button[data-review-link]")].find(
+    visible,
+  );
+  const hit = (element) => {
+    const rect = element.getBoundingClientRect();
+    return element.contains(
+      document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      ),
+    );
+  };
+  const font = (element) => parseFloat(getComputedStyle(element).fontSize);
+  const initial = table.scrollLeft;
+  if (action)
+    action.scrollIntoView({
+      block: "center",
+      inline: "center",
+      behavior: "instant",
+    });
+  const result = {
+    width: page.clientWidth,
+    scroll: page.scrollWidth,
+    background: getComputedStyle(primary).backgroundColor,
+    heading: font(primary.querySelector(".compat-title")),
+    body: font(page),
+    controls: controls.length,
+    sizes: [...new Set(controls.map(font))],
+    minHeight: Math.min(
+      ...controls.map((c) => c.getBoundingClientRect().height),
+    ),
+    buttonWrap: [...primary.querySelectorAll("button")].every(
+      (b) => getComputedStyle(b).whiteSpace !== "nowrap",
+    ),
+    navButtons: nav.querySelectorAll("button").length,
+    navReachable: [...nav.querySelectorAll("button")].every(hit),
+    tableWidth: table.clientWidth,
+    tableScroll: table.scrollWidth,
+    actionReachable: !!action && hit(action),
+  };
+  table.scrollLeft = initial;
+  page.scrollIntoView({ block: "start", behavior: "instant" });
+  return result;
+}
+
 export async function verifyUiI18n({
   chrome,
   evalx,
@@ -12,9 +70,13 @@ export async function verifyUiI18n({
   const requireTrue = (value, message) => {
     if (!value) throw Error(message);
   };
+  const visibleHeaders = `[...document.querySelectorAll('.dsc-ui .compat-fold-header')].filter(h=>h.getBoundingClientRect().height>0).map(h=>{
+          const title=h.querySelector('.compat-fold-title').getBoundingClientRect(),toggle=h.querySelector('button').getBoundingClientRect(),fold=h.parentElement,r=fold.getBoundingClientRect();
+          return {centerDelta:Math.abs((title.top+title.bottom-toggle.top-toggle.bottom)/2),inset:title.left-r.left,expectedInset:16+parseFloat(getComputedStyle(fold).borderLeftWidth),framed:!fold.classList.contains('compat-disclosure')};
+        })`;
   const before = await readReport();
   const original = await evalx(
-    `({lang:document.documentElement.lang,preference:document.querySelector('[data-ui-language]').value})`,
+    `({hostClass:document.documentElement.className,theme:document.documentElement.getAttribute("data-theme"),lang:document.documentElement.lang,preference:document.querySelector('[data-ui-language]').value})`,
   );
   const select = async (value) => {
     await evalx(
@@ -145,19 +207,43 @@ export async function verifyUiI18n({
           `Missing localized built-in finding in ${locale}`,
         );
       }
-      await evalx(
-        `document.querySelector('[data-advanced-tools] > .compat-fold-header button[aria-expanded="false"]')?.click()`,
-      );
-      await evalx(
-        `document.querySelector('[data-advanced-tools]').scrollIntoView({block:'end'})`,
-      );
+      const showView = async (key) => {
+        await evalx(
+          `document.querySelector('[data-compat-view="${key}"]').click()`,
+        );
+        await poll(
+          () =>
+            evalx(
+              `!!document.querySelector('[data-view-panel="${key}"]:not([hidden])')`,
+            ),
+          "Missing view " + key,
+        );
+      };
+      await showView("verification");
       await poll(
         () => evalx(`!!document.querySelector('.compat-file-upload')`),
-        "Advanced file controls did not mount",
+        "Missing file controls",
       );
+      const gaps = [],
+        otherHeaders = [];
+      for (const key of ["history", "upgrade"]) {
+        await showView(key);
+        await poll(
+          () =>
+            evalx(
+              `!!document.querySelector('[data-view-panel="${key}"] .compat-control-group')?.getClientRects().length`,
+            ),
+          "Missing form " + key,
+        );
+        otherHeaders.push(...(await evalx(visibleHeaders)));
+        gaps.push(
+          ...(await evalx(
+            `[...document.querySelectorAll('[data-view-panel="${key}"] .compat-control-group')].map(g=>g.querySelector('button').getBoundingClientRect().top-g.querySelector('input').getBoundingClientRect().bottom)`,
+          )),
+        );
+      }
+      await showView("report");
       await evalx(`(()=>{
-        const button=[...document.querySelectorAll('[data-advanced-tools] button')].find(b=>b.getAttribute('aria-label')===${JSON.stringify(vocabulary["展开{p0}"].replace("{p0}", vocabulary["本地历史报告与趋势"]))});button?.click();
-        document.querySelector('[data-upgrade-preview] > .compat-fold-header button[aria-expanded="false"]')?.click();
         document.querySelectorAll('.compat-dependency-panel > .compat-fold > .compat-fold-header button[aria-expanded="true"]').forEach(b=>b.click());
         if(!document.querySelector('.compat-report-export textarea'))document.querySelector('.compat-report-export > button').click();
       })()`);
@@ -171,7 +257,7 @@ export async function verifyUiI18n({
       const spacingAndReport = await evalx(`(()=>{
         const folds=[...document.querySelectorAll('.compat-dependency-panel > .compat-fold')];
         const cardGap=folds[1].getBoundingClientRect().top-folds[0].getBoundingClientRect().bottom;
-        const formGaps=[...document.querySelectorAll('.compat-control-group')].map(g=>g.querySelector('button').getBoundingClientRect().top-g.querySelector('input').getBoundingClientRect().bottom);
+        const formGaps=${JSON.stringify(gaps)};
         const link=[...document.querySelectorAll('[data-compat-finding] > button[data-review-link]')].find(b=>b.getClientRects().length);
         const findingGap=link && parseFloat(getComputedStyle(link).marginInlineEnd);
         const certainty=link?.parentElement.querySelector('.compat-certainty');
@@ -216,10 +302,7 @@ export async function verifyUiI18n({
       const layout = await evalx(`(()=>{
         const graph=document.querySelector('[aria-label=${JSON.stringify(vocabulary["依赖关系与潜在影响"])}]');
         const paragraphs=[...graph.querySelectorAll(':scope > p')].map(p=>p.textContent);
-        const headers=[...document.querySelectorAll('.dsc-ui .compat-fold-header')].filter(h=>h.getBoundingClientRect().height>0).map(h=>{
-          const title=h.querySelector('.compat-fold-title').getBoundingClientRect(),toggle=h.querySelector('button').getBoundingClientRect(),fold=h.parentElement,r=fold.getBoundingClientRect();
-          return {centerDelta:Math.abs((title.top+title.bottom-toggle.top-toggle.bottom)/2),inset:title.left-r.left,expectedInset:16+parseFloat(getComputedStyle(fold).borderLeftWidth),framed:!fold.classList.contains('compat-disclosure')};
-        });
+        const headers=${JSON.stringify(otherHeaders)}.concat(${visibleHeaders});
         const editor=document.querySelector('[data-review-finding] textarea'),label=editor.parentElement,row=editor.closest('[data-review-finding]'),save=[...row.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(vocabulary["保存人工处置"])});
         const range=document.createRange();range.selectNode(label.firstChild);const labelRect=range.getBoundingClientRect(),editRect=editor.getBoundingClientRect();
         const output=document.querySelector('.compat-report-export'),table=document.querySelector('.compat-primary [data-slot="table-container"]');
@@ -264,29 +347,75 @@ export async function verifyUiI18n({
         `document.querySelector('[data-review-finding]').scrollIntoView({block:'start'})`,
       );
       await screenshot("ui-review-spacing-" + locale);
-      await evalx(
-        `document.querySelector('[data-advanced-tools]').scrollIntoView({block:'start'})`,
-      );
+      await showView("history");
       await screenshot("ui-section-alignment-" + locale);
+      await showView("report");
       await evalx(
         `document.querySelector('.compat-primary').scrollIntoView({block:'start'})`,
       );
       await screenshot("ui-language-" + locale);
-      if (locale !== "zh") {
-        const narrow = await evalx(
-          `(()=>{const fixture=document.createElement('div');fixture.className='dsc-ui';fixture.lang=${JSON.stringify(locale)};fixture.dataset.theme='dark';fixture.dataset.localeFixture='';fixture.style.cssText='position:fixed;left:10px;top:10px;width:360px;height:85vh;overflow:auto;z-index:2147483647;background:hsl(var(--dsc-background))';const original=document.querySelector('.compat-primary');const clone=original.cloneNode(true);clone.querySelectorAll('select').forEach((e,i)=>e.value=original.querySelectorAll('select')[i].value);fixture.append(clone);document.body.append(fixture);const scope=fixture.firstElementChild;return {width:fixture.clientWidth,scroll:fixture.scrollWidth,theme:getComputedStyle(scope).backgroundColor,buttonWrap:[...scope.querySelectorAll('button')].every(b=>getComputedStyle(b).whiteSpace!=='nowrap')};})()`,
+      const backgrounds = new Set();
+      for (const theme of ["light", "dark"]) {
+        await evalx(`(()=>{
+          const root=document.documentElement;
+          root.classList.remove("light","dark");
+          root.classList.add("${theme}");
+          root.dataset.theme="${theme}";
+        })()`);
+        await poll(
+          () =>
+            evalx(
+              `document.querySelector(".compat-page").closest(".dsc-ui").dataset.theme==="${theme}"`,
+            ),
+          "Mounted panel missed host theme " + theme,
         );
-        requireTrue(
-          narrow.scroll <= narrow.width + 2 && narrow.buttonWrap,
-          "Translated controls overflowed narrow container: " +
-            JSON.stringify(narrow),
-        );
-        metrics.push({ locale, ...narrow });
-        await screenshot("ui-language-" + locale + "-narrow");
-        await evalx(
-          `document.querySelector('[data-locale-fixture]')?.remove()`,
-        );
+        for (const narrow of [false, true]) {
+          if (narrow)
+            await evalx(`(()=>{
+            const style=document.createElement("style");
+            style.dataset.localeFixture="";
+            style.textContent=".dsc-ui .compat-page { inline-size: 360px; }";
+            document.head.append(style);
+          })()`);
+          const measured = await evalx(`(${measureReportLayout})()`);
+          requireTrue(
+            measured &&
+              measured.width > 0 &&
+              measured.scroll <= measured.width + 2 &&
+              measured.heading === 14 &&
+              measured.body === 13 &&
+              measured.controls >= 8 &&
+              measured.sizes.length === 1 &&
+              measured.sizes[0] === measured.body &&
+              measured.minHeight >= 35 &&
+              measured.buttonWrap &&
+              measured.navButtons === 4 &&
+              measured.navReachable &&
+              measured.actionReachable &&
+              (!narrow ||
+                (measured.width === 360 &&
+                  measured.tableWidth <= 360 &&
+                  measured.tableScroll >= 580)),
+            `Mounted layout failure (${locale}, ${theme}, narrow=${narrow}): ${JSON.stringify(measured)}`,
+          );
+          backgrounds.add(measured.background);
+          metrics.push({ locale, theme, narrow, ...measured });
+          if (narrow) {
+            await screenshot(
+              "ui-language-" +
+                locale +
+                (theme === "dark" ? "-narrow" : "-light-narrow"),
+            );
+            await evalx(
+              `document.querySelector('[data-locale-fixture]').remove()`,
+            );
+          }
+        }
       }
+      requireTrue(
+        backgrounds.size === 2,
+        "Mounted card did not change with host theme",
+      );
     }
     const after = await readReport();
     requireTrue(
@@ -309,7 +438,15 @@ export async function verifyUiI18n({
     };
   } finally {
     await evalx(
-      `document.querySelector('[data-locale-fixture]')?.remove();document.documentElement.lang=${JSON.stringify(original.lang)}`,
+      `(()=>{
+        document.querySelector('[data-locale-fixture]')?.remove();
+        const root=document.documentElement;
+        root.lang=${JSON.stringify(original.lang)};
+        root.className=${JSON.stringify(original.hostClass)};
+        const theme=${JSON.stringify(original.theme)};
+        if(theme===null) root.removeAttribute("data-theme");
+        else root.dataset.theme=theme;
+      })()`,
     );
     await select(original.preference);
     await setNote(previousNote);

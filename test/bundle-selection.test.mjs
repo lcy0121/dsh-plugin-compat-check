@@ -99,13 +99,22 @@ test("first inserting owner selects its dependency even when the top-level copy 
     relative: "first/node_modules/shared",
     version: "2.0.0",
   });
-  for (const version of [previous, "0.3.0-rc.1", "0.3.0-rc.4"]) {
+  for (const version of ["0.3.0-rc.4", "0.3.0-rc.5"]) {
+    const copy = scan(version).report.perPlugin.shared;
+    assert.deepEqual(copy.packageSelection, selected.packageSelection);
+    assert.deepEqual(copy.calls.jobs, ["method2"]);
+  }
+  for (const version of [previous, "0.3.0-rc.1", "0.3.0-rc.6"]) {
     const p = scan(version).report.perPlugin.shared;
     assert.equal(p.version, "1.0.0");
     assert.equal(p.packageSelection, undefined);
   }
   profile(["second", "first"]);
-  assert.deepEqual(scan().report.perPlugin.shared.calls.jobs, ["method3"]);
+  for (const version of [next, "0.3.0-rc.4", "0.3.0-rc.5"]) {
+    const copy = scan(version).report.perPlugin.shared;
+    assert.equal(copy.packageSelection.relative, "second/node_modules/shared");
+    assert.deepEqual(copy.calls.jobs, ["method3"]);
+  }
   assert.notEqual(before.digest, (await identity()).digest);
   profile([]);
   assert.deepEqual(scan().report.perPlugin.shared.calls.jobs, ["method1"]);

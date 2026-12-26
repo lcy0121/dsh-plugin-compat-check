@@ -1,6 +1,6 @@
 ---
 name: dsh-plugin-compat-check
-description: 用 0.2.9 检查已安装的 DSH 插件是否兼容，预览升级风险，排查界面消失、工具不响应或部分报告。Check installed DSH plugins, diagnose missing features and compare exact host versions before upgrading.
+description: 用 0.2.9 检查已安装的 DSH 插件兼容性，预览升级风险，排查界面消失、工具不响应或报告不全。Check installed DSH plugins, diagnose missing features and preview upgrade risks.
 ---
 
 # dsh-plugin-compat-check
@@ -10,16 +10,16 @@ description: 用 0.2.9 检查已安装的 DSH 插件是否兼容，预览升级�
 ## 选择入口
 
 - **当前状态**　优先调用 `compat_check({})`。读取 `toolVersion`、`exitCode`、`report`、`baseline`、`cache` 和 `reviews`。工具和面板默认使用当前宿主配置。无法确认配置时询问名称，再传 `compat_check({"profile":"my-profile"})`，不要猜 desktop。
-- **升级风险**　调用 `compat_check({"upgradeTo":"0.3.0-rc.3"})`。当前版本取自宿主，结果在 `upgradePreview`，`report` 为 null。只接受 `profile` 和 `upgradeTo` 两个可选参数。
-- **查看面板**　DSH 0.3.0-rc.3 用侧栏「插件 → 兼容性」。旧版从「更多」或头像进入「设置 → 内置插件 → 兼容性」。中英韩界面保留原始证据。遇 401 重新打开宿主登录入口，403 核对本机、同源与 owner 身份，503 检查鉴权服务。勿索取登录 URL、令牌或 Cookie。
+- **升级风险**　调用 `compat_check({"upgradeTo":"0.3.0-rc.5"})`。当前版本取自宿主，结果在 `upgradePreview`，`report` 为 null。只接受 `profile` 和 `upgradeTo` 两个可选参数。
+- **查看面板**　DSH 0.3.0-rc.2–rc.5 用侧栏「插件 → 兼容性」。旧版从「更多」或头像进入「设置 → 内置插件 → 兼容性」。中英韩界面保留原始证据。遇 401 重新打开宿主登录入口，403 核对本机、同源与 owner 身份，503 检查鉴权服务。勿索取登录 URL、令牌或 Cookie。
 
 没有工具时从含 `bin/compat-check.mjs`、`lib/`、`rules/` 的仓库运行 CLI。npm 插件没有 CLI bin，不支持 npx。经授权用 `npm ci --ignore-scripts` 安装根依赖。示例中的配置和版本须替换为实际值。仅当终端与目标宿主一致时用 `dsh --version` 确认宿主版本。检查器的 `--version` 返回工具版本。
 
 ```sh
 node bin/compat-check.mjs --help
 node bin/compat-check.mjs --version
-node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.3 --json
-node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.3 --json
+node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.5 --json
+node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
 ```
 
 ### 普通检查
@@ -43,7 +43,7 @@ node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --d
 
 ### 升级预检
 
-当前已认证目录仅为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`。两端都要精确匹配。未登记版本或范围返回 `unsupported-version` 和退出码 3。CLI 除目录和两个版本外只可加 `--json` 和无额外效果的 `--no-baseline`。
+当前已认证目录仅为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`。两端都要精确匹配。未登记版本或范围返回 `unsupported-version` 和退出码 3。CLI 除目录和两个版本外只可加 `--json` 和无额外效果的 `--no-baseline`。
 
 读取 schema 1 的 `plugin-compat-check/upgrade-preview`。先看 `changes`、`summary` 和 `limitations`，再对照 `currentReport` 与 `targetReport`。两侧使用同一快照，不执行升级，不启动宿主，不读探针、豁免、基线或普通缓存。核对 `packageSelection`，两端可能选中不同副本。
 
@@ -78,7 +78,7 @@ node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --d
 ### 运行状态与加载路径
 
 1. 优先用当前进程观测或已有探针。CLI 也会查找旁置 `probe-report.json`。核查来源和目标。`observationVersion=1` 绑定配置、DSH 与采样时间，24 小时内有效，未来容差 5 分钟，含边界。时间缺失或非法时撤回服务和 loader 证据。旧报告只认显式键，省略表示未采样。
-2. DSH 0.3.0-rc.3 按配置顺序选首个插入该行且声明直接或可选依赖的组合包。核对包名、版本和路径，归属不明时保留未知。旧 CUA 组合包迁移由宿主处理，不能据此推断独立 MCP 包失效。
+2. DSH 0.3.0-rc.3–rc.5 按配置顺序选首个插入该行且声明直接或可选依赖的组合包。核对包名、版本和路径，归属不明时保留未知。旧 CUA 组合包迁移由宿主处理，不能据此推断独立 MCP 包失效。
 3. 只有可靠归属且启用的 FAILED/PENDING 条目才支持相应的实测致命发现。必需注入项须有同目标观测明确缺失才推断激活障碍。可选或子作用域依赖、候选提供方、依赖图路径或环都不能证明实际故障。服务存在但方法缺失另判。目录缺项、未采样和 try/catch 均不足以证明运行时行为。
 
 仅在授权后启动探针。目标代码可访问用户可读文件，临时配置不提供系统级隔离。只清理自有目录和进程组，不借用户账户、模型配置或生产接口验证。静态提取可单独运行 `node lib/extract.mjs <nm> <输出目录>`。
@@ -93,8 +93,8 @@ DSH 自 0.2.1-rc.1 优先读取插件自身的 `engines.dsh`，字段缺失才�
 
 除 0.2.0-rc.2 外，已登记版本另有精确语义规则。只解释可定位的调用或配置。动态值、逃逸或跨函数归属不清时弃权。迁移提示本身不计致命故障或已验证调用，也不证明回调、释放顺序或执行结果。
 
-- **0.3.0-rc.3**　内置 chat 在 Web、Desktop 和 SDK 仅开放可用的 web_search、web_fetch。compat_check 返回 UNKNOWN_TOOL 时先新建 standard 会话，另查自定义预设和旧会话保留的工具列表。
-- **0.3.0-rc.3**　Agent 创建和恢复用 `ctx.agents`。会话与投影分别检查 `ctx.sessionData`、`ctx.sessionProjections`，授权用 `ctx.deepseekAuth`。旧 `tools.register(tool, { when })` 条件激活已移除。插件页用 `plugins.tab`，Native 直接调用工具，PTC 经 `run_code`。旧 `agent-loop.agents` 在 0.3.0-rc.1 被拒，在 rc.2 被忽略，不会创建或恢复 Agent。rc.1 的提示不代表预检支持。
+- **0.3.0-rc.3–rc.5**　内置 chat 在 Web、Desktop 和 SDK 仅开放可用的 web_search、web_fetch。compat_check 返回 UNKNOWN_TOOL 时先新建 standard 会话，另查自定义预设和旧会话保留的工具列表。
+- **0.3.0-rc.3–rc.5**　Agent 创建和恢复用 `ctx.agents`。会话与投影分别检查 `ctx.sessionData`、`ctx.sessionProjections`，授权用 `ctx.deepseekAuth`。旧 `tools.register(tool, { when })` 条件激活已移除。插件页用 `plugins.tab`，Native 直接调用工具，PTC 经 `run_code`。旧 `agent-loop.agents` 在 0.3.0-rc.1 被拒，在 rc.2 被忽略，不会创建或恢复 Agent。rc.1 的提示不代表预检支持。
 - **0.2.2 系列**　核对 Agent 与请求订阅、投影 `stateVersion`（非负安全整数）。从 rc.2 起另核调用方、子代理、工具并行条件、Session 事件、附件与 MCP 更新。rc.5 还提示 `CONTENT_REFUSED` 和搜索选路。详见仓库 `docs/guide.md`。
 - **会话与槽位**　`startSession` 核对已知的 prompt、agentPreset 和 clearPreviousDraft 类型。除 0.2.1-rc.2 外，有语义规则的版本还核对 whenDraftExists（keep、replace、append），显式新字段优先。草稿不代表已发送。timer 弃用与 sessions.retain 生命周期只提示覆盖。从 0.2.1-rc.5 起，推理槽位展示用 text，原始输出用 rawText。不要采集思考正文。
 
@@ -108,7 +108,7 @@ DSH 自 0.2.1-rc.1 优先读取插件自身的 `engines.dsh`，字段缺失才�
 ## 分享故障报告
 
 ```sh
-node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.3 --issue-report > issue-report.md
+node bin/compat-check.mjs --nm "${DSH_HOME:-$HOME/.dsh}/profiles/my-profile" --dsh-version 0.3.0-rc.5 --issue-report > issue-report.md
 report_status=$?
 ```
 

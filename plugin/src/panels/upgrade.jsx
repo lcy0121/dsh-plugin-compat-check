@@ -1,3 +1,4 @@
+import { feedback } from "../../../lib/workflow-ui.mjs";
 import { t } from "../i18n/runtime.mjs";
 import { evidenceNote, findingExplanation } from "../i18n/presentation.mjs";
 import { responseError } from "../http-errors.mjs";
@@ -11,6 +12,7 @@ import {
   Findings,
   Coverage,
   PagedList,
+  SourceLocation,
 } from "../components/report-common.jsx";
 import { Fold } from "../components/ui/index.jsx";
 import {
@@ -55,7 +57,7 @@ function UpgradeReportBody({ report, label }) {
 
 function UpgradeDetails(p) {
   const r = p.result;
-  if (!r.ok) return h("div", { role: "status", style: styles.err }, r.error);
+  if (!r.ok) return feedback(h, { error: r.error });
   return h(
     "div",
     { "data-upgrade-result": "compared" },
@@ -128,15 +130,9 @@ function UpgradeDetails(p) {
                     h(
                       "div",
                       { style: styles.mono },
-                      f.severity +
-                        " / " +
-                        f.certainty +
-                        " / " +
-                        f.impactBasis +
-                        (f.location
-                          ? " · " + f.location.file + ":" + f.location.line
-                          : ""),
+                      f.severity + " / " + f.certainty + " / " + f.impactBasis,
                     ),
+                    h(SourceLocation, { location: f.location }),
                     entry.before
                       ? h(
                           "div",
@@ -311,7 +307,13 @@ function UpgradePreview(p) {
   }
   return h(
     "details",
-    { "data-upgrade-preview": true, heading: true, keepMounted: true },
+    {
+      "data-upgrade-preview": true,
+      heading: true,
+      keepMounted: true,
+      open: p.open,
+      onToggle: (event) => p.onOpen(event.target.open),
+    },
     h(
       "summary",
       { style: { cursor: "pointer" } },
@@ -353,12 +355,11 @@ function UpgradePreview(p) {
         t("运行升级预检"),
       ),
     ),
-    state[0].phase === "loading"
-      ? h("p", { role: "status" }, t("正在捕获相同制品并比较静态风险……"))
-      : null,
-    state[0].phase === "error"
-      ? h("p", { role: "status", style: styles.err }, state[0].error)
-      : null,
+    feedback(h, {
+      busy:
+        state[0].phase === "loading" && t("正在捕获相同制品并比较静态风险……"),
+      error: state[0].phase === "error" && state[0].error,
+    }),
     state[0].phase === "done"
       ? h(UpgradeDetails, { result: state[0].result })
       : null,

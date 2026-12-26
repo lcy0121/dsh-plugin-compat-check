@@ -7,7 +7,11 @@
  */
 
 import fs from "node:fs";
-import { SHARED_HOST, stagedContractSource } from "./shared-contracts.mjs";
+import {
+  SHARED_HOST,
+  WORKFLOW_VIEWS,
+  stagedContractSource,
+} from "./shared-contracts.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,20 +21,22 @@ const REPO = path.resolve(PLUGIN, "..");
 const DEST = path.join(PLUGIN, "kernel");
 
 // 插件半边真正 import 的内核模块（改 index.js 的 import 时要同步这里）
+const views = new Set(WORKFLOW_VIEWS.map((name) => name + ".mjs"));
 const KERNEL_LIBS = fs
   .readdirSync(path.join(REPO, "lib"))
   .filter(
     (f) =>
       f.endsWith(".mjs") &&
+      !views.has(f) &&
       ![
         "probe-runner.mjs",
         "debugger.mjs",
         "chrome-diagnostics.mjs",
-        "workflow-panels.mjs",
         "author-ci-budget.mjs",
         "author-ci-output.mjs",
         "author-ci-policy.mjs",
         "functional-health-contract.mjs",
+        "business-verification.mjs",
         "owned-process.mjs",
         "execution-environment.mjs",
       ].includes(f),

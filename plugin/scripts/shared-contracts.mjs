@@ -5,6 +5,16 @@ export const SHARED_HOST = {
   "finding-guidance.mjs": "finding-guidance.js",
 };
 
+// Presentation modules are bundled only in client.js. Both stagers use this
+// list so the package never ships a second standalone copy of a panel.
+export const WORKFLOW_VIEWS = [
+  "workflow-panels",
+  "workflow-ui",
+  "workflow-dependency",
+  "workflow-review",
+  "workflow-health",
+];
+
 export function stagedContractSource(file, source) {
   if (file === "upgrade-contract.mjs") {
     const catalogueImport =

@@ -1,14 +1,20 @@
-/** Keep both registry hosts on the same reviewed plugin binaries and paths.
- * The rc.3 pin covers the complete rc.2 cohort, including outcomes and budgets. */
+/** Each reviewed host pins the original cohort directly, including outcomes
+ * and budgets. Catalogue registration alone never selects a business suite. */
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 const cohort = "real-regression-manifest-rc30-2.json";
-const current = "real-regression-manifest-rc30-3.json";
+const pins = Object.freeze({
+  "0.3.0-rc.3": "real-regression-manifest-rc30-3.json",
+  "0.3.0-rc.4": "real-regression-manifest-rc30-4.json",
+  "0.3.0-rc.5": "real-regression-manifest-rc30-5.json",
+});
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url));
 
 export function registryCohort(version) {
-  if (version !== "0.3.0-rc.2" && version !== "0.3.0-rc.3") return null;
+  if (typeof version !== "string") return null;
+  const current = Object.hasOwn(pins, version) ? pins[version] : null;
+  if (!current && version !== "0.3.0-rc.2") return null;
   const bytes = read(cohort);
   const manifest = JSON.parse(bytes);
   if (manifest.dshVersion !== "0.3.0-rc.2")
@@ -20,7 +26,9 @@ export function registryCohort(version) {
     pin.dshVersion !== version ||
     pin.cohortSha256 !== createHash("sha256").update(bytes).digest("hex")
   )
-    throw Error("Registry cohort differs from the frozen rc.3 reference");
+    throw Error(
+      "Registry cohort differs from the frozen " + version + " reference",
+    );
   return {
     manifest: {
       ...pin,

@@ -263,17 +263,17 @@ test("host and agent expose an uncertified future DSH version with the actual re
   assert.equal(body.agent.ok, true);
   for (const out of [body.host, body.agent]) {
     assert.equal(out.report.catalog.targetVersion, "9.9.9");
-    assert.equal(out.report.catalog.referenceVersion, "0.3.0-rc.3");
+    assert.equal(out.report.catalog.referenceVersion, "0.3.0-rc.5");
     assert.equal(out.report.catalog.verified, false);
     assert.equal(
       out.report.catalog.sha256,
-      "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e",
+      "6897c2c3fbec842a89f64045def2bc9e55b963acc5ed5fbc7a67a7fb931bca57",
     );
   }
   assert.match(body.agent.text, /未认证/);
   assert.ok(
     body.agent.text.includes(
-      "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e",
+      "6897c2c3fbec842a89f64045def2bc9e55b963acc5ed5fbc7a67a7fb931bca57",
     ),
   );
 });

@@ -1,5 +1,11 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main') }}
 permissions:
   contents: read
 jobs:
@@ -29,6 +35,8 @@ jobs:
           echo "DSC_RC22_5_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-5-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC30_2_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-2-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC30_3_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-3-source.tgz" >> "$GITHUB_ENV"
+          echo "DSC_RC30_4_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-4-source.tgz" >> "$GITHUB_ENV"
+          echo "DSC_RC30_5_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-5-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC22_3_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-3-source.tgz" >> "$GITHUB_ENV"
       - name: Check maintained sources, generated copies, syntax matrix and catalogue registry
         run: npm run check
@@ -52,7 +60,6 @@ jobs:
   candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: test
     outputs:
       linux: ${{ steps.host-matrix.outputs.linux }}
     steps:
@@ -67,7 +74,7 @@ jobs:
       - name: Set matrix from reviewed host capabilities
         id: host-matrix
         run: |
-          node --input-type=module -e 'import {linuxAcceptanceMatrix} from "./tools/acceptance-target.mjs"; console.log("linux="+JSON.stringify(linuxAcceptanceMatrix()))' >> "$GITHUB_OUTPUT"
+          node --input-type=module -e 'import {linuxAcceptanceMatrix} from "./tools/acceptance-target.mjs"; console.log("linux="+JSON.stringify(linuxAcceptanceMatrix(process.env.GITHUB_EVENT_NAME, process.env.GITHUB_REF)))' >> "$GITHUB_OUTPUT"
       - name: Build one source-bound candidate archive without claiming host acceptance
         run: node tools/ci-ui018.mjs --build-only "$RUNNER_TEMP/candidate"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -80,7 +87,7 @@ jobs:
   linux-live:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    needs: [test, candidate]
+    needs: [candidate]
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.candidate.outputs.linux) }}
@@ -210,6 +217,11 @@ jobs:
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/real-regression.mjs --live --out-dir "$RUNNER_TEMP/fixed-business"
+      - name: Verify two rounds of isolated business actions
+        if: matrix.fixedBusiness && contains(fromJSON('["0.3.0-rc.3","0.3.0-rc.4","0.3.0-rc.5"]'), matrix.dsh)
+        env:
+          DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
+        run: node tools/business-gate.mjs "$DSC_ACCEPTANCE_DSH_VERSION" "$RUNNER_TEMP/fixed-business" > "$RUNNER_TEMP/business-verification.json"
       - name: Verify isolated synthetic session import ownership on rc3
         if: matrix.chatImport
         env:
@@ -273,6 +285,7 @@ jobs:
             ${{ runner.temp }}/linux-ui018/
             ${{ runner.temp }}/liveshare-worker.json
             ${{ runner.temp }}/fixed-business/
+            ${{ runner.temp }}/business-verification.json
             ${{ runner.temp }}/manager025/
             ${{ runner.temp }}/auth025/
             ${{ runner.temp }}/rc30-loading.json

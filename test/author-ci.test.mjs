@@ -38,7 +38,7 @@ test("offline author matrix preserves exact catalogue/kernel results, identity a
   const m = JSON.parse(r.stdout);
   assert.equal(m.kind, "plugin-compat-check/author-ci");
   const versions = CATALOG_REFERENCES.map((row) => row.version);
-  assert.equal(versions.length, 10);
+  assert.equal(versions.length, 12);
   assert.deepEqual(
     m.cells.map((c) => c.dshVersion),
     versions,
@@ -421,7 +421,7 @@ test("JSON fitting the read budget still fails closed when a complete display fo
 
 test("an earlier nine-cell matrix replays without inventing or granting an rc.3 cell", (t) => {
   const f = fixture(t);
-  const versions = CATALOG_REFERENCES.slice(0, -1).map((v) => v.version);
+  const versions = CATALOG_REFERENCES.slice(0, 9).map((v) => v.version);
   const result = run(["--package", f.source, "--versions", versions.join(",")]);
   assert.notEqual(result.status, 3, result.stderr);
   const file = path.join(f.root, "saved.json");

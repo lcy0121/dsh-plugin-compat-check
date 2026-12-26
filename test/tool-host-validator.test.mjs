@@ -55,6 +55,18 @@ for (const [version, archive, digest, prefix] of [
     "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
     "deepseek-harness-dsh-v0.3.0-rc.3/",
   ],
+  [
+    "rc30-4",
+    process.env.DSC_RC30_4_SOURCE_ARCHIVE || "tmp/029-dev/rc4.tgz",
+    "b572e809f36f597a37d9a4fb6071e75f808b499607458b6e5708f4e910fdb35e",
+    "deepseek-harness-dsh-v0.3.0-rc.4/",
+  ],
+  [
+    "rc30-5",
+    process.env.DSC_RC30_5_SOURCE_ARCHIVE || "tmp/029-dev/rc5.tgz",
+    "e06766beb53aaeaaf2a699cc100d2f3c30036c0c3cb04d0aad1e3647e4bbb5e5",
+    "deepseek-harness-dsh-v0.3.0-rc.5/",
+  ],
 ]) {
   test(
     `official ${version} registration and output validator accepts ordinary, cached, failure and upgrade results`,

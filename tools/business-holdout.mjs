@@ -75,10 +75,15 @@ export function holdoutPostconditions(e) {
       typeof e.title !== "string" ||
       !e.title ||
       !Array.isArray(e.diskTitles) ||
+      (e.reloadedTitles !== undefined && !Array.isArray(e.reloadedTitles)) ||
       !Array.isArray(e.domTitles)
     )
       throw Error("Missing independent durable/DOM evidence");
-    persisted = e.diskTitles.includes(e.title);
+    // Previous receipts sampled the file once. New runs also resample it
+    // after navigation, independently of the text shown by the page.
+    persisted =
+      e.diskTitles.includes(e.title) &&
+      (e.reloadedTitles === undefined || e.reloadedTitles.includes(e.title));
     uiAfterReload = e.domTitles.includes(e.title);
   }
   return {
@@ -243,17 +248,12 @@ async function todoCases(d, pin) {
     const request = d
       .responseRows()
       .find((r) => r.requestId === completed.requestId);
-    if (planned.control === "none")
-      await d.poll(async () => {
-        await expandTodoGroups(d);
-        return d.evalx(
-          `document.querySelector('.gt-inner').innerText.includes(${JSON.stringify(title)})`,
-        );
-      }, "Created todo absent from UI");
+    // A completed POST is enough to inspect the result. Waiting for the
+    // expected title before inspection hides a successful no-op as a timeout.
     const file = path.join(d.home, "global-todo/todos.json");
-    const bytes = fs.existsSync(file)
-      ? fs.readFileSync(file)
-      : Buffer.from('{"todos":[]}');
+    const readTodos = () =>
+      fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('{"todos":[]}');
+    const bytes = readTodos();
     const diskTitles = JSON.parse(bytes).todos.map((t) => t.title);
     await d.navigate(d.url);
     await openTodo(d);
@@ -267,8 +267,11 @@ async function todoCases(d, pin) {
     const domTitles = await d.evalx(
       `[...document.querySelectorAll('.gt-item-title')].map(e=>e.innerText)`,
     );
+    const reloaded = readTodos();
     const e = {
       family: "todo",
+      reloadedSha256: hash(reloaded),
+      reloadedTitles: JSON.parse(reloaded).todos.map((t) => t.title),
       actionAvailable: true,
       request,
       title,

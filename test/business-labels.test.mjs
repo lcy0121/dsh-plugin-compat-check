@@ -1412,6 +1412,16 @@ describe(
           await evaluate(`(${m.marketControl})('market.note','observe')`),
           false,
         );
+        const firstVisit = `(${m.marketNavigationStep})('installed', true, true)`;
+        assert.equal(await evaluate(firstVisit), false);
+        await evaluate(
+          `document.body.insertAdjacentHTML('beforeend','<button onclick="this.remove()">继续</button>')`,
+        );
+        assert.equal(await evaluate(firstVisit), "continued");
+        assert.equal(
+          await evaluate(`(${m.marketNavigationStep})('installed', true)`),
+          true,
+        );
         const missing = { actionAvailable: false };
         assert.equal(api.businessOutcome(missing), "failed");
         await evaluate(
@@ -1561,3 +1571,106 @@ describe(
     });
   },
 );
+
+test("editor evidence samples exact encoded bytes before and after fresh navigation", async () => {
+  const { editorByteEvidence } = await import(
+    "../tools/business-sidebar-ui.mjs"
+  );
+  const { savedDocumentBytes } = await import("../tools/business-sidebar.mjs");
+  for (const encoding of ["utf8-bom", "utf16le"]) {
+    const content = "healthy 中文 🐟\nsecond line\n";
+    const before = savedDocumentBytes("old\n", encoding);
+    const expected = savedDocumentBytes(content, encoding);
+    const sample = (actual, reloaded) =>
+      editorByteEvidence({
+        encoding,
+        content,
+        before,
+        actual,
+        reloaded,
+        reloadedTextMatched: true,
+      });
+    const receipt = sample(expected, expected);
+    assert.equal(receipt.exactRequestedBytes, true);
+    assert.equal(receipt.previousBytesPreserved, false);
+    assert.equal(receipt.requestedSha256, receipt.actualSha256);
+    assert.equal(receipt.requestedSha256, receipt.reloadedSha256);
+    assert.notEqual(receipt.beforeSha256, receipt.requestedSha256);
+    const noop = sample(before, before);
+    assert.equal(noop.previousBytesPreserved, true);
+    assert.equal(noop.exactRequestedBytes, false);
+    for (const corrupted of [
+      before,
+      expected.subarray(encoding === "utf16le" ? 2 : 3),
+      Buffer.from(content),
+      savedDocumentBytes(
+        content,
+        encoding === "utf16le" ? "utf8-bom" : "utf16le",
+      ),
+    ]) {
+      assert.equal(sample(expected, corrupted).exactRequestedBytes, false);
+      assert.equal(sample(corrupted, expected).exactRequestedBytes, false);
+    }
+  }
+});
+
+test("HTTP 200 and a visible favorite do not mask stale or missing durable state", async () => {
+  const { marketCases } = await import("../tools/business-market.mjs");
+  const favorite = { favorites: ["target"] };
+  const empty = { favorites: [] };
+  const simulate = async (before, after, cleared = {}) => {
+    const states = [
+      before,
+      after,
+      favorite,
+      favorite,
+      favorite,
+      cleared,
+      empty,
+      empty,
+      empty,
+      favorite,
+    ];
+    let removed = false;
+    const rows = await marketCases(
+      {
+        entry: { url: "target" },
+        openMarket: async () => {
+          removed = false;
+        },
+        disk: () => states.shift(),
+        evalx: async (source) => {
+          if (source.endsWith(",'remove')")) {
+            removed = true;
+            return true;
+          }
+          return !removed;
+        },
+        armFault: async () => 0,
+        finishRequest: async () => ({ status: 200 }),
+        screenshot: async () => {},
+      },
+      [{ id: "market.favorite" }],
+    );
+    assert.equal(states.length, 0);
+    return rows;
+  };
+  const savedEmpty = { disabled: [], groups: {}, groupOrder: [] };
+  const cleared = (await simulate(empty, favorite, savedEmpty))[2];
+  assert.equal(cleared.observed.persisted, true);
+  assert.equal(cleared.observed.uiAfterReload, false);
+  for (const [before, after] of [
+    [favorite, favorite],
+    [empty, empty],
+    [empty, favorite],
+  ]) {
+    const [first, , missingState, , recovered] = await simulate(before, after);
+    assert.equal(first.observed.uiAfterReload, true);
+    assert.equal(first.observed.requestStatus, 200);
+    assert.equal(first.outcome, before === after ? "failed" : "passed");
+    assert.equal(missingState.marketEvidence.requested, false);
+    assert.equal(missingState.marketEvidence.stored, null);
+    assert.equal(missingState.observed.persisted, false);
+    assert.equal(recovered.outcome, "passed");
+  }
+});

@@ -1,21 +1,19 @@
 # dsh-plugin-compat-check
 
-설치된 DSH 플러그인에서 문제가 될 수 있는 호출을 찾습니다. 이 브랜치의 **0.2.9**는 DSH 0.3.0-rc.3와 업그레이드 사전 검사를 지원합니다. [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+설치된 DSH 플러그인에서 문제가 될 수 있는 호출을 찾습니다. 현재 버전 **0.2.9**는 DSH 0.3.0-rc.3–rc.5의 정적 검사와 업그레이드 사전 검사를 지원합니다.
 
-현재 배포 버전은 0.2.8입니다. 아래 명령은 0.2.9 배포 여부를 먼저 확인합니다. 배포 전에는 이 브랜치를 빌드하고 로컬 패키지를 설치하세요. 기본 chat에서 compat_check가 UNKNOWN_TOOL로 표시되면 새 standard 세션을 여세요.
-
-[简体中文](README.md) | [English](README.en.md) | **한국어**
+[简体中文](README.md) | [English](README.en.md) | **한국어** | [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
 ## 빠른 시작
 
-1. 데스크톱 앱을 한 번 열고 완전히 종료한 뒤 내장 `dsh`를 사용하세요. npm으로 DSH를 설치했다면 `pnpm --version`을 확인하고 `desktop`을 `web`으로 바꾸세요. npm에 `0.2.9`이 없으면 [로컬에서 설치하세요](#설치와-사용).
+1. 데스크톱 앱을 한 번 열고 완전히 종료한 뒤 내장 `dsh`를 사용하세요. npm으로 DSH를 설치했다면 `pnpm --version`을 확인하고 `desktop`을 `web`으로 바꾸세요.
 
    ```sh
    npm view dsh-plugin-compat-check@0.2.9 version &&
    dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.9
    ```
 
-2. 앱을 다시 열거나 `dsh web`을 실행하세요. DSH 0.3.0-rc.3의 사이드바에서 **플러그인(Plugins) → 호환성(Compatibility)** 메뉴를 여세요. 이전 버전은 왼쪽 아래 더 보기(⋯) 또는 프로필 사진에서 **설정 → 내장 플러그인 → 호환성**으로 이동하세요.
+2. 앱을 다시 열거나 `dsh web`을 실행하세요. DSH 0.3.0-rc.2–rc.5의 사이드바에서 **플러그인(Plugins) → 호환성(Compatibility)** 메뉴를 여세요. 이전 버전은 왼쪽 아래 더 보기(⋯) 또는 프로필 사진에서 **설정 → 내장 플러그인 → 호환성**으로 이동하세요.
 3. 상단에 전체 수와 비호환, 부분 사용 가능, 알 수 없음, 사용 가능 항목 수가 표시됩니다. 플러그인을 펼쳐 소스 위치, 근거와 검사 한계를 확인하세요.
 
 ## 설치와 사용
@@ -36,10 +34,12 @@ npm 패키지는 패널, `compat_check`, skill을 제공합니다. 상세 화면
 | 의존 관계와 잠재적 영향 | 서비스, 제공자 후보와 경로를 봅니다. 선언과 로더 상태만으로 장애 전파를 확정할 수 없습니다. |
 | 발견 사항의 수동 검토 | 편집기에서 상태와 근거를 저장하고 원래 위치로 돌아갑니다. |
 | 업그레이드 전 호환성 사전 검사(정적) | DSH 설치나 업그레이드 없이 정확한 버전으로 비교합니다. |
-| 고급 도구 | 보관함 관리, 스냅샷 비교, 기능 상태 검사 JSON 오프라인 가져오기 |
+| 기록 / 기능 검증 | 기록에서 보관함 관리 및 스냅샷 비교, 기능 검증에서 상태 검사 또는 업무 검증 JSON 오프라인 가져오기 |
 | 페이지 하단 | 버전, 샘플링과 출처를 확인합니다. |
 
-보조 패널은 기본적으로 접히며 상세 목록은 페이지당 50개입니다. 넓은 표는 가로로 스크롤합니다. 필터와 관계없이 전체를 내보냅니다. 401이면 다시 로그인하세요. 403이면 로컬 DSH 출처와 owner 권한을, 503이면 인증 서비스를 확인하세요. 로그인 링크와 쿠키는 공유하지 마세요.
+화면을 전환해도 필터와 스크롤 위치가 유지됩니다. ‘원인 및 권장 조치 보기’는 필터를 초기화하고 첫 대상 플러그인으로 이동합니다. 상세 목록은 페이지당 50개이며 넓은 표는 가로로 스크롤합니다. 필터와 관계없이 전체를 내보냅니다.
+
+**문제 해결** · 기본 `chat` 프리셋에서 `compat_check`가 숨겨질 수 있습니다. `UNKNOWN_TOOL`이 표시되면 새 `standard` 세션에서 다시 시도하세요. 401이면 다시 로그인하세요. 403이면 로컬 DSH 출처와 owner 권한을, 503이면 인증 서비스를 확인하세요. 로그인 링크와 쿠키는 공유하지 마세요.
 
 ### 수동 검토와 이력
 
@@ -47,11 +47,11 @@ npm 패키지는 패널, `compat_check`, skill을 제공합니다. 상세 화면
 
 ## 지원 범위
 
-API 카탈로그 인증은 **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3** 버전에만 적용됩니다.
+API 카탈로그 인증은 **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3, 0.3.0-rc.4, 0.3.0-rc.5** 버전에만 적용됩니다.
 
-플러그인은 Node `^22.19.0 || >=24`, DSH `>=0.2.0-rc.2`가 필요합니다. DSH 0.3.0-rc.3에는 Node `^24.22.3 || >=26.13.1`이 필요합니다. 이후 버전은 별도 검증 대상입니다.
+플러그인은 Node `^22.19.0 || >=24`, DSH `>=0.2.0-rc.2`가 필요합니다. DSH 0.3.0-rc.3–rc.5에는 Node `^24.22.3 || >=26.13.1`이 필요합니다. 미등록 버전은 일반 검사에 참고 카탈로그를 사용하며 사전 검사는 지원하지 않습니다.
 
-0.3.0-rc.3에서는 프로필 순서로 같은 이름의 패키지를 구분하고 API와 슬롯 변경을 안내합니다. 2 MiB 초과 소스는 건너뛰고 경로, 바이트 수와 상한을 표시합니다. 부분 보고서는 캐시할 수 있으며 마지막 전체 검사 기준선은 유지됩니다.
+0.3.0-rc.3–rc.5에서는 프로필 순서로 같은 이름의 패키지를 구분하고 API와 슬롯 변경을 안내합니다. 2 MiB 초과 소스는 건너뛰고 경로, 바이트 수와 상한을 표시합니다. 부분 보고서는 캐시할 수 있으며 마지막 전체 검사 기준선은 유지됩니다.
 
 선언 통과, 활성화, 충돌 미발견이 정상 동작을 보장하지는 않습니다. Windows는 별도 검증이 필요합니다. [검증 및 배포 기록](docs/current-state.json) · [상위 프로젝트 확인](docs/upstream-verification.md)
 
@@ -67,7 +67,7 @@ API 카탈로그 인증은 **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2
 
 ```sh
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --no-baseline
 ```
 
 | 옵션 | 용도 |
@@ -86,14 +86,14 @@ node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 
 
 ## 업그레이드 사전 검사와 종료 코드
 
-`compat_check({"upgradeTo":"0.3.0-rc.3"})`는 현재 호스트와 비교해 `upgradePreview`를 반환합니다. CLI에서는 양방향으로 비교할 수 있습니다.
+`compat_check({"upgradeTo":"0.3.0-rc.5"})`는 현재 호스트와 비교해 `upgradePreview`를 반환합니다. CLI에서는 양방향으로 비교할 수 있습니다.
 
 ```sh
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.3 --json
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.2.2-rc.5 --json
 ```
 
-위 열 버전 중 두 버전으로 같은 파일을 비교합니다. 프로브, 예외, 일반 기준선 없이 새로 생기거나 악화된 위험만 집계합니다. 코드 0에도 기존 위험은 남을 수 있습니다.
+위 열두 버전 중 두 버전으로 같은 파일을 비교합니다. 프로브, 예외, 일반 기준선 없이 새로 생기거나 악화된 위험만 집계합니다. 코드 0에도 기존 위험은 남을 수 있습니다.
 
 | 코드 | 일반 검사 | 업그레이드 사전 검사 |
 |---|---|---|

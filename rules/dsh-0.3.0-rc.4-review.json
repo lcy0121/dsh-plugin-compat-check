@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "dshVersion": "0.3.0-rc.4",
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Codex",
+  "upstream": {
+    "tag": "dsh-v0.3.0-rc.4",
+    "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+    "release": "https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4",
+    "sourceArchiveUrl": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.4",
+    "sourceArchiveSha256": "b572e809f36f597a37d9a4fb6071e75f808b499607458b6e5708f4e910fdb35e",
+    "npm": {
+      "dsh": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.3.0-rc.4",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.4.tgz",
+        "sha256": "b4fb1d441a2249ad0fbfdadbe43962dc9361ec90186921b9c8e93d615ace8382",
+        "integrity": "sha512-oFCpk2UMNSwwVECCq7HIbOD7zwg7z9CXkaDKXhUd00AdsE7fG6WFd4P32AN+qmO+uwvloK5QqHMReu1823p37Q=="
+      },
+      "dsh-app-boot": {
+        "name": "@deepseek-ai/dsh-app-boot",
+        "version": "0.3.0-rc.4",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.3.0-rc.4.tgz",
+        "sha256": "0720b867e64f30aafb7398bee20fa2828f86cb0eea9671f3125ab349da3220f0",
+        "integrity": "sha512-omNGDt9ASG++NbKPl1/lavpeHuQiipQwCWl/e3ZGgjb0Fx0aULRKVYwNX179Cpn5oGT+ObiVickEx+d9xqvWfQ=="
+      },
+      "runners": {
+        "host": {
+          "name": "@deepseek-ai/dsh-cordis-host-runner",
+          "version": "0.3.0-rc.4",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-host-runner/-/dsh-cordis-host-runner-0.3.0-rc.4.tgz",
+          "sha256": "f6eeee0826077cc5ecdb5bfd7f5f5460ee98d26ea93b581bf988851560a6975c",
+          "integrity": "sha512-Fr1/eq75XI9Kvtxq7Vdke1uoC668LsSNBdFbA3ghRWRDjpgiliyB25XT5kNUhhsPWWnHSYLXSVhgTVTx8tGHyA==",
+          "catalogueSha256": "f96c53f1a60a5c67e179b22e14b1aefe2481e68edd5076ba9bd1daba7ef44a42"
+        },
+        "client": {
+          "name": "@deepseek-ai/dsh-cordis-client-runner",
+          "version": "0.3.0-rc.4",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh-cordis-client-runner/-/dsh-cordis-client-runner-0.3.0-rc.4.tgz",
+          "sha256": "8263f40e4d814dfa133047b99a9e3553a45e7d8b2c2f52e6d11b65d281b9c429",
+          "integrity": "sha512-Rzgwl1Bve/x2GGmdWlWxcoGC7/seKo9lgvb0DdaiZnqisxyOuvwM1WO8UNsO8hoCoSxFl+OixAx5RopFLeB/Cw==",
+          "catalogueSha256": "1cca836b0f03d6efc30433b5b27c07f1a9f787c371ec87772945d4e955cb044e"
+        }
+      },
+      "pwsh": {
+        "name": "@deepseek-ai/dsh-tool-pwsh",
+        "sha256": "7638cf93d8e9aa803e824bf88e60e393e08223ba770b29d224d39e46d380657e",
+        "integrity": "sha512-Tx6PhyrjF02EucOA+pPS7QXdiXML6Phm1Xwj9L1nwd0vhOzymxbJFWVEE1p1m3ltH9EtIV+9SfFH/gF3wbRFuA==",
+        "version": "0.3.0-rc.4",
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh-tool-pwsh/-/dsh-tool-pwsh-0.3.0-rc.4.tgz",
+        "entrySha256": "112895a8c7db4162a5adcc717e8200fd6d4b12caf1cf8fe3df3aaa40999de492"
+      }
+    }
+  },
+  "desktop": {
+    "url": "https://download.deepseek.com/dsh-desk/bin/mac-arm64/stable/deepseek-harness-0.3.0-rc.4-mac-arm64.zip",
+    "bytes": 376665250,
+    "zipSha256": "f471d98b2b1568e134fe593510e8d3cbec0d26621ceae6a47c7ccdd09ecdfef2",
+    "asarBytes": 246219345,
+    "asarSha256": "bc349f7148dc57bac364650196fb4d1a117bffa0eba4f0df2288e17bf28560e4",
+    "files": {
+      "host": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-host-runner/lib/types/api-catalog.js",
+        "sha256": "f96c53f1a60a5c67e179b22e14b1aefe2481e68edd5076ba9bd1daba7ef44a42"
+      },
+      "client": {
+        "path": "dsh/node_modules/@deepseek-ai/dsh-cordis-client-runner/lib/client.js",
+        "sha256": "1cca836b0f03d6efc30433b5b27c07f1a9f787c371ec87772945d4e955cb044e"
+      }
+    }
+  },
+  "catalogue": {
+    "file": "rules/dsh-api-catalog-0.3.0-rc.4.json",
+    "sha256": "f2676377925b4caab8eb26e151b2918d0db6bf2d08e976f25aef00bbe6acb03b",
+    "sourceVerified": true,
+    "counts": {
+      "host": {
+        "services": 139,
+        "methods": 843
+      },
+      "client": {
+        "services": 8,
+        "methods": 46
+      }
+    },
+    "signatureAudit": {
+      "host": {
+        "properties": [
+          "agentLoop.config",
+          "attachments.imageLimits",
+          "connection.rpc",
+          "connection.fetch",
+          "connection.browserPeer",
+          "connection.allowsRemoteAuthorities",
+          "connection.authentication",
+          "deviceHub.hostId",
+          "execHosts.limits",
+          "headlessStartup.task",
+          "headlessStartup.sessionId",
+          "headlessStartup.json",
+          "headlessStartup.permissionMode",
+          "headlessStartup.approvalPolicy",
+          "headlessStartup.additionalWritableRoots",
+          "hmr.baseDir",
+          "hmr.getOuterStack",
+          "im.store",
+          "im.media",
+          "im.formatter",
+          "im.agentHost",
+          "im.sessions",
+          "im.sender",
+          "im.intake",
+          "im.dispatchers",
+          "im.sources",
+          "im.activity",
+          "inspector.cordis",
+          "inspector.stalls",
+          "jobs.events",
+          "officeKit.generation",
+          "officeKit.outputDirectory",
+          "profileContext.packageManager",
+          "profileContext.startedBundles",
+          "profileContext.overlayPaths",
+          "profileContext.telemetryDisabledEnv",
+          "ptcRuntime.language",
+          "ptcRuntime.isolation",
+          "sandboxPolicy.defaultMode",
+          "sandboxPolicy.workspaceRoot",
+          "sandboxPolicy.additionalWritableRoots",
+          "sessionPersistence.identity",
+          "sessions.messageProjections",
+          "sessionTelemetry.sharing",
+          "ssh.ready",
+          "storage.backend",
+          "toolResultPruner.config",
+          "typertGateway.wireStream",
+          "workingDirectory.defaultDirectory"
+        ],
+        "overloads": [
+          "sessionData.create",
+          "sessionData.open",
+          "sessionProjections.register",
+          "subagents.startActivation",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": [
+          "execHostOption.state",
+          "forgePanel.reviewRefresh",
+          "forgePanel.reviewPoll",
+          "forgePanel.reviewStage"
+        ]
+      },
+      "client": {
+        "properties": [
+          "slots.register",
+          "slots.registerFactory"
+        ],
+        "overloads": [
+          "locale.register",
+          "locale.bind",
+          "timer.timeout",
+          "timer.interval"
+        ],
+        "annotated": []
+      }
+    }
+  },
+  "comparison": {
+    "baseline": "0.3.0-rc.3",
+    "unchanged": [
+      "host and client generated TypeScript catalogues",
+      "reviewed interaction and migration sources"
+    ]
+  },
+  "semanticReview": "dsh-0.3.0-rc.4-semantics-review.json",
+  "integrationAcceptance": "Pending separate live host acceptance.",
+  "scope": "The tagged source, npm runners and macOS arm64 Desktop ASAR agree on all generated API arrays. The catalogue records distinct method names. A matching catalogue does not establish that a service is active or a plugin works."
+}

@@ -1,12 +1,12 @@
 {
   "toolVersion": "0.2.9",
-  "recordedAt": "2026-12-18T16:09:34.303Z",
-  "testFiles": 109,
-  "tests": 1477,
+  "recordedAt": "2026-12-26T07:44:28.015Z",
+  "testFiles": 111,
+  "tests": 1501,
   "repositoryFiles": {
-    "total": 486,
+    "total": 507,
     "fixtures": 100,
-    "other": 386
+    "other": 407
   },
   "verification": {
     "platform": "darwin",
@@ -26,7 +26,9 @@
         "0.2.2-rc.3",
         "0.2.2-rc.5",
         "0.3.0-rc.2",
-        "0.3.0-rc.3"
+        "0.3.0-rc.3",
+        "0.3.0-rc.4",
+        "0.3.0-rc.5"
       ],
       "scope": "Exact catalogue bytes only; dated host/artifact acceptance below. No future-host or general-business certification."
     },
@@ -102,61 +104,28 @@
       }
     },
     "publicationHistory": {
-      "details": "https://github.com/lcy0121/dsh-plugin-compat-check/blob/88f39aad8ac29931bec8cfd6db0041f8a8b1c14a/docs/current-state.json",
-      "scope": "Verified public releases. Follow details for the full 0.2.7 record or each release receipt for its verification.",
+      "details": "1310e15:docs/current-state.json",
+      "scope": "Public releases. Full earlier receipts in Git.",
       "releases": [
         {
           "version": "0.2.4",
-          "tag": "v0.2.4",
           "sourceCommit": "06b1b2e530c665e19b400bd639269f8a386a7a35",
-          "artifactSha256": "85b8b25f171a3dfe5bab834ff42ce3f94887d60f700c7c5978034326bd7e1d81",
-          "details": "cdbed0e:docs/current-state.json"
+          "artifactSha256": "85b8b25f171a3dfe5bab834ff42ce3f94887d60f700c7c5978034326bd7e1d81"
         },
         {
           "version": "0.2.5",
-          "tag": "v0.2.5",
           "sourceCommit": "89dbe2cc8a85da6b6ee8fd914a7d08c4f0962df9",
-          "verifiedAt": "2026-11-14T20:00:50.748330+00:00",
-          "receipt": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.5/RELEASE-VERIFICATION.json",
-          "artifactSha256": "3d5cc174052195e8401c86812a3609ef54cd90489470dff2b3bbafd5e270a1c2",
-          "github": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.5",
-          "npm": "https://www.npmjs.com/package/dsh-plugin-compat-check/v/0.2.5"
+          "artifactSha256": "3d5cc174052195e8401c86812a3609ef54cd90489470dff2b3bbafd5e270a1c2"
         },
         {
           "version": "0.2.6",
-          "tag": "v0.2.6",
           "sourceCommit": "f921287b182c4bae8d8a4708de2c6caa7a9a7df7",
-          "verifiedAt": "2026-11-20T14:48:06.508Z",
-          "receipt": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.6/RELEASE-VERIFICATION.json",
-          "artifactSha256": "b311026c3ae3d0d80d10e585b3daf60d8a688d0db699f10c62a94796e928fde2",
-          "github": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.6",
-          "npm": "https://www.npmjs.com/package/dsh-plugin-compat-check/v/0.2.6"
+          "artifactSha256": "b311026c3ae3d0d80d10e585b3daf60d8a688d0db699f10c62a94796e928fde2"
         },
         {
           "version": "0.2.7",
-          "tag": "v0.2.7",
           "sourceCommit": "66419340127687a3494f4040f5705afd26f0edb2",
-          "verifiedAt": "2026-11-23T13:17:30.552Z",
-          "receipt": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.7/RELEASE-VERIFICATION.json",
-          "artifactSha256": "9f6bd0919379b6bbd323ecf4aa47ed57d0aae554967877be99fc517212ba16d2",
-          "github": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/tag/v0.2.7",
-          "npm": "https://www.npmjs.com/package/dsh-plugin-compat-check/v/0.2.7",
-          "ci": {
-            "checksPassed": 36,
-            "runs": [
-              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/45174600529",
-              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/45176524752",
-              "https://github.com/lcy0121/dsh-plugin-compat-check/actions/runs/45180292542"
-            ]
-          },
-          "publicInstallation": {
-            "status": "checked",
-            "installedVersion": "0.2.7",
-            "dshVersion": "0.2.2-rc.5",
-            "usableRuntimeObservation": true,
-            "tempProfileRemoved": true,
-            "reportSha256": "94a33e696368e8728723a390f6e8c106ca7fcfc3b8b471bce8aa3aef5ec622cb"
-          }
+          "artifactSha256": "9f6bd0919379b6bbd323ecf4aa47ed57d0aae554967877be99fc517212ba16d2"
         },
         {
           "version": "0.2.8",
@@ -189,7 +158,7 @@
     },
     "adaptation029": {
       "version": "0.2.9",
-      "status": "locally verified candidate; not published",
+      "status": "local rc.3 acceptance passed",
       "branch": "0.2.9-dev",
       "verifiedAt": "2026-12-18",
       "upstream": {
@@ -197,7 +166,7 @@
         "tag": "dsh-v0.3.0-rc.3",
         "commit": "181d6850adc0aee018af2e4d66def7f42f23e3be",
         "sourceArchiveSha256": "8bc68f3fb6059985bbac6e7d8f0d33399915fbf1f4b84a1ec36b0b81b966c668",
-        "desktopAsarSha256": "3cf90c8f7d8ba262387919c4c16b30511084b18b31b3b7c680997fbcca19520e"
+        "desktopAsarSha256": "845de931bcd2376a3c0bd1116bedecddaefdb1803a9bce6f0cc632647b549640"
       },
       "candidate": {
         "artifactSha256": "6e1a9ffcfa2ab9092c122f346c1404e47695a368f375142d5646fa55bd800982",
@@ -300,14 +269,70 @@
       },
       "limitations": [
         "Windows real-host acceptance remains unverified.",
-        "The pinned business sample is controlled evidence, not an ecosystem-wide accuracy estimate; 18 injected business/client failures were not flagged.",
-        "0.2.8 remains the latest public npm/GitHub release; 0.2.9 is not published."
+        "The pinned business sample is controlled evidence, not an ecosystem-wide accuracy estimate; 18 injected business/client failures were not flagged by static checks.",
+        "This run used 0.2.8 as the published rollback baseline."
       ]
     },
     "localSuite": {
-      "passed": 1468,
-      "skipped": 9,
+      "passed": 1491,
+      "skipped": 10,
       "failed": 0
+    },
+    "adaptation029Rc45": {
+      "verifiedAt": "2026-12-25",
+      "candidateSha256": "0f8725a1c685ca87c3e8bec6cb33a6ea10cdbb222501cdba62d6caf2b8e28973",
+      "hosts": [
+        {
+          "host": "0.3.0-rc.3",
+          "desktopAsarSha256": "845de931bcd2376a3c0bd1116bedecddaefdb1803a9bce6f0cc632647b549640",
+          "npmDshSha256": "1a2b525d5892a1a5c76558d15d1cc599b2dae3c4fe5266e27172c3d15ddc7b8d",
+          "businessReportSha256": "ce5ba50b5e28a0a493ab085b379e1f295f3b8f13e9ed52926b4d598ba9a8243a"
+        },
+        {
+          "host": "0.3.0-rc.4",
+          "desktopAsarSha256": "bc349f7148dc57bac364650196fb4d1a117bffa0eba4f0df2288e17bf28560e4",
+          "npmDshSha256": "b4fb1d441a2249ad0fbfdadbe43962dc9361ec90186921b9c8e93d615ace8382",
+          "businessReportSha256": "29b8bffb3b612b1d35324b7c514d0dcb5403536e8a2d2ddb585aeb5f8aa5ee67"
+        },
+        {
+          "host": "0.3.0-rc.5",
+          "desktopAsarSha256": "d3f3f7c4c953d81be1fe860cae81a8092a3d44536a5d8c99e0616def30036cf9",
+          "npmDshSha256": "ddae093cb441714092e8c32693771e16dbaafdf4a736d9c63be2389371b247d7",
+          "businessReportSha256": "6b1766bbacc137d096b1d4eef2720b9e5bac86b2c935986688fc939af4d4163a"
+        }
+      ],
+      "scope": "Each version: macOS arm64 Desktop runtime + npm with Chrome, Debian 13 npm via HTTP. Loading, enable/disable, owner recovery, check, preview, chat restrictions, standard Native/PTC tool and skill, 0.2.8 upgrade/rollback/removal, partial 2097153-byte source cached without baseline change. No Linux browser or Windows claim.",
+      "matrix": {
+        "versions": 12,
+        "directions": 132,
+        "semanticBaselines": 11
+      },
+      "businessPerHost": {
+        "rounds": 2,
+        "plannedCases": 21,
+        "admissionRejections": 8,
+        "staticFalsePositives": 0,
+        "naturalMisses": 0,
+        "injectedMisses": 18,
+        "driverErrors": 0
+      },
+      "limitations": "Fixed samples, not ecosystem accuracy. Self-scan partial. See maintaining.md for retries."
+    },
+    "businessGate029": {
+      "date": "2026-12-25",
+      "scope": "macOS npm + Chrome, two rounds per host. Static misses unchanged.",
+      "perHost": {
+        "detected": 18,
+        "missed": 0,
+        "falsePositives": 0,
+        "clean": 24,
+        "rejected": 8
+      },
+      "reportSha256": {
+        "0.3.0-rc.3": "701c426f3eb1c9545c6f76da768163351515ca06c11a026dfc9f42349f2af3be",
+        "0.3.0-rc.4": "cfa81e147036a4c949abad6711bb53c8af290b8bcc46ca908022cb1dc38ad1ab",
+        "0.3.0-rc.5": "cd7f46984a6478429516ebe60ba6b780b37ba001b250dd2d09892165373c60f9"
+      }
     }
   },
   "scope": "Default-suite counts from the supplied TAP log; fixtures means test/fixtures/**, other includes support and production files. Optional profiles depend on local inputs. Dated acceptance summaries are preserved, not rerun by this script; detailed history stays in Git."

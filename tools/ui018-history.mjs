@@ -188,7 +188,9 @@ export async function verifyLocalHistory({
           .sort()
           .map((n) => [n, fs.readFileSync(path.join(baselineDir, n), "utf8")])
       : [];
-  await evalx(`document.querySelector('[aria-label="展开高级工具"]')?.click()`);
+  await evalx(
+    `document.querySelector('[data-compat-view="history"]')?.click()`,
+  );
   const beforeBaseline = baseline();
   const read = () =>
     evalx(
@@ -318,7 +320,7 @@ export async function verifyLocalHistory({
     "Import promoted old reviewed status",
   );
   await evalx(
-    `document.querySelector('[aria-label="展开本地历史报告与趋势"]').scrollIntoView({block:'center'});document.querySelector('[aria-label="展开本地历史报告与趋势"]').click()`,
+    `document.querySelector('[aria-label="收起本地历史报告与趋势"]').scrollIntoView({block:'center'})`,
   );
   const snapshotSaves = [];
   for (const label of ["owned-before", "owned-after"])

@@ -1,5 +1,6 @@
 /** Real CodeMirror input/save/reload on immutable published sidebar versions. */
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import {
   sidebarPin,
@@ -198,6 +199,29 @@ const editorMatches = (evalx, text) =>
     `(()=>{const e=[...document.querySelectorAll('.cm-content')].find(e=>e.getClientRects().length);return !!e&&[...e.querySelectorAll('.cm-line')].map(row=>row.textContent).join('\\n')===${JSON.stringify(text)};})()`,
   );
 
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+export function editorByteEvidence({
+  encoding,
+  content,
+  before,
+  actual,
+  reloaded,
+  reloadedTextMatched,
+}) {
+  const requested = savedDocumentBytes(content, encoding);
+  return {
+    encoding,
+    beforeSha256: sha256(before),
+    requestedSha256: sha256(requested),
+    actualSha256: sha256(actual),
+    reloadedSha256: sha256(reloaded),
+    reloadedTextMatched,
+    exactRequestedBytes: actual.equals(requested) && reloaded.equals(requested),
+    previousBytesPreserved: actual.equals(before) && reloaded.equals(before),
+  };
+}
+
 export async function editorCases(driver) {
   const {
     workspace,
@@ -289,17 +313,24 @@ export async function editorCases(driver) {
       const response = actionAvailable
         ? await finishRequest("/sidebar/write", start)
         : null;
-      const actual = fs.readFileSync(file),
-        persisted = actual.equals(
-          savedDocumentBytes(content, feature.encoding),
-        );
+      const actual = fs.readFileSync(file);
+      driver.resetResponseWindow();
       await openOwnedSidebar(driver);
-      await openEditorFile(driver, file);
-      const uiAfterReload = await editorMatches(evalx, content);
+      const reopened = await openEditorFile(driver, file);
+      const uiAfterReload =
+        reopened.available && (await editorMatches(evalx, content));
+      const byteEvidence = editorByteEvidence({
+        encoding: feature.encoding,
+        content,
+        before,
+        actual,
+        reloaded: fs.readFileSync(file),
+        reloadedTextMatched: uiAfterReload,
+      });
       const observed = {
         actionAvailable,
         ...(response ? { requestStatus: response.status } : {}),
-        persisted,
+        persisted: byteEvidence.exactRequestedBytes,
         uiAfterReload,
       };
       const caseId = feature.id + "." + phase;
@@ -313,11 +344,7 @@ export async function editorCases(driver) {
           "Requested text and original BOM/encoding/CRLF must persist and reappear in the editor",
         observed,
         outcome: businessOutcome(observed),
-        byteEvidence: {
-          encoding: feature.encoding,
-          exactRequestedBytes: persisted,
-          previousBytesPreserved: actual.equals(before),
-        },
+        byteEvidence,
       });
       await screenshot(caseId);
     }

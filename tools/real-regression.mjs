@@ -209,7 +209,7 @@ export function createRegression(version = "0.2.1-rc.2") {
   }
   /** Replay validates the saved driver contract; it cannot authenticate malicious
    * coordinated rewriting or reconstruct timestamps of each individual action. */
-  function validateCohort(dir, suite) {
+  function validateCohort(dir, suite, onValidated) {
     const evidence = evidenceReader(dir),
       read = (_dir, name) => evidence.json(name);
     const pin = manifest.suites.find((row) => row.suite === suite);
@@ -431,6 +431,7 @@ export function createRegression(version = "0.2.1-rc.2") {
           );
       modes.serviceObserved = scoreBusiness(sp, sl);
     } else check(!measurement.serviceObserved, "Unexpected service mode");
+    onValidated?.({ pin, predictions, labels });
     return {
       suite,
       status: "passed",
@@ -538,8 +539,11 @@ export function createRegression(version = "0.2.1-rc.2") {
           : ""),
     };
   }
-  function validateRecordedCohort(dir, item, samples) {
-    const result = validateCohort(dir, item.suite);
+  function validateRecordedCohort(dir, item, samples, onValidated) {
+    let cohort;
+    const result = validateCohort(dir, item.suite, (data) => {
+      cohort = data;
+    });
     if (result.admission) {
       const { observedAt, sampleId } = result.admission;
       check(
@@ -565,9 +569,10 @@ export function createRegression(version = "0.2.1-rc.2") {
       "Duplicate sample identity across independent repeats",
     );
     samples.add(prediction.sampleId);
+    onValidated?.({ ...cohort, repeat: item.repeat });
     return result;
   }
-  function replayRegression(root) {
+  function replayRegression(root, { onValidated } = {}) {
     directory(root);
     const index = read(root, "regression-index.json");
     const currentManifest =
@@ -626,7 +631,7 @@ export function createRegression(version = "0.2.1-rc.2") {
           entries.push({
             repeat,
             relative,
-            ...validateRecordedCohort(dir, item, samples),
+            ...validateRecordedCohort(dir, item, samples, onValidated),
           });
         } catch (error) {
           entries.push({

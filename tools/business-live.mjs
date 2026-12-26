@@ -680,12 +680,21 @@ export async function runBusiness({
     }
     const click = (t) =>
       clickElement(textButton(t), "Missing business control: " + t);
+    let firstMarketVisit = Boolean(revised);
     async function openMarket(tab) {
       await openMarketDocument(
-        { chrome, navigate, evalx, poll, sidebarEntry: Boolean(revised) },
+        {
+          chrome,
+          navigate,
+          evalx,
+          poll,
+          sidebarEntry: Boolean(revised),
+          firstMarketVisit,
+        },
         url,
         tab,
       );
+      firstMarketVisit = false;
     }
     async function drain() {
       for (; eventCursor < chrome.events.length; eventCursor++) {
@@ -754,7 +763,7 @@ export async function runBusiness({
           fs.readFileSync(path.join(profile, ".dsh-market/state.json"), "utf8"),
         );
       } catch (e) {
-        if (e.code === "ENOENT") return { notes: {}, favorites: [] };
+        if (e.code === "ENOENT") return {};
         throw e;
       }
     };

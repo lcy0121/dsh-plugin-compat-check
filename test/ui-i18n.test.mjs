@@ -124,21 +124,36 @@ function sample() {
     },
   };
 }
-test("overview keeps results first, groups occasional tools behind one closed control and exports inside results", async () => {
+test("overview keeps results first, opens tools directly and exports inside results", async () => {
   const h = await panelHarness(sample());
   try {
     const nodes = h.nodes();
-    assert(h.field("展开高级工具"));
+    const show = async (key) => {
+      h.nodes()
+        .find((n) => n.props["data-compat-view"] === key)
+        .props.onClick();
+      await h.settle();
+      assert.deepEqual(
+        h
+          .nodes()
+          .filter((n) => n.props["data-view-panel"] && !n.props.hidden)
+          .map((n) => n.props["data-view-panel"]),
+        [key],
+      );
+    };
     assert.equal(h.field("导入功能健康检查记录"), undefined);
     assert.equal(h.field("展开人工处置记录管理"), undefined);
     const primary = nodes.find((n) =>
       n.props.className?.includes("compat-primary"),
     );
     assert(JSON.stringify(primary).includes("预览故障报告"));
-    h.field("展开高级工具").props.onClick();
+    await show("verification");
     await h.settle();
     assert(h.field("导入功能健康检查记录"));
+    await show("history");
     assert(h.field("展开人工处置记录管理"));
+    await show("upgrade");
+    await show("report");
   } finally {
     h.dispose();
   }

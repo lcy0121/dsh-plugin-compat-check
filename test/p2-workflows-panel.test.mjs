@@ -2,12 +2,16 @@ import { withReviewItems } from "./fixture-utils.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import { readFileSync } from "node:fs";
+import { makeBusinessVerification } from "../lib/business-verification.mjs";
 import { createHash } from "node:crypto";
 import { run } from "../bin/compat-check.mjs";
 import { toJSON } from "../lib/report.mjs";
 import { panelHarness } from "./support/panel-harness.mjs";
-function openAdvanced(h) {
-  h.field("展开高级工具")?.props.onClick();
+function openView(h, key = "verification") {
+  h.nodes()
+    .find((n) => n.props["data-compat-view"] === key)
+    .props.onClick();
   h.render();
 }
 function sample() {
@@ -58,9 +62,10 @@ test("overview exposes separate dependency, manual review and imported health se
     assert.match(h.text(), /依赖关系与潜在(?:故障传播|影响)/);
     assert.match(h.text(), /发现的人工处置/);
     assert.equal(h.field("导入功能健康检查记录"), undefined);
-    openAdvanced(h);
+    openView(h);
     assert.match(h.text(), /功能健康检查/);
-    assert(h.field("导入功能健康检查记录"));
+    assert.equal(h.field("导入功能健康检查记录").props.hidden, true);
+    assert.equal(h.field("选择文件：导入功能健康检查记录").type, "button");
     assert.deepEqual(urls, ["/plugin-compat-check/report"]);
     assert.equal(JSON.stringify(data), before);
   } finally {
@@ -78,7 +83,7 @@ test("invalid or oversized imported health evidence stays local and cannot chang
     },
   });
   try {
-    openAdvanced(h);
+    openView(h);
     const input = h.field("导入功能健康检查记录");
     assert(input);
     await input.props.onChange({
@@ -167,7 +172,7 @@ test("verified health import remains historical, rejects a changed declaration, 
     },
   });
   try {
-    openAdvanced(h);
+    openView(h);
     const input = h.field("导入功能健康检查记录"),
       record = healthRecord(data);
     await importRecord(input, record);
@@ -179,13 +184,44 @@ test("verified health import remains historical, rejects a changed declaration, 
     await importRecord(input, tampered);
     await h.settle();
     assert.match(h.text(), /声明与记录摘要不一致/);
+    assert.match(h.text(), /仍显示上次成功导入的记录/);
+    assert.equal(
+      h.find((n) => n.props["data-feedback"] === "error").props.role,
+      "alert",
+    );
     h.find(
       (n) =>
         n.type === "button" && n.props["aria-label"] === "展开功能健康检查结果",
     ).props.onClick();
     h.render();
-    assert.match(h.text(), /GET \/health/);
-    assert.doesNotMatch(h.text(), /GET \/different/);
+    assert.match(h.text(), /通过 · HTTP 200/);
+    assert.doesNotMatch(h.text(), /"\/health"|responseBytes|a{64}/);
+    h.field("展开制品与声明摘要").props.onClick();
+    h.field("展开查看证据 · ready").props.onClick();
+    h.render();
+    assert.ok(h.text().includes(record.identity.manifestSha256));
+    assert.ok(h.text().includes(record.identity.artifact.sha256));
+    const raw = h
+      .nodes()
+      .find((n) => n.type === "pre" && h.text(n).includes("responseBytes"));
+    assert.deepEqual(JSON.parse(h.text(raw)), {
+      declaration: record.declaration.checks[0],
+      check: record.checks[0],
+    });
+    assert.doesNotMatch(h.text(), /\/different/);
+    const failed = healthRecord(data);
+    failed.status = "tested-failed";
+    failed.checks[0].status = "failed";
+    failed.checks[0].evidence.httpStatus = 503;
+    await importRecord(input, failed);
+    await h.settle();
+    assert.match(h.text(), /服务不可用 · HTTP 503/);
+    assert.doesNotMatch(h.text(), /仍显示上次成功导入的记录/);
+    assert.match(h.text(), /记录已导入，仅供历史参考/);
+    assert.equal(
+      h.find((n) => n.props["data-feedback"] === "success").props.tabIndex,
+      0,
+    );
     await importRecord(input, healthRecord(data, "99.0.0"));
     await h.settle();
     assert.match(h.text(), /不用于认证当前目标/);
@@ -199,7 +235,7 @@ test("an older slow health import cannot replace the last selected evidence", as
   const data = sample(),
     h = await panelHarness(data);
   try {
-    openAdvanced(h);
+    openView(h);
     const input = h.field("导入功能健康检查记录");
     let release;
     const older = input.props.onChange({
@@ -642,8 +678,7 @@ test("review and history surface host denials while keeping drafts and JSON conf
       assert.doesNotMatch(h.text(), /Unexpected|forbidden|人工处置已保存/);
       assert.equal(h.field(label).props.value, draft);
     }
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     for (const expected of [/HTTP 503.*鉴权/, new RegExp(busy)]) {
       h.button("加载历史报告").props.onClick();
@@ -700,15 +735,14 @@ test("history panels stay folded and perform no background reads; snapshots and 
   });
   try {
     assert.equal(requests.length, 0);
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     assert.equal(requests.length, 0);
     h.button("加载历史报告").props.onClick();
     await h.settle();
     assert.equal(requests.at(-1).action, "snapshot-list");
     assert.match(h.text(), /历史快照不认证当前目标/);
-    openAdvanced(h);
+    openView(h, "history");
     h.field("展开人工处置记录管理").props.onClick();
     h.render();
     h.button("加载处置容量与归档").props.onClick();
@@ -777,7 +811,7 @@ test("archive confirmation is explicit, export is previewed, and snapshot action
     },
   });
   try {
-    openAdvanced(h);
+    openView(h, "history");
     h.field("展开人工处置记录管理").props.onClick();
     h.render();
     h.button("加载处置容量与归档").props.onClick();
@@ -795,8 +829,7 @@ test("archive confirmation is explicit, export is previewed, and snapshot action
     await h.settle();
     assert.match(h.field("历史JSON导出预览").props.value, /review-archive/);
     assert(h.button("下载历史JSON"));
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     h.field("快照备注").props.onChange({ target: { value: "before upgrade" } });
     h.render();
@@ -836,8 +869,7 @@ test("invalid and oversized history imports never issue writes", async () => {
     },
   });
   try {
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     h.button("加载历史报告").props.onClick();
     await h.settle();
@@ -890,8 +922,7 @@ test("metadata timestamps retain an open history session; an import finishing af
     },
   });
   try {
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     h.button("加载历史报告").props.onClick();
     await h.settle();
@@ -956,8 +987,7 @@ test("a report change aborts a pending history request and allows the next expli
     },
   });
   try {
-    openAdvanced(h);
-    h.field("展开本地历史报告与趋势").props.onClick();
+    openView(h, "history");
     h.render();
     h.button("加载历史报告").props.onClick();
     await h.settle();
@@ -983,7 +1013,7 @@ test("imported health status follows language changes without reimporting the re
   const data = sample(),
     h = await panelHarness(data);
   try {
-    openAdvanced(h);
+    openView(h);
     await importRecord(h.field("导入功能健康检查记录"), healthRecord(data));
     await h.settle();
     assert.match(h.text(), /所选检查通过/);
@@ -992,6 +1022,187 @@ test("imported health status follows language changes without reimporting the re
       .props.onChange({ target: { value: "en" } });
     await h.settle();
     assert.doesNotMatch(h.text(), /所选检查通过/);
+  } finally {
+    h.dispose();
+  }
+});
+
+function businessRecord() {
+  const plan = JSON.parse(
+    readFileSync(
+      new URL("../tools/real-regression-manifest-rc30-2.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const rows = [1, 2].flatMap((repeat) =>
+    plan.suites
+      .filter((p) => !p.admission)
+      .flatMap((p) =>
+        p.cases.map((c) => ({
+          repeat,
+          package: p.package,
+          version: p.version,
+          artifactSha256: p.publishedTarballSha256,
+          caseId: c.caseId,
+          staticRisk: false,
+          actionAvailable: c.observed.actionAvailable,
+          requestStatus: c.observed.requestStatus ?? null,
+          persisted: c.observed.persisted,
+          uiAfterReload: c.observed.uiAfterReload,
+        })),
+      ),
+  );
+  return makeBusinessVerification("0.3.0-rc.5", "0.2.9", rows);
+}
+
+test("advanced tools separate static, health and fixed business evidence without running actions", async () => {
+  const data = sample(),
+    before = JSON.stringify(data),
+    urls = [];
+  const h = await panelHarness(data, {
+    fetcher: async (url) => {
+      urls.push(url);
+      return { ok: true, json: async () => data };
+    },
+  });
+  try {
+    openView(h);
+    const summary = () => h.text(h.field("检查范围与结果"));
+    assert.match(summary(), /静态兼容性.*运行时健康.*业务验证/);
+    const plugins = Object.values(data.report.plugins);
+    assert.match(summary(), /本机静态检查/);
+    assert(
+      summary().includes(
+        `覆盖不足 ${plugins.filter((p) => p.coverage.status !== "complete").length} · 无已验证调用 ${plugins.filter((p) => p.coverage.verifiedCalls === 0).length}`,
+      ),
+    );
+    assert.equal(summary().match(/未验证/g).length, 2);
+    const record = businessRecord();
+    await importRecord(h.field("导入业务验证记录"), record);
+    await h.settle();
+    assert.match(summary(), /未验证.*固定样本.*42 项/);
+    assert.match(h.text(), /样本宿主与当前 DSH 版本不同/);
+    assert.match(h.text(), /注入故障检出 18 · 漏报 0 · 误报 0/);
+    h.field("展开业务验证明细").props.onClick();
+    h.render();
+    const scenarios = h.nodes().filter((n) => n.props["data-scenario"]);
+    assert.equal(scenarios.length, 42);
+    assert.equal(
+      scenarios.filter((n) => n.props["data-scenario"] === "injected").length,
+      18,
+    );
+    assert(
+      scenarios.some((n) => /未标记风险.*HTTP 503.*请求失败/.test(h.text(n))),
+    );
+    assert(scenarios.some((n) => /未验证.*失败.*控件不可用/.test(h.text(n))));
+    assert(
+      scenarios.some((n) => /正常或恢复.*通过.*HTTP 200.*通过/.test(h.text(n))),
+    );
+    await importRecord(h.field("导入功能健康检查记录"), healthRecord(data));
+    await h.settle();
+    assert.match(
+      summary(),
+      /导入的健康记录.*所选检查通过.*导入的业务记录.*固定样本/,
+    );
+    const filtered = () => h.nodes().filter((n) => n.props["data-scenario"]);
+    const change = (label, value) => {
+      h.field(label).props.onChange({ target: { value } });
+      h.render();
+    };
+    change("按业务场景筛选", "injected");
+    assert.equal(filtered().length, 18);
+    change("按样本插件筛选", "dshmarket@1.88.2");
+    assert.equal(filtered().length, 12);
+    change("按业务结果筛选", "unverified");
+    assert.equal(filtered().length, 4);
+    assert(filtered().every((n) => h.text(n).includes("missing-before")));
+    change("按业务场景筛选", "market.favorite.missing-before");
+    assert.equal(filtered().length, 2);
+    assert.match(h.text(), /显示 2 \/ 42 条业务记录/);
+    change("按业务结果筛选", "pass");
+    assert.equal(filtered().length, 0);
+    assert.match(h.text(), /没有符合筛选的业务记录/);
+    assert.match(h.text(), /注入故障检出 18 · 漏报 0 · 误报 0/);
+    h.button("清除业务筛选").props.onClick();
+    h.render();
+    assert.equal(filtered().length, 42);
+    change("按业务结果筛选", "failed");
+    assert.equal(filtered().length, 18);
+    const changed = structuredClone(record.rows);
+    changed[0].persisted = false;
+    Object.assign(
+      changed.find((row) => row.injected),
+      {
+        requestStatus: 200,
+        actionAvailable: true,
+        persisted: true,
+        uiAfterReload: true,
+      },
+    );
+    await importRecord(
+      h.field("导入业务验证记录"),
+      makeBusinessVerification(record.dshVersion, record.toolVersion, changed),
+    );
+    await h.settle();
+    assert.equal(filtered().length, 42);
+    change("按业务结果筛选", "unexpected");
+    assert.equal(filtered().length, 1);
+    assert.match(h.text(filtered()[0]), /非注入异常.*写入未生效/);
+    change("按业务结果筛选", "missed");
+    assert.equal(filtered().length, 1);
+    assert.match(h.text(filtered()[0]), /注入故障未检出/);
+    h.button("清除业务验证记录").props.onClick();
+    await h.settle();
+    assert.match(summary(), /所选检查通过.*未验证/);
+    assert.equal(h.field("业务验证明细"), undefined);
+    assert.equal(JSON.stringify(data), before);
+    assert.deepEqual(urls, ["/plugin-compat-check/report"]);
+  } finally {
+    h.dispose();
+  }
+});
+test("business records reject contradictory or oversized evidence and localize without reimport", async () => {
+  const h = await panelHarness(sample());
+  try {
+    openView(h);
+    const input = h.field("导入业务验证记录");
+    let read = false;
+    await input.props.onChange({
+      target: {
+        files: [
+          {
+            size: 128 * 1024 + 1,
+            text: async () => {
+              read = true;
+              return "{}";
+            },
+          },
+        ],
+      },
+    });
+    await h.settle();
+    assert.equal(read, false);
+    assert.match(h.text(), /128 KiB/);
+    const record = businessRecord();
+    await importRecord(input, { ...record, gate: "failed" });
+    await h.settle();
+    assert.match(h.text(), /业务验证记录无效/);
+    assert.equal(h.field("展开业务验证明细"), undefined);
+    await importRecord(input, record);
+    await h.settle();
+    for (const [language, heading, unverified] of [
+      ["en", "Business verification", "Not verified"],
+      ["ko", "업무 기능 검증", "미검증"],
+    ]) {
+      h.nodes()
+        .find((n) => n.props["data-ui-language"] !== undefined)
+        .props.onChange({ target: { value: language } });
+      await h.settle();
+      assert(h.text().includes(heading));
+      assert(h.text().includes(unverified));
+      assert(h.text().includes("DSH 0.3.0-rc.5"));
+      assert.doesNotMatch(h.text(), /固定样本|未标记静态风险/);
+    }
   } finally {
     h.dispose();
   }

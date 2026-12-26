@@ -4,7 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildClient } from "./build-client.mjs";
-import { SHARED_HOST, stagedContractSource } from "./shared-contracts.mjs";
+import {
+  SHARED_HOST,
+  WORKFLOW_VIEWS,
+  stagedContractSource,
+} from "./shared-contracts.mjs";
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
   root = path.dirname(plugin);
 const outputs = [];
@@ -21,7 +25,7 @@ for (const name of [
   "dependency-graph",
   "finding-review",
   "functional-health-contract",
-  "workflow-panels",
+  ...WORKFLOW_VIEWS,
 ]) {
   const file = path.join(plugin, "lib", `${name}.js`);
   if (!fs.existsSync(file)) continue;

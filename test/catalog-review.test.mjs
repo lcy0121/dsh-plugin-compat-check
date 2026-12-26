@@ -41,6 +41,8 @@ test("registry maintenance checks exact pinned catalogues without granting new c
       "0.2.2-rc.5",
       "0.3.0-rc.2",
       "0.3.0-rc.3",
+      "0.3.0-rc.4",
+      "0.3.0-rc.5",
     ],
   );
   assert.ok(result.entries.every((entry) => entry.verified === true));

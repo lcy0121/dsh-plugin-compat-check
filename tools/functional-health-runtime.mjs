@@ -33,6 +33,44 @@ export {
 } from "./functional-artifact.mjs";
 import { verifyFunctionalArtifactInWorker } from "./functional-artifact.mjs";
 
+// Serialized into an isolated Chrome world. Only selectors cross the boundary.
+function inspectControls({
+  selector,
+  readySelector,
+  errorSelector,
+  requireAvailable,
+}) {
+  const visible = (el) =>
+    el.getClientRects().length > 0 &&
+    el.checkVisibility({
+      opacityProperty: true,
+      visibilityProperty: true,
+      contentVisibilityAuto: true,
+    });
+  const shown = (css) =>
+    css && Array.from(document.querySelectorAll(css)).some(visible);
+  const pageState = shown(errorSelector)
+    ? "render-error"
+    : readySelector && !shown(readySelector)
+      ? "loading-timeout"
+      : "ready";
+  const nodes = document.querySelectorAll(selector);
+  const result = { pageState, count: nodes.length };
+  if (requireAvailable) {
+    result.availableCount = 0;
+    for (const el of nodes) {
+      if (
+        visible(el) &&
+        !el.matches(":disabled") &&
+        !el.closest('[inert],[aria-disabled="true"],[aria-hidden="true"]') &&
+        getComputedStyle(el).pointerEvents !== "none"
+      )
+        result.availableCount++;
+    }
+  }
+  return result;
+}
+
 export async function createFunctionalDom(
   chrome,
   origin,
@@ -141,10 +179,50 @@ export async function createFunctionalDom(
     const status = document?.params.response.status;
     if (!(status >= 200 && status < 300))
       throw Error("DOM check requires a successful HTTP document");
+    return frame;
   };
   try {
     // Inject per request, never via the browser's host-wide cookie jar.
     return {
+      async inspect(check) {
+        const url = new URL(check.path, origin).href;
+        const frame = await navigate(url);
+        const { executionContextId } = await chrome.send(
+          "Page.createIsolatedWorld",
+          { frameId: frame.id, worldName: "functional-health" },
+        );
+        const deadline = Date.now() + LIMITS.requestMs;
+        for (;;) {
+          signal?.throwIfAborted();
+          if (fault) throw fault;
+          const { result, exceptionDetails } = await chrome.send(
+            "Runtime.callFunctionOn",
+            {
+              executionContextId,
+              functionDeclaration: inspectControls.toString(),
+              arguments: [{ value: check }],
+              returnByValue: true,
+            },
+          );
+          if (exceptionDetails || !result?.value)
+            throw Error("DOM inspection failed");
+          const snapshot = result.value;
+          if (
+            snapshot.pageState !== "loading-timeout" ||
+            Date.now() >= deadline
+          ) {
+            const { frameTree } = await chrome.send("Page.getFrameTree");
+            if (
+              fault ||
+              frameTree.frame.loaderId !== frame.loaderId ||
+              frameTree.frame.url !== url
+            )
+              throw Error("DOM document changed during inspection");
+            return snapshot;
+          }
+          await wait(50);
+        }
+      },
       async count(check) {
         await navigate(new URL(check.path, origin).href);
         const { root } = await chrome.send("DOM.getDocument", { depth: 0 });
@@ -412,7 +490,7 @@ async function runVerifiedHealth(
       },
       limitations: [
         "Private profile is not an OS sandbox; selected plugin code may execute during authorized installation and startup",
-        "Only declared same-origin HTTP GET and read-only DOM counts were tested; no complete business or compatibility certification",
+        "Only declared same-origin HTTP GET and read-only DOM assertions were tested; no complete business or compatibility certification",
         "No account/model configuration is supplied; author declarations and imported JSON are not automatically trusted",
       ],
     };

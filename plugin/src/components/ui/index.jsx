@@ -10,7 +10,7 @@ import css from "virtual:compat-styles";
 
 const cn = (...values) => twMerge(clsx(values));
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-normal rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-normal rounded-md text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -93,7 +93,7 @@ export function Input({ className, type, ...props }) {
       type={type}
       data-slot="input"
       className={cn(
-        "flex h-9 w-full rounded-md border border-input bg-background text-foreground px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-9 w-full rounded-md border border-input bg-background text-foreground px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -110,8 +110,7 @@ function FileInput({ className, onChange, disabled, ...props }) {
         {...props}
         ref={input}
         type="file"
-        className="sr-only"
-        tabIndex={-1}
+        hidden
         disabled={disabled}
         onChange={(event) => {
           setFilename(
@@ -124,9 +123,11 @@ function FileInput({ className, onChange, disabled, ...props }) {
       />
       <Button
         type="button"
-        disabled={disabled}
+        aria-disabled={Boolean(disabled)}
         aria-label={t("选择文件：{p0}", { p0: props["aria-label"] || "" })}
-        onClick={() => input.current?.click()}
+        onClick={() => {
+          if (!disabled) input.current?.click();
+        }}
       >
         {t("选择文件")}
       </Button>
@@ -139,7 +140,7 @@ export function Textarea({ className, ...props }) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex min-h-20 w-full rounded-md border border-input bg-background text-foreground px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "flex min-h-20 w-full rounded-md border border-input bg-background text-foreground px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         className,
       )}
       {...props}
@@ -151,7 +152,7 @@ export function NativeSelect({ className, ...props }) {
     <select
       data-slot="native-select"
       className={cn(
-        "h-9 max-w-full rounded-md border border-input bg-background text-foreground px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "h-9 max-w-full rounded-md border border-input bg-background text-foreground px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         className,
       )}
       {...props}

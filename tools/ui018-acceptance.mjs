@@ -1,3 +1,4 @@
+import { measureContrast, press } from "./ui-accessibility.mjs";
 /** Opt-in checks against the actual installed UI and its computed browser styles. */
 import fs from "node:fs";
 import path from "node:path";
@@ -66,6 +67,18 @@ export async function verifyUi018(chrome, evaluate, poll) {
       }, "Theme foreground or input background did not settle correctly");
       controls[theme] = await evaluate(controlColors);
       await screenshot("overview-" + theme);
+      await evaluate(`document.querySelector('.compat-toolbar input').focus()`);
+      await press(chrome, "Tab");
+      const contrast = await evaluate(`(${measureContrast})()`);
+      requireTrue(
+        contrast.count >= 8 &&
+          contrast.minText >= 4.5 &&
+          contrast.ring >= 3 &&
+          contrast.outline !== "none" &&
+          contrast.width >= 2,
+        "Contrast or focus indicator failed: " + JSON.stringify(contrast),
+      );
+      controls[theme].contrast = contrast;
     }
     requireTrue(
       colors.light !== colors.dark,

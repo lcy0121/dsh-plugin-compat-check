@@ -64,6 +64,7 @@
 .dsc-ui button {
   cursor: pointer;
 }
+.dsc-ui button[aria-disabled="true"],
 .dsc-ui button:disabled {
   cursor: not-allowed;
 }
@@ -82,11 +83,15 @@
 .dsc-ui code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.dsc-ui :is(button, input, select, textarea):focus-visible {
+.dsc-ui :is(button, input, select, textarea, [tabindex="0"]):focus-visible {
   outline: 2px solid hsl(var(--dsc-ring));
   outline-offset: 3px;
+  /* The focus ring must be visible immediately, even during a theme change. */
+  transition: none;
 }
 .dsc-ui .compat-page {
+  container: compat / inline-size;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 16px;
   padding: 8px 0 24px;
@@ -169,6 +174,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.dsc-ui .compat-page,
+.dsc-ui .compat-view,
+.dsc-ui .compat-auxiliary {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dsc-ui .compat-page [data-slot="table-container"] {
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
 .dsc-ui .compat-results {
   min-width: 580px;
   table-layout: auto;
@@ -177,7 +192,7 @@
 .dsc-ui .compat-results td:first-child {
   min-width: 220px;
   width: 28%;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .dsc-ui .compat-results th:nth-child(2),
 .dsc-ui .compat-results td:nth-child(2) {
@@ -210,7 +225,15 @@
 .dsc-ui .compat-control-group > input {
   flex: 1 1 100%;
 }
-.dsc-ui .compat-control-group > button + button {
+.dsc-ui
+  :is(
+    .compat-view-nav,
+    .compat-toolbar,
+    .compat-pagination,
+    .compat-control-group
+  )
+  > button
+  + button {
   margin-inline-start: 0;
 }
 .dsc-ui .compat-report-export textarea + button {
@@ -235,6 +258,13 @@
 .dsc-ui .compat-fold-label {
   min-width: 0;
 }
+.dsc-ui .compat-page :is(button, select, input:not([type="file"]), textarea) {
+  font-size: var(--dsc-font-body);
+  max-width: 100%;
+}
+.dsc-ui .compat-page :is(button, select, [data-slot="input"]) {
+  min-height: 36px;
+}
 .dsc-ui .compat-fold-toggle {
   min-inline-size: 6.5em;
   align-self: center;
@@ -258,7 +288,7 @@
 }
 .dsc-ui .compat-relation-table :is(th, td) {
   min-width: 100px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 .dsc-ui .compat-relation-table :is(th, td):first-child {
@@ -399,7 +429,9 @@
 .dsc-ui button + button {
   margin-inline-start: 8px;
 }
-.dsc-ui [data-advanced-tools] label:has(input) {
+.dsc-ui
+  [data-view-panel="history"]
+  :is(label:has(input), div:has(> .compat-file-upload)) {
   display: grid;
   gap: 8px;
   margin-block: 12px;
@@ -452,4 +484,100 @@
   max-width: 100%;
   white-space: nowrap;
   overflow-wrap: normal;
+}
+
+.dsc-ui [data-view-panel][hidden] {
+  display: none;
+}
+.dsc-ui .compat-view {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.dsc-ui .compat-view-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: hsl(var(--dsc-background));
+  border-bottom: 1px solid hsl(var(--dsc-border));
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 0;
+}
+.dsc-ui .compat-view-nav button {
+  background: transparent;
+  color: hsl(var(--dsc-muted-foreground));
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.dsc-ui .compat-view-nav button:hover {
+  background: hsl(var(--dsc-accent));
+}
+.dsc-ui .compat-view-nav button[aria-pressed="true"] {
+  color: hsl(var(--dsc-foreground));
+  background: hsl(var(--dsc-secondary));
+  font-weight: 600;
+}
+.dsc-ui [data-view-panel] {
+  min-width: 0;
+}
+.dsc-ui [data-view-panel] :is(button, input, textarea, [tabindex]) {
+  scroll-margin-top: 112px;
+}
+/* The host can dock a narrow panel inside a wide desktop viewport. */
+@container compat (max-width: 540px) {
+  .dsc-ui .compat-view-nav,
+  .dsc-ui .compat-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dsc-ui .compat-view-nav button {
+    padding: 6px 8px;
+  }
+  .dsc-ui .compat-metrics > div {
+    min-width: 0;
+    padding: 8px;
+  }
+  .dsc-ui .compat-toolbar > :is(input, select) {
+    width: 100%;
+  }
+  .dsc-ui .compat-fold-title {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .dsc-ui .compat-count {
+    white-space: normal;
+  }
+}
+.dsc-ui .compat-priority {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 10px;
+}
+.dsc-ui .compat-priority-reason {
+  border-inline-start: 3px solid hsl(var(--dsc-border));
+  padding-inline-start: 10px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.dsc-ui .compat-results tr[tabindex="-1"]:focus {
+  outline: 2px solid hsl(var(--dsc-ring));
+  outline-offset: -2px;
+}
+.dsc-ui .compat-feedback {
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: hsl(var(--dsc-muted));
+  color: hsl(var(--dsc-foreground));
+  line-height: 1.5;
+}
+.dsc-ui .compat-feedback[data-feedback="error"] {
+  border-inline-start: 3px solid #dc5353;
 }

@@ -126,3 +126,35 @@ test("first timer start may have no previous storage snapshot but must create an
   };
   assert.equal(api.holdoutPostconditions(e).persisted, true);
 });
+
+test("a successful todo POST with optimistic UI still fails if the reloaded file lost its row", () => {
+  const title = "DSC-owned-fixture";
+  const e = {
+    family: "todo",
+    actionAvailable: true,
+    title,
+    request: {
+      method: "POST",
+      path: "/api/global-todo/create",
+      status: 200,
+      completed: true,
+    },
+    diskTitles: [title],
+    domTitles: [title],
+    reloadedTitles: [],
+  };
+  assert.deepEqual(api.holdoutPostconditions(e), {
+    actionAvailable: true,
+    requestStatus: 200,
+    persisted: false,
+    uiAfterReload: true,
+  });
+  assert.equal(
+    api.holdoutPostconditions({ ...e, reloadedTitles: [title] }).persisted,
+    true,
+  );
+  assert.throws(
+    () => api.holdoutPostconditions({ ...e, reloadedTitles: title }),
+    /durable/,
+  );
+});

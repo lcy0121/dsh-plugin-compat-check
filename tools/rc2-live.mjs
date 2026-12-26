@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  focusedControl,
+  press,
+  importByKeyboard,
+} from "./ui-accessibility.mjs";
 import { verifyRc5AcpStdout } from "./rc5-acp-stdout.mjs";
 import { verifyUiI18n } from "./ui018-i18n.mjs";
 import { verifyLocalHistory } from "./ui018-history.mjs";
@@ -784,11 +789,15 @@ try {
         `[...document.querySelectorAll('button')].find(b=>b.innerText==='清除筛选').click()`,
       );
       await evalx(`${field("搜索插件")}.focus()`);
+      await focusedControl(chrome, "textbox", /搜索插件/);
       await chrome.send("Input.insertText", { text: "broken" });
       await poll(
         async () => (await rowNames()).length === 2,
         "Panel search failed",
       );
+      await press(chrome, "Tab");
+      await focusedControl(chrome, "combobox", /按结论筛选/);
+      result.accessibility = { searchAndTab: true };
       requireTrue(
         initial.body.report.plugins["@label/broken-service"].findings.some(
           (f) =>
@@ -823,8 +832,10 @@ try {
         "Pending filter failed",
       );
       await evalx(
-        `(document.querySelector('[data-compat-plugin] button[aria-label^=\"展开查看 \"]')||Array.from(document.querySelectorAll('[data-compat-plugin] summary')).find(e=>e.innerText.startsWith('查看'))).click()`,
+        `document.querySelector('[data-compat-plugin] button[aria-label^="展开查看 "]').focus()`,
       );
+      await focusedControl(chrome, "button", /展开查看/, false);
+      await press(chrome, "Enter");
       await poll(
         () =>
           evalx(
@@ -832,6 +843,8 @@ try {
           ),
         "Finding guidance not visible after expansion",
       );
+      await focusedControl(chrome, "button", /收起查看/, true);
+      result.accessibility.expand = true;
       await evalx(
         `Array.from(document.querySelectorAll('button')).find(e=>e.innerText==='预览故障报告').click()`,
       );
@@ -879,6 +892,63 @@ try {
           JSON.stringify(Object.keys(initial.body.report.plugins).sort()),
         "Clearing filters did not restore full report",
       );
+      // Only the owned acceptance fixture is timed. No instrumentation ships to users.
+      const expectedPriority = Object.entries(initial.body.report.plugins)
+        .filter(([, plugin]) => ["partial", "broken"].includes(plugin.verdict))
+        .map(([name]) => name);
+      const interaction = (result.priorityInteraction = {
+        source: "owned-chrome",
+        expected: expectedPriority.length,
+        completed: false,
+      });
+      const started = performance.now();
+      await evalx(`document.querySelector('.compat-priority button').click()`);
+      await poll(
+        () =>
+          evalx(
+            `document.activeElement===document.querySelector('[data-compat-plugin]') && !!document.activeElement.querySelector('.compat-priority-reason')`,
+          ),
+        "Priority focus missed the first affected plugin",
+      );
+      interaction.locateMs = Math.round(performance.now() - started);
+      const prioritized = await rowNames();
+      interaction.falsePositives = prioritized.filter(
+        (name) => !expectedPriority.includes(name),
+      ).length;
+      interaction.missed = expectedPriority.filter(
+        (name) => !prioritized.includes(name),
+      ).length;
+      requireTrue(
+        !interaction.falsePositives &&
+          !interaction.missed &&
+          prioritized.length === expectedPriority.length,
+        "Priority list disagrees with canonical verdicts",
+      );
+      const findingToggle = `document.querySelector('[data-compat-plugin] button[aria-label*="条发现与未验证项"]')`;
+      for (const expanded of [true, false]) {
+        const start = performance.now();
+        await evalx(`${findingToggle}.click()`);
+        await poll(
+          () =>
+            evalx(
+              `${findingToggle}.getAttribute("aria-expanded")==="${expanded}" && !!document.querySelector('[data-compat-plugin]').querySelector('[data-compat-finding]')===${expanded}`,
+            ),
+          "Priority evidence toggle failed",
+        );
+        interaction[expanded ? "expandMs" : "collapseMs"] = Math.round(
+          performance.now() - start,
+        );
+      }
+      await evalx(
+        `Array.from(document.querySelectorAll('.compat-primary button')).find(e=>e.innerText==='清除筛选').click()`,
+      );
+      await poll(
+        async () =>
+          (await rowNames()).length ===
+          Object.keys(initial.body.report.plugins).length,
+        "Priority filter did not reset",
+      );
+      interaction.completed = true;
       result.panelExperience = {
         realBrowser: true,
         syntheticCases: 5,
@@ -899,9 +969,22 @@ try {
           JSON.stringify(["@label/healthy"]),
         "Pre-upgrade ordinary filter failed",
       );
-      await evalx(
-        `(document.querySelector('[data-upgrade-preview] > .compat-fold-header button')||document.querySelector('[data-upgrade-preview] > summary')).click()`,
+      const showView = async (key) => {
+        await evalx(
+          `document.querySelector('[data-compat-view="${key}"]').click()`,
+        );
+        await poll(
+          () =>
+            evalx(
+              `!!document.querySelector('[data-view-panel="${key}"]:not([hidden])')`,
+            ),
+          "Missing view " + key,
+        );
+      };
+      const reportTop = await evalx(
+        `(()=>{const page=document.querySelector('.compat-page');page.querySelector('table').scrollIntoView({block:'center',behavior:'instant'});return page.getBoundingClientRect().top})()`,
       );
+      await showView("upgrade");
       await poll(
         () => evalx(`Boolean(${field("目标 DSH 版本")})`),
         "Upgrade target input missing",
@@ -989,6 +1072,14 @@ try {
         ],
       };
       upgradeFailureSnapshot = undefined;
+      await showView("report");
+      await poll(
+        () =>
+          evalx(
+            `Math.abs(document.querySelector('.compat-page').getBoundingClientRect().top-${"(" + reportTop + ")"})<=2 && ${field("搜索插件")}.value==='healthy'`,
+          ),
+        "Report position or filter lost after switching views",
+      );
       await evalx(
         `Array.from(document.querySelectorAll('button')).find(e=>e.innerText==='清除筛选').click()`,
       );
@@ -1328,12 +1419,10 @@ try {
           ),
         "Manual action changed baseline state",
       );
-      await evalx(
-        `document.querySelector('[aria-label="展开高级工具"]')?.click()`,
-      );
+      await showView("verification");
       await poll(
         () => evalx(`!!document.querySelector('[aria-label="功能健康检查"]')`),
-        "Advanced tools did not mount health section",
+        "Verification did not mount health section",
       );
       await evalx(
         `document.querySelector('[aria-label="功能健康检查"]').scrollIntoView({block:'center'})`,
@@ -1358,21 +1447,24 @@ try {
       if (process.env.DSC_HEALTH_IMPORT_RECORD) {
         const importPath = path.resolve(process.env.DSC_HEALTH_IMPORT_RECORD),
           record = JSON.parse(fs.readFileSync(importPath, "utf8"));
-        const doc = await chrome.send("DOM.getDocument", { depth: -1 });
-        const input = await chrome.send("DOM.querySelector", {
-          nodeId: doc.root.nodeId,
-          selector: '[aria-label="导入功能健康检查记录"]',
-        });
-        await chrome.send("DOM.setFileInputFiles", {
-          nodeId: input.nodeId,
-          files: [importPath],
-        });
+        await importByKeyboard(chrome, evalx, poll, importPath);
+        result.accessibility.import = true;
         await poll(
           () =>
             evalx(
               `Boolean(document.querySelector('[data-functional-health="tested-pass"]'))`,
             ),
           "Real health evidence did not import",
+        );
+        await evalx(
+          `document.querySelector('[aria-label="展开制品与声明摘要"]').click()`,
+        );
+        await poll(
+          () =>
+            evalx(
+              `document.body.innerText.includes(${JSON.stringify(record.identity.artifact.sha256)})`,
+            ),
+          "Missing artifact digest",
         );
         requireTrue(
           await evalx(
@@ -1392,6 +1484,7 @@ try {
           ordinaryReportUnchanged: true,
         };
       }
+      await showView("report");
       if (process.env.DSC_UI018_RECOVERY === "1") {
         const draftText =
           "OWNED UNSAVED DRAFT: verify after a same-version source change";
@@ -1574,9 +1667,7 @@ try {
           profile,
           refresh: () => refreshVisibleReport(chrome, evalx, poll),
           submitUpgrade: async (target) => {
-            await evalx(
-              `document.querySelector('[data-upgrade-preview]').scrollIntoView({block:'center'});document.querySelector('[data-upgrade-preview] > .compat-fold-header button[aria-expanded="false"]')?.click()`,
-            );
+            await showView("upgrade");
             const cursor = await submitUpgradeTarget(
               chrome,
               evalx,
@@ -1624,6 +1715,7 @@ try {
           },
           screenshotDir: process.env.DSC_UI018_SCREENSHOTS,
         });
+      await showView("report");
       if (process.env.DSC_UI018_REVIEW_NAVIGATION === "1")
         result.reviewNavigation = await verifyReviewNavigation({
           chrome,
@@ -1641,6 +1733,7 @@ try {
           uploadDir: root,
           screenshotDir: process.env.DSC_UI018_SCREENSHOTS,
         });
+      await showView("report");
       if (process.env.DSC_UI018_I18N === "1")
         result.uiI18n = await verifyUiI18n({
           chrome,

@@ -219,7 +219,7 @@ export async function exercisePresets(hostVersion, previousBin) {
     result.artifactSha256 = candidate.sha256;
     let previous;
     if (previousBin) {
-      assert.equal(hostVersion, rc3);
+      assert([rc3, "0.3.0-rc.4", "0.3.0-rc.5"].includes(hostVersion));
       assert(path.isAbsolute(previousBin));
       previous = {
         ...owned.env,

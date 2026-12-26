@@ -1,21 +1,19 @@
 # dsh-plugin-compat-check
 
-检查已安装的 DSH 插件，定位可能失效的调用。本分支的 **0.2.9** 支持 DSH 0.3.0-rc.3 和升级预检。[Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
+检查已安装的 DSH 插件，定位可能失效的调用。当前版本 **0.2.9** 支持 DSH 0.3.0-rc.3–rc.5 的静态检查和升级预检。
 
-npm 当前发布版为 0.2.8。下方命令先检查 0.2.9 是否可用，发布前请使用本分支构建的本地包。内置 chat 可能因预设限制返回 UNKNOWN_TOOL，请新建 standard 会话再调用 compat_check。
-
-**简体中文** | [English](README.en.md) | [한국어](README.ko.md)
+**简体中文** | [English](README.en.md) | [한국어](README.ko.md) | [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
 ## 快速开始
 
-1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。查不到 `0.2.9` 时可[从本地安装](#安装与使用)。
+1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。
 
    ```sh
    npm view dsh-plugin-compat-check@0.2.9 version &&
    dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.9
    ```
 
-2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.3 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
+2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.2–rc.5 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
 3. 查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开插件可查看源码位置、判断依据和覆盖限制。
 
 ## 安装与使用
@@ -26,9 +24,9 @@ npm 当前发布版为 0.2.8。下方命令先检查 0.2.9 是否可用，发布
 dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.9.tgz"
 ```
 
-npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目所属的包后，详情与角标才显示结论。CLI、安装检查、批量、作者 CI 和健康执行器从仓库运行。
+npm 包提供面板、`compat_check` 和 skill。详情与角标仅对归属明确的包显示结论。CLI、安装检查、批量扫描、作者 CI 和健康检查须从仓库运行。
 
-面板跟随宿主语言，支持中英韩，默认回退英文。切换保留筛选、草稿和原始证据，偏好只存本机。
+面板跟随宿主语言（中、英、韩），其他语言回退英文。切换语言保留筛选、草稿和证据，偏好只存本机。
 
 | 板块 | 用法 |
 |---|---|
@@ -36,10 +34,12 @@ npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目
 | 依赖关系与潜在影响 | 查看服务、候选提供者与路径。声明和加载状态无法证明故障会传播。 |
 | 发现的人工处置 | 从发现跳转，保存状态和依据后返回。 |
 | 升级前兼容性预检（静态） | 输入精确版本，不安装或升级宿主。 |
-| 高级工具 | 管理归档、比较快照或离线导入健康检查 JSON。 |
+| 历史记录 / 功能验证 | 在历史记录管理归档、比较快照，在功能验证离线导入健康检查或业务验证 JSON。 |
 | 页尾 | 查看版本、采样和来源。 |
 
-辅助区默认收起，明细每页 50 项，宽表可横滚，筛选不截断导出。401 请重新登录，403 核对本机同源和 owner 身份，503 检查鉴权服务。勿分享登录链接或 Cookie。
+切页保留筛选和阅读位置。「查看原因与建议」清除筛选并定位首个待处理插件。明细每页 50 项，宽表可横滚，导出不受筛选影响。
+
+**常见问题** · 内置 `chat` 预设可能隐藏 `compat_check`。遇到 `UNKNOWN_TOOL` 时，新建 `standard` 会话重试。401 请重新登录，403 核对本机同源和 owner 身份，503 检查鉴权服务。勿分享登录链接或 Cookie。
 
 ### 人工处置与历史记录
 
@@ -47,11 +47,11 @@ npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目
 
 ## 支持范围
 
-已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3**。
+已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5**。
 
-插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.3 自身要求 Node `^24.22.3 || >=26.13.1`。最低版本声明不认证未来版本。
+插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.3–rc.5 自身要求 Node `^24.22.3 || >=26.13.1`。未登记版本仅提供参考目录，无法预检。
 
-检查 0.3.0-rc.3 时，工具按配置顺序区分同名副本，提示已知 API 和槽位迁移。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
+检查 0.3.0-rc.3–rc.5 时，工具按配置顺序区分同名副本，提示已知 API 和槽位迁移。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
 
 声明通过、成功激活或无冲突都不能保证功能正常。Windows 需另验。见[验收与发行记录](docs/current-state.json)和[上游核验](docs/upstream-verification.md)。
 
@@ -67,7 +67,7 @@ npm 包提供面板、`compat_check` 和 skill，不含 CLI。只有确认条目
 
 ```sh
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --no-baseline
 ```
 
 | 选项 | 用途 |
@@ -86,14 +86,14 @@ node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 
 
 ## 升级预检与退出码
 
-Agent 可调用 `compat_check({"upgradeTo":"0.3.0-rc.3"})`，结果见 `upgradePreview`。起点取当前宿主，CLI 可指定方向。
+Agent 可调用 `compat_check({"upgradeTo":"0.3.0-rc.5"})`，结果见 `upgradePreview`。起点取当前宿主，CLI 可指定方向。
 
 ```sh
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.3 --json
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.3 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.2.2-rc.5 --json
 ```
 
-预检在上述十版中任选两版，静态比较同一份文件快照，不用探针、豁免或普通基线。只计新增或加重风险，退出 0 仍可能有旧风险。
+预检在上述十二版中任选两版，静态比较同一份文件快照，不用探针、豁免或普通基线。只计新增或加重风险，退出 0 仍可能有旧风险。
 
 | 退出码 | 普通检查 | 升级预检 |
 |---|---|---|

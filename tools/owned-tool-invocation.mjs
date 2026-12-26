@@ -1,6 +1,11 @@
 /** Acceptance dispatch goes through the selected root and the host pipeline.
  * Copied next to private fixtures without bundling any host dependencies. */
-export const registryHosts = Object.freeze(["0.3.0-rc.2", "0.3.0-rc.3"]);
+export const registryHosts = Object.freeze([
+  "0.3.0-rc.2",
+  "0.3.0-rc.3",
+  "0.3.0-rc.4",
+  "0.3.0-rc.5",
+]);
 
 function readInspection(result, callId) {
   const { logs, outputTruncated } = result.value ?? {};

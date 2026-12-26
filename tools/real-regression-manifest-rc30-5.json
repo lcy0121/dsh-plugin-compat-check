@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin-compat-check/real-regression-manifest",
+  "dshVersion": "0.3.0-rc.5",
+  "catalogueFile": "rules/dsh-api-catalog-0.3.0-rc.5.json",
+  "catalogueHash": "6897c2c3fbec842a89f64045def2bc9e55b963acc5ed5fbc7a67a7fb931bca57",
+  "expectedSource": "2026-12-24. Keep the rc.2 plugin bytes, source paths, actions, expected outcomes and budgets used on rc.3. Run four action suites and four separate installation checks in fresh rc.5 profiles without exemptions, account access or model calls.",
+  "cohortSha256": "1c1167f2a2c4d3a2cec36b36ff6bce282ea415db4a74e9dd152971dd1e17ac1e"
+}

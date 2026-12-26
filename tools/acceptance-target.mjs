@@ -34,12 +34,21 @@ export function acceptanceCapabilities(version) {
   };
 }
 
-export function linuxAcceptanceMatrix() {
+export function linuxAcceptanceMatrix(event, ref) {
   const rows = CATALOG_REFERENCES.map(({ version }) => {
     if (!Object.hasOwn(hostModes, version))
       throw Error("Missing reviewed host acceptance target: " + version);
     return acceptanceCapabilities(version);
   });
+  if (
+    event === "push" &&
+    ref?.startsWith("refs/heads/") &&
+    ref !== "refs/heads/main"
+  ) {
+    const latest = rows.find(({ dsh }) => dsh === "0.3.0-rc.5");
+    if (!latest) throw Error("Missing development host");
+    return { include: [latest] };
+  }
   return { include: rows };
 }
 

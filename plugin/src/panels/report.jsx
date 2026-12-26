@@ -1,3 +1,4 @@
+import { feedback } from "../../../lib/workflow-ui.mjs";
 import {
   catalogueLines,
   evidenceNote,
@@ -12,6 +13,8 @@ import {
   localeStore,
 } from "../i18n/runtime.mjs";
 import { renderIssueReport } from "../../../lib/issue-report.mjs";
+import { nextSteps } from "../../../lib/finding-guidance.mjs";
+import { useReportNavigation } from "./navigation.jsx";
 import { HistoryTools } from "./history.jsx";
 import { responseError } from "../http-errors.mjs";
 /** Ordinary report layout, filters, export and auxiliary panels. */
@@ -22,6 +25,7 @@ import {
   styles,
   mergeStyle,
   VERDICT,
+  CATEGORY,
   Coverage,
   EvidenceLegend,
   FindingDisclosure,
@@ -38,6 +42,38 @@ import {
 } from "../components/ui/index.jsx";
 import { catalogLines } from "../../../lib/contracts.mjs";
 import { UpgradePreview } from "./upgrade.jsx";
+function needsAttention(plugin) {
+  return plugin.verdict === "broken" || plugin.verdict === "partial";
+}
+
+function PrimaryFinding({ plugin, priority }) {
+  const finding =
+    plugin.findings.find((f) => f.severity === "fatal") ??
+    plugin.findings.find((f) => f.severity === "feature-dead") ??
+    plugin.findings[0];
+  if (!finding) return null;
+  return h(
+    "div",
+    { className: "compat-priority-reason" },
+    h(
+      "strong",
+      null,
+      priority ? t("优先核对") + " · " : null,
+      builtin(CATEGORY[finding.category]) || finding.category,
+      finding.certainty === "certain" ? t(" [确定]") : t(" [疑似]"),
+    ),
+    finding.service
+      ? h(
+          "code",
+          null,
+          " ",
+          [finding.service, finding.method].filter(Boolean).join("."),
+        )
+      : null,
+    priority ? h("div", null, builtin(nextSteps(finding)[0])) : null,
+  );
+}
+
 export function createReportPanels({
   ReviewContract,
   DependencyPanel,
@@ -153,7 +189,7 @@ export function createReportPanels({
     );
   }
 
-  function ReportMeta(p) {
+  function ReportTime(p) {
     var d = p.data,
       c = d.cache;
     var cache =
@@ -167,21 +203,24 @@ export function createReportPanels({
     return h(
       "div",
       { className: "compat-meta compat-report-meta" },
+      t("报告时间：{p0} · {p1}", {
+        p0: d.computedAt || t("未提供"),
+        p1: cache,
+      }),
+    );
+  }
+  function ReportMeta({ data: d }) {
+    return h(
+      "div",
+      { className: "compat-meta" },
+      h(ReportTime, { data: d }),
       h(
         "div",
         null,
-        t("报告时间：{p0} · {p1}", {
-          p0: d.computedAt || t("未提供"),
-          p1: cache,
-        }),
+        t("目标 DSH：{p0}", { p0: d.report.dshVersion || t("未知") }),
       ),
-      h(
-        "div",
-        null,
-        t("体检对象：{p0} · 目标 DSH：{p1}", {
-          p0: d.nodeModules || t("未提供"),
-          p1: d.report.dshVersion || t("未知"),
-        }),
+      h(Fold, { title: t("检查路径"), framed: false }, () =>
+        h("code", { style: styles.mono }, d.nodeModules || t("未提供")),
       ),
       h(
         "div",
@@ -213,13 +252,6 @@ export function createReportPanels({
           ),
         ),
       ),
-      c && c.refreshError
-        ? h(
-            "div",
-            { role: "status", style: styles.err },
-            t("最近刷新失败，保留上次成功报告：{p0}", { p0: c.refreshError }),
-          )
-        : null,
     );
   }
 
@@ -244,6 +276,7 @@ export function createReportPanels({
   }
 
   function Table(p) {
+    const view = useReportNavigation();
     var data = p.data;
     var report = data && data.report;
     var queryState = React.useState(""),
@@ -255,6 +288,15 @@ export function createReportPanels({
     const [reviewFocus, setReviewFocus] = React.useState(null);
     const [mainFocus, setMainFocus] = React.useState(null);
     const sequence = React.useRef(0);
+    const [jump, setJump] = React.useState(0);
+    React.useEffect(() => {
+      if (!jump) return;
+      const row = view.root.current?.querySelector?.(
+        '[data-compat-plugin][tabindex="-1"]',
+      );
+      row?.focus?.({ preventScroll: true });
+      row?.scrollIntoView?.({ block: "start" });
+    }, [jump]);
     const reviewIndex = useMemo(() => {
       const byPlugin = new Map(),
         byId = new Map();
@@ -311,7 +353,10 @@ export function createReportPanels({
           (pl.clientSide || []).length > 0;
         return (
           name.toLowerCase().includes(query) &&
-          (verdictState[0] === "all" || pl.verdict === verdictState[0]) &&
+          (verdictState[0] === "all" ||
+            (verdictState[0] === "priority"
+              ? needsAttention(pl)
+              : pl.verdict === verdictState[0])) &&
           (certaintyState[0] === "all" ||
             pl.findings.some((f) => f.certainty === certaintyState[0])) &&
           (pendingState[0] === "all" ||
@@ -351,6 +396,17 @@ export function createReportPanels({
       });
     };
     var s = report.summary || {};
+    const priorityCount = (s.broken || 0) + (s.partial || 0);
+    function showPriority() {
+      queryState[1]("");
+      verdictState[1]("priority");
+      certaintyState[1]("all");
+      pendingState[1]("all");
+      risksState[1](false);
+      setPagination(null);
+      setMainFocus(null);
+      setJump((i) => i + 1);
+    }
     function select(label, state, options) {
       return h(
         "select",
@@ -370,370 +426,442 @@ export function createReportPanels({
     }
     return h(
       "div",
-      { className: "compat-page" },
+      { className: "compat-page", ref: view.root },
+      view.nav,
       h(
-        Card,
-        { className: "compat-primary", "aria-label": t("兼容性体检结果") },
+        "div",
+        {
+          className: "compat-view",
+          hidden: view.active !== "report",
+          "data-view-panel": "report",
+        },
         h(
-          "div",
-          { className: "compat-heading" },
-          h("h2", { className: "compat-title" }, t("兼容性检查")),
-          h(LanguageSelect),
+          Card,
+          { className: "compat-primary", "aria-label": t("兼容性体检结果") },
           h(
-            "span",
-            { className: "compat-subtitle" },
-            t("{p0} 个已安装插件", { p0: names.length }),
-          ),
-          h(
-            Button,
-            {
-              variant: "default",
-              type: "button",
-              onClick: () => p.onReload(),
-              style: { marginLeft: "auto" },
-            },
-            t("重新检查"),
-          ),
-        ),
-        h(
-          "div",
-          { className: "compat-metrics", "aria-label": t("兼容性摘要") },
-          ...[
-            ["broken", t("不兼容")],
-            ["partial", t("部分可用")],
-            ["unknown", t("未知")],
-            ["ok", t("可用")],
-          ].map(([key, label]) =>
+            "div",
+            { className: "compat-heading" },
+            h("h2", { className: "compat-title" }, t("兼容性检查")),
+            h(LanguageSelect),
             h(
-              "div",
-              { key },
-              h("strong", null, s[key] || 0),
-              h(StatusBadge, { tone: key }, label),
+              "span",
+              { className: "compat-subtitle" },
+              t("{p0} 个已安装插件", { p0: names.length }),
+            ),
+            h(
+              Button,
+              {
+                variant: "default",
+                type: "button",
+                disabled: p.refreshing,
+                onClick: () => p.onReload(),
+                style: { marginLeft: "auto" },
+              },
+              t("重新检查"),
             ),
           ),
-        ),
-        s.vacuousOk
-          ? h(
-              "p",
-              { className: "compat-coverage-note" },
-              t("{p0} 个“可用”没有已验证调用；未发现冲突不等于业务通过。", {
-                p0: s.vacuousOk,
-              }),
-            )
-          : null,
-        h(
-          "div",
-          { className: "compat-report-context" },
-          h(ReportMeta, { data: data }),
-          h(Badge, { baseline: data.baseline }),
-        ),
-        h(Separator, { className: "compat-section-divider" }),
-        h(
-          "div",
-          { className: "compat-toolbar" },
-          h("input", {
-            "aria-label": t("搜索插件"),
-            placeholder: t("搜索插件名称"),
-            value: queryState[0],
-            style: mergeStyle(styles.btn, { minWidth: "150px" }),
-            onChange: function (event) {
-              setPagination(null);
-              queryState[1](event.target.value);
-            },
-          }),
-          select(t("按结论筛选"), verdictState, [
-            ["all", t("全部结论")],
-            ["broken", t("不兼容")],
-            ["partial", t("部分可用")],
-            ["unknown", t("未知")],
-            ["ok", t("可用")],
-          ]),
-          select(t("按确定性筛选"), certaintyState, [
-            ["all", t("全部确定性")],
-            ["certain", t("含确定发现")],
-            ["suspected", t("含疑似发现")],
-          ]),
-          select(t("按验证状态筛选"), pendingState, [
-            ["all", t("全部验证状态")],
-            ["pending", t("有待验证部分")],
-            ["complete", t("无待验证部分")],
-          ]),
           h(
-            "button",
-            {
-              type: "button",
-              style: styles.btn,
-              "aria-pressed": risksState[0],
-              onClick: function () {
-                setPagination(null);
-                risksState[1](!risksState[0]);
-              },
-            },
-            t("本次新增风险"),
-          ),
-          h(
-            "button",
-            {
-              type: "button",
-              style: styles.btn,
-              onClick: function () {
-                setPagination(null);
-                queryState[1]("");
-                verdictState[1]("all");
-                certaintyState[1]("all");
-                pendingState[1]("all");
-                risksState[1](false);
-              },
-            },
-            t("清除筛选"),
-          ),
-        ),
-        risksState[0]
-          ? h(
-              "div",
-              { role: "status", style: styles.paragraph },
-              comparable
-                ? t("仅显示基线差分中的新增或变重风险；无变化不表示业务通过。")
-                : t("尚无可比较基线；本视图不能判断新增风险，不表示没有风险。"),
-            )
-          : null,
-        h(
-          "div",
-          { style: styles.annotation },
-          t("显示 {p0} / {p1} 个插件；筛选仅改变呈现。", {
-            p0: shown.length,
-            p1: names.length,
-          }),
-        ),
-        !shown.length
-          ? h(
-              "div",
-              { role: "status", style: styles.paragraph },
-              t("没有符合筛选条件的插件。清除筛选可查看完整报告。"),
-            )
-          : null,
-        h(Separator, { className: "compat-results-divider" }),
-        h(
-          "div",
-          { style: { overflowX: "auto" } },
-          h(
-            "table",
-            { className: "compat-results", "aria-label": t("插件兼容性结果") },
-            h(
-              "thead",
-              null,
+            "div",
+            { className: "compat-metrics", "aria-label": t("兼容性摘要") },
+            ...[
+              ["broken", t("不兼容")],
+              ["partial", t("部分可用")],
+              ["unknown", t("未知")],
+              ["ok", t("可用")],
+            ].map(([key, label]) =>
               h(
-                "tr",
-                null,
-                h("th", { style: styles.th }, t("插件")),
-                h("th", { style: styles.th }, t("结论")),
-                h("th", { style: styles.th }, t("发现与核实")),
+                "div",
+                { key },
+                h("strong", null, s[key] || 0),
+                h(StatusBadge, { tone: key }, label),
               ),
             ),
+          ),
+          h(
+            "div",
+            { className: "compat-priority" },
             h(
-              "tbody",
+              "strong",
               null,
-              visible.map(function (n) {
-                var pl = report.plugins[n],
-                  v = VERDICT[pl.verdict] || VERDICT.unknown;
-                return h(
-                  "tr",
-                  { key: n, "data-compat-plugin": n },
-                  h(
-                    "td",
-                    { style: styles.td },
-                    h("div", null, n),
-                    h(
-                      "div",
-                      { style: styles.mono },
-                      "@" +
-                        (pl.version || "?") +
-                        (pl.vacuous ? t(" · 无已验证调用") : ""),
+              t("待处理 {p0} 个插件（不兼容或部分可用）", {
+                p0: priorityCount,
+              }),
+            ),
+            priorityCount > 0
+              ? h(
+                  Button,
+                  { type: "button", onClick: showPriority },
+                  t("查看原因与建议"),
+                )
+              : null,
+          ),
+          h(
+            "p",
+            { className: "compat-coverage-note" },
+            t(
+              "本机检查 · {p0} 个插件覆盖不足或有未验证项。可用仅表示未发现兼容性冲突。",
+              { p0: s.limited || 0 },
+            ),
+          ),
+          s.vacuousOk
+            ? h(
+                "p",
+                { className: "compat-coverage-note" },
+                t("{p0} 个“可用”没有已验证调用；未发现冲突不等于业务通过。", {
+                  p0: s.vacuousOk,
+                }),
+              )
+            : null,
+          h(
+            "div",
+            { className: "compat-report-context" },
+            feedback(h, {
+              busy:
+                (p.refreshing || data.cache?.refreshing) &&
+                t("正在刷新，仍显示上次成功的报告。"),
+              error:
+                data.cache?.refreshError &&
+                t("最近刷新失败，保留上次成功报告：{p0}", {
+                  p0: data.cache.refreshError,
+                }),
+              notice: p.recovered && t("报告已恢复。"),
+            }),
+            h(ReportMeta, { data: data }),
+            h(Badge, { baseline: data.baseline }),
+          ),
+          h(Separator, { className: "compat-section-divider" }),
+          h(
+            "div",
+            { className: "compat-toolbar" },
+            h("input", {
+              "aria-label": t("搜索插件"),
+              placeholder: t("搜索插件名称"),
+              value: queryState[0],
+              style: mergeStyle(styles.btn, { minWidth: "150px" }),
+              onChange: function (event) {
+                setPagination(null);
+                queryState[1](event.target.value);
+              },
+            }),
+            select(t("按结论筛选"), verdictState, [
+              ["all", t("全部结论")],
+              ["priority", t("待处理插件")],
+              ["broken", t("不兼容")],
+              ["partial", t("部分可用")],
+              ["unknown", t("未知")],
+              ["ok", t("可用")],
+            ]),
+            select(t("按确定性筛选"), certaintyState, [
+              ["all", t("全部确定性")],
+              ["certain", t("含确定发现")],
+              ["suspected", t("含疑似发现")],
+            ]),
+            select(t("按验证状态筛选"), pendingState, [
+              ["all", t("全部验证状态")],
+              ["pending", t("有待验证部分")],
+              ["complete", t("无待验证部分")],
+            ]),
+            h(
+              "button",
+              {
+                type: "button",
+                style: styles.btn,
+                "aria-pressed": risksState[0],
+                onClick: function () {
+                  setPagination(null);
+                  risksState[1](!risksState[0]);
+                },
+              },
+              t("本次新增风险"),
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                style: styles.btn,
+                onClick: function () {
+                  setPagination(null);
+                  queryState[1]("");
+                  verdictState[1]("all");
+                  certaintyState[1]("all");
+                  pendingState[1]("all");
+                  risksState[1](false);
+                },
+              },
+              t("清除筛选"),
+            ),
+          ),
+          risksState[0]
+            ? h(
+                "div",
+                { role: "status", style: styles.paragraph },
+                comparable
+                  ? t(
+                      "仅显示基线差分中的新增或变重风险；无变化不表示业务通过。",
+                    )
+                  : t(
+                      "尚无可比较基线；本视图不能判断新增风险，不表示没有风险。",
                     ),
-                  ),
-                  h(
-                    "td",
-                    { style: styles.td },
-                    h(StatusBadge, { tone: pl.verdict }, v.text),
-                  ),
-                  h(
-                    "td",
-                    { style: styles.td },
-                    h(Coverage, { plugin: pl }),
-                    h(FindingDisclosure, {
-                      plugin: pl,
-                      reviewItems: reviewIndex.byPlugin.get(n),
-                      reviewContext: reviewIndex.token,
-                      onReview: (item) =>
-                        setReviewFocus({
-                          contextToken: reviewIndex.token,
-                          findingId: item.findingId,
-                          nonce: ++sequence.current,
-                        }),
-                      focus:
-                        mainFocus &&
-                        mainFocus.contextToken === reviewIndex.token &&
-                        reviewIndex.byId.get(mainFocus.findingId)
-                          ?.pluginName === n
-                          ? mainFocus
-                          : null,
-                      focusIndex: reviewIndex.byId.get(mainFocus?.findingId)
-                        ?.findingIndex,
-                    }),
-                  ),
-                );
-              }),
+              )
+            : null,
+          h(
+            "div",
+            {
+              style: styles.annotation,
+              role: "status",
+              "aria-live": "polite",
+              "aria-atomic": true,
+              tabIndex: 0,
+            },
+            t("显示 {p0} / {p1} 个插件；筛选仅改变呈现。", {
+              p0: shown.length,
+              p1: names.length,
+            }),
+          ),
+          !shown.length
+            ? h(
+                "div",
+                { style: styles.paragraph },
+                t("没有符合筛选条件的插件。清除筛选可查看完整报告。"),
+              )
+            : null,
+          h(Separator, { className: "compat-results-divider" }),
+          h(
+            "div",
+            { style: { overflowX: "auto" } },
+            h(
+              "table",
+              {
+                className: "compat-results",
+                "aria-label": t("插件兼容性结果"),
+              },
+              h(
+                "thead",
+                null,
+                h(
+                  "tr",
+                  null,
+                  h("th", { style: styles.th }, t("插件")),
+                  h("th", { style: styles.th }, t("结论")),
+                  h("th", { style: styles.th }, t("发现与核实")),
+                ),
+              ),
+              h(
+                "tbody",
+                null,
+                visible.map(function (n) {
+                  var pl = report.plugins[n],
+                    v = VERDICT[pl.verdict] || VERDICT.unknown;
+                  return h(
+                    "tr",
+                    {
+                      key: n,
+                      "data-compat-plugin": n,
+                      ...(verdictState[0] === "priority" && n === visible[0]
+                        ? { tabIndex: -1 }
+                        : {}),
+                    },
+                    h(
+                      "td",
+                      { style: styles.td },
+                      h("div", null, n),
+                      h(
+                        "div",
+                        { style: styles.mono },
+                        "@" +
+                          (pl.version || "?") +
+                          (pl.vacuous ? t(" · 无已验证调用") : ""),
+                      ),
+                    ),
+                    h(
+                      "td",
+                      { style: styles.td },
+                      h(StatusBadge, { tone: pl.verdict }, v.text),
+                    ),
+                    h(
+                      "td",
+                      { style: styles.td },
+                      h(PrimaryFinding, {
+                        plugin: pl,
+                        priority: verdictState[0] === "priority",
+                      }),
+                      h(Coverage, { plugin: pl }),
+                      h(FindingDisclosure, {
+                        plugin: pl,
+                        reviewItems: reviewIndex.byPlugin.get(n),
+                        reviewContext: reviewIndex.token,
+                        onReview: (item) =>
+                          setReviewFocus({
+                            contextToken: reviewIndex.token,
+                            findingId: item.findingId,
+                            nonce: ++sequence.current,
+                          }),
+                        focus:
+                          mainFocus &&
+                          mainFocus.contextToken === reviewIndex.token &&
+                          reviewIndex.byId.get(mainFocus.findingId)
+                            ?.pluginName === n
+                            ? mainFocus
+                            : null,
+                        focusIndex: reviewIndex.byId.get(mainFocus?.findingId)
+                          ?.findingIndex,
+                      }),
+                    ),
+                  );
+                }),
+              ),
             ),
           ),
+          h(Pager, {
+            page,
+            total: shown.length,
+            pageSize,
+            label: t("插件兼容性结果"),
+            onPageChange: (next) =>
+              setPagination({ report, filterKey, page: next }),
+          }),
+          h(ReportPreview, { data }),
+          report.dshVersion === "0.3.0-rc.3"
+            ? h(
+                "details",
+                { style: styles.annotationParagraph },
+                h("summary", null, t("聊天模式找不到 compat_check？")),
+                h(
+                  "p",
+                  null,
+                  t(
+                    "Web、Desktop 和 SDK 的内置 chat 只提供可用的 web_search 和 web_fetch。compat_check 返回 UNKNOWN_TOOL 时，请新建 standard 会话重试。自定义预设和恢复的会话需核对实际工具列表。",
+                  ),
+                ),
+                h(
+                  "p",
+                  null,
+                  t(
+                    "仅凭 UNKNOWN_TOOL 不能判断插件失效。Native 直接调用 compat_check，PTC 在 run_code 中调用并用 inspect 输出结果。",
+                  ),
+                ),
+              )
+            : null,
+          h(
+            Fold,
+            { title: t("报告与证据说明"), framed: false, keepMounted: true },
+            () => h(EvidenceLegend),
+          ),
         ),
-        h(Pager, {
-          page,
-          total: shown.length,
-          pageSize,
-          label: t("插件兼容性结果"),
-          onPageChange: (next) =>
-            setPagination({ report, filterKey, page: next }),
-        }),
-        h(ReportPreview, { data }),
-        report.dshVersion === "0.3.0-rc.3"
-          ? h(
-              "details",
-              { style: styles.annotationParagraph },
-              h("summary", null, t("聊天模式找不到 compat_check？")),
-              h(
-                "p",
-                null,
-                t(
-                  "Web、Desktop 和 SDK 的内置 chat 只提供可用的 web_search 和 web_fetch。compat_check 返回 UNKNOWN_TOOL 时，请新建 standard 会话重试。自定义预设和恢复的会话需核对实际工具列表。",
-                ),
-              ),
-              h(
-                "p",
-                null,
-                t(
-                  "仅凭 UNKNOWN_TOOL 不能判断插件失效。Native 直接调用 compat_check，PTC 在 run_code 中调用并用 inspect 输出结果。",
-                ),
-              ),
-            )
-          : null,
+        h(
+          "div",
+          { className: "compat-auxiliary", "aria-label": t("辅助工具与证据") },
+          h(
+            DeferredPanel,
+            { title: t("依赖关系与潜在影响"), label: t("依赖关系与潜在影响") },
+            () => h(DependencyPanel, { graph: report.dependencyGraph }),
+          ),
+          h(
+            DeferredPanel,
+            {
+              title: t("发现的人工处置"),
+              label: t("发现的人工处置"),
+              active:
+                reviewFocus &&
+                reviewFocus.contextToken === reviewIndex.token &&
+                reviewIndex.byId.has(reviewFocus?.findingId),
+            },
+            () =>
+              h(FindingReviewPanel, {
+                report: report,
+                reviews: data.reviews,
+                onSave: saveFindingReview,
+                focus:
+                  reviewFocus?.contextToken === reviewIndex.token
+                    ? reviewFocus
+                    : null,
+                onLocateMain: locateMain,
+              }),
+          ),
+        ),
         h(
           Fold,
-          { title: t("报告与证据说明"), framed: false, keepMounted: true },
-          () => h(EvidenceLegend),
+          {
+            title: t("报告说明与检查信息"),
+            heading: true,
+            className: "compat-report-information",
+            "aria-label": t("报告说明与检查信息"),
+            keepMounted: true,
+          },
+          h(
+            "div",
+            { style: styles.annotationParagraph },
+            t("工具版本：{p0} · {p1}", {
+              p0: data.toolVersion || t("未知"),
+              p1: report.hasRuntimeSurface
+                ? t("方法级证据含宿主运行时观测；以每条发现为准。")
+                : t("方法级证据来自官方 API 契约目录，静态事实单独判定。"),
+            }),
+          ),
+          h(
+            "details",
+            null,
+            h("summary", { style: styles.annotation }, t("查看采样与检查信息")),
+            h(
+              "div",
+              { style: styles.annotationParagraph },
+              ((report.observation && report.observation.notes) || [])
+                .map(evidenceNote)
+                .join("；"),
+            ),
+            h(
+              "div",
+              { style: styles.annotationParagraph },
+              t("对象来源：{p0}{p1}", {
+                p0: profileSource(data.nodeModulesWhy) || t("未提供"),
+                p1:
+                  data.elapsedMs !== undefined
+                    ? t(" · 耗时 {p0}ms", { p0: data.elapsedMs })
+                    : "",
+              }),
+            ),
+          ),
         ),
       ),
       h(
         "div",
-        { className: "compat-auxiliary", "aria-label": t("辅助工具与证据") },
-        h(
-          DeferredPanel,
-          { title: t("依赖关系与潜在影响"), label: t("依赖关系与潜在影响") },
-          () => h(DependencyPanel, { graph: report.dependencyGraph }),
-        ),
-        h(
-          DeferredPanel,
-          {
-            title: t("发现的人工处置"),
-            label: t("发现的人工处置"),
-            active:
-              reviewFocus &&
-              reviewFocus.contextToken === reviewIndex.token &&
-              reviewIndex.byId.has(reviewFocus?.findingId),
-          },
-          () =>
-            h(FindingReviewPanel, {
-              report: report,
-              reviews: data.reviews,
-              onSave: saveFindingReview,
-              focus:
-                reviewFocus?.contextToken === reviewIndex.token
-                  ? reviewFocus
-                  : null,
-              onLocateMain: locateMain,
-            }),
-        ),
+        {
+          className: "compat-auxiliary",
+          hidden: view.active !== "upgrade",
+          "data-view-panel": "upgrade",
+        },
         h(
           Card,
           {
             "aria-label": t("升级前兼容性预检"),
             className: "compat-upgrade-card",
           },
-          h(UpgradePreview, { data: data }),
-        ),
-        h(
-          Fold,
-          {
-            title: t("高级工具"),
-            heading: true,
-            keepMounted: true,
-            "data-advanced-tools": "",
-          },
-          () =>
-            h(
-              "div",
-              { className: "compat-auxiliary" },
-              h(
-                "p",
-                { style: styles.annotation },
-                t(
-                  "归档、历史对照和外部健康记录。仅在需要时展开，不会自动运行检查。",
-                ),
-              ),
-              h(HistoryTools, { data }),
-              h(
-                DeferredPanel,
-                {
-                  title: t("功能健康检查（独立实测记录）"),
-                  label: t("功能健康检查"),
-                },
-                () => h(FunctionalHealthPanel, { report: report }),
-              ),
-            ),
-        ),
-      ),
-      h(
-        Fold,
-        {
-          title: t("报告说明与检查信息"),
-          heading: true,
-          className: "compat-report-information",
-          "aria-label": t("报告说明与检查信息"),
-          keepMounted: true,
-        },
-        h(
-          "div",
-          { style: styles.annotationParagraph },
-          t("工具版本：{p0} · {p1}", {
-            p0: data.toolVersion || t("未知"),
-            p1: report.hasRuntimeSurface
-              ? t("方法级证据含宿主运行时观测；以每条发现为准。")
-              : t("方法级证据来自官方 API 契约目录，静态事实单独判定。"),
+          h(UpgradePreview, {
+            data,
+            open: view.upgradeOpen,
+            onOpen: view.setUpgradeOpen,
           }),
         ),
-        h(
-          "details",
-          null,
-          h("summary", { style: styles.annotation }, t("查看采样与检查信息")),
-          h(
-            "div",
-            { style: styles.annotationParagraph },
-            ((report.observation && report.observation.notes) || [])
-              .map(evidenceNote)
-              .join("；"),
-          ),
-          h(
-            "div",
-            { style: styles.annotationParagraph },
-            t("对象来源：{p0}{p1}", {
-              p0: profileSource(data.nodeModulesWhy) || t("未提供"),
-              p1:
-                data.elapsedMs !== undefined
-                  ? t(" · 耗时 {p0}ms", { p0: data.elapsedMs })
-                  : "",
-            }),
-          ),
-        ),
       ),
+      view.visited.has("verification")
+        ? h(
+            "div",
+            {
+              className: "compat-auxiliary",
+              hidden: view.active !== "verification",
+              "data-view-panel": "verification",
+            },
+            h(FunctionalHealthPanel, { report }),
+          )
+        : null,
+      view.visited.has("history")
+        ? h(
+            "div",
+            { hidden: view.active !== "history", "data-view-panel": "history" },
+            h(ReportTime, { data }),
+            h(HistoryTools, { data }),
+          )
+        : null,
     );
   }
   return { Table };

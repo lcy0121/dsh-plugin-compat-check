@@ -216,7 +216,12 @@ test("invalid full responses retain valid data with a visible error and recover 
   assert.match(e.snapshot().data.cache.refreshError, /invalid report/);
   assert.equal(e.snapshot().data.cache.stale, true);
   value = report("A", "next");
-  await e.refresh(true);
+  const recovering = e.refresh(true);
+  assert.equal(e.snapshot().refreshing, true);
+  assert.equal(e.snapshot().data.report, previous);
+  await recovering;
+  assert.equal(e.snapshot().recovered, true);
+  assert.ok(!e.snapshot().refreshing);
   assert.equal(e.snapshot().error, null);
   assert.equal(e.snapshot().data.computedAt, "next");
   sub.unsubscribe();

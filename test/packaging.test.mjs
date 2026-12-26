@@ -171,14 +171,18 @@ describe("打包自足性：npm pack 出来的包必须自己能算结论", () =
       assert(
         !list.split("\n").some((file) => file.startsWith("package/scripts/")),
       );
+      assert.doesNotMatch(
+        list,
+        /^package\/(?:kernel\/)?lib\/workflow-[^/\n]+\.m?js$/m,
+        "Workflow modules should ship only in the bundled client",
+      );
       for (const removed of [
         "lib/dependency-graph.js",
         "lib/finding-review.js",
         "lib/functional-health-contract.js",
-        "lib/workflow-panels.js",
-        "kernel/lib/workflow-panels.mjs",
         "kernel/lib/author-ci-policy.mjs",
         "kernel/lib/functional-health-contract.mjs",
+        "kernel/lib/business-verification.mjs",
         "kernel/lib/owned-process.mjs",
         "kernel/lib/execution-environment.mjs",
       ])

@@ -1,13 +1,13 @@
-# Default reviewed source matrix: 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3; static analysis only.
+# Default reviewed source matrix: 0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3, 0.3.0-rc.4, 0.3.0-rc.5; static analysis only.
 # Copy into the plugin author's .github/workflows/ after reviewing this file.
-# Supply the full SHA of a reviewed, published tool commit that supports all ten versions and HTML replay.
+# Supply the full SHA of a reviewed, published tool commit that supports all twelve versions and HTML replay.
 # Adapt npm run build and SELECTED_PACKAGE to the SAME built directory you distribute.
 name: Plugin author static compatibility
 on:
   workflow_dispatch:
     inputs:
       tool_ref:
-        description: Reviewed published lcy0121/dsh-plugin-compat-check commit (40 hex, DSH 0.3.0-rc.3 and HTML replay required)
+        description: Reviewed published lcy0121/dsh-plugin-compat-check commit (40 hex, DSH 0.3.0-rc.5 and HTML replay required)
         required: true
         type: string
 permissions:
@@ -23,7 +23,7 @@ jobs:
       TOOL_DIR: ${{ github.workspace }}/.compat-tool
       SELECTED_PACKAGE: ${{ github.workspace }}/dist-plugin
       RESULTS_DIR: ${{ github.workspace }}/compatibility-results
-      DSH_VERSIONS: "0.2.0-rc.2,0.2.1-rc.2,0.2.1-rc.3,0.2.1-rc.5,0.2.2-rc.1,0.2.2-rc.2,0.2.2-rc.3,0.2.2-rc.5,0.3.0-rc.2,0.3.0-rc.3"
+      DSH_VERSIONS: "0.2.0-rc.2,0.2.1-rc.2,0.2.1-rc.3,0.2.1-rc.5,0.2.2-rc.1,0.2.2-rc.2,0.2.2-rc.3,0.2.2-rc.5,0.3.0-rc.2,0.3.0-rc.3,0.3.0-rc.4,0.3.0-rc.5"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

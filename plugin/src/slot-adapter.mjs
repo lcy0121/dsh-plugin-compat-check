@@ -91,7 +91,9 @@ export function resolveSubject(data, props) {
     // These DSH renderers expose StoredEntry.module from the Loader. A slot
     // entry's id/label is only a contribution identity, not its package name.
     if (
-      ["0.3.0-rc.2", "0.3.0-rc.3"].includes(report.dshVersion) &&
+      ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"].includes(
+        report.dshVersion,
+      ) &&
       props?.itemEntries
     ) {
       try {

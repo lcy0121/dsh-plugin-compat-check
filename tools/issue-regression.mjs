@@ -17,6 +17,8 @@ const archiveSpecs = [
   ["rc22-5", "DSC_RC22_5_SOURCE_ARCHIVE", "0.2.2-rc.5"],
   ["rc30-2", "DSC_RC30_2_SOURCE_ARCHIVE", "0.3.0-rc.2"],
   ["rc30-3", "DSC_RC30_3_SOURCE_ARCHIVE", "0.3.0-rc.3"],
+  ["rc30-4", "DSC_RC30_4_SOURCE_ARCHIVE", "0.3.0-rc.4"],
+  ["rc30-5", "DSC_RC30_5_SOURCE_ARCHIVE", "0.3.0-rc.5"],
 ];
 const sourceArchives = [],
   archiveEnv = {};

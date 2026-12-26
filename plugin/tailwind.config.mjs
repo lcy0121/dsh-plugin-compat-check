@@ -1,5 +1,5 @@
 export default {
-  content: ["./plugin/src/**/*.{jsx,js}", "./lib/workflow-panels.mjs"],
+  content: ["./plugin/src/**/*.{jsx,js}", "./lib/workflow-*.mjs"],
   important: ".dsc-ui",
   corePlugins: { preflight: false },
   theme: {

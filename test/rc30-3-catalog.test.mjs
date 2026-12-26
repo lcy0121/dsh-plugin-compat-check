@@ -59,7 +59,7 @@ test("rc.3 uses the reviewed runner bytes and adds exactly three host methods to
 });
 
 test("an unregistered DSH version cannot borrow rc.3 certification on either side of the CLI preview", () => {
-  const future = "0.3.0-rc.4";
+  const future = "0.3.0-rc.6";
   for (const [from, to] of [
     [version, future],
     [future, version],
