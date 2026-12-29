@@ -37,6 +37,7 @@ jobs:
           echo "DSC_RC30_3_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-3-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC30_4_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-4-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC30_5_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc30-5-source.tgz" >> "$GITHUB_ENV"
+          echo "DSC_RC40_1_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc40-1-source.tgz" >> "$GITHUB_ENV"
           echo "DSC_RC22_3_SOURCE_ARCHIVE=$RUNNER_TEMP/issues023/rc22-3-source.tgz" >> "$GITHUB_ENV"
       - name: Check maintained sources, generated copies, syntax matrix and catalogue registry
         run: npm run check
@@ -200,8 +201,18 @@ jobs:
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/rc30-loading.mjs > "$RUNNER_TEMP/rc30-loading.json"
+      - name: Verify 0.4.0-rc.1 startup, Cordis, jobs and candidate integrations
+        if: matrix.dsh == '0.4.0-rc.1'
+        run: |
+          mkdir "$RUNNER_TEMP/rc401"
+          for probe in boot cordis jobs; do
+            node "tools/rc401-$probe.mjs" "$RUNNER_TEMP/dsh-runtime" > "$RUNNER_TEMP/rc401/$probe.json"
+          done
+          for probe in presets workspace navigation; do
+            node "tools/rc401-$probe.mjs" > "$RUNNER_TEMP/rc401/$probe.json"
+          done
       - name: Verify chat, standard and CUA presets on the registry host
-        if: matrix.registry
+        if: matrix.registry && matrix.dsh != '0.4.0-rc.1'
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/rc30-presets.mjs > "$RUNNER_TEMP/rc30-presets.json"
@@ -210,7 +221,7 @@ jobs:
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: |
-          curl --fail --silent --show-error --max-time 90 https://registry.npmjs.org/dsh-plugin-compat-check/-/dsh-plugin-compat-check-0.2.8.tgz -o "$RUNNER_TEMP/previous.tgz"
+          curl --fail --silent --show-error --max-time 90 https://registry.npmjs.org/dsh-plugin-compat-check/-/dsh-plugin-compat-check-0.2.9.tgz -o "$RUNNER_TEMP/previous.tgz"
           node tools/rc30-package-cycle.mjs "$RUNNER_TEMP/previous.tgz" > "$RUNNER_TEMP/package-cycle.json"
       - name: Run pinned business cases with sealed predictions
         if: matrix.fixedBusiness
@@ -218,7 +229,7 @@ jobs:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/real-regression.mjs --live --out-dir "$RUNNER_TEMP/fixed-business"
       - name: Verify two rounds of isolated business actions
-        if: matrix.fixedBusiness && contains(fromJSON('["0.3.0-rc.3","0.3.0-rc.4","0.3.0-rc.5"]'), matrix.dsh)
+        if: matrix.fixedBusiness && contains(fromJSON('["0.3.0-rc.3","0.3.0-rc.4","0.3.0-rc.5","0.4.0-rc.1"]'), matrix.dsh)
         env:
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
         run: node tools/business-gate.mjs "$DSC_ACCEPTANCE_DSH_VERSION" "$RUNNER_TEMP/fixed-business" > "$RUNNER_TEMP/business-verification.json"
@@ -256,6 +267,7 @@ jobs:
           DSC_REQUIRE_RC2_UI: "1"
           DSC_ACCEPTANCE_DSH_VERSION: ${{ matrix.dsh }}
           DSC_RC2_LIVE_LOG: linux-rc2.json
+          DSC_UI018_COMPLETED: ${{ matrix.candidate && format('{0}/linux-ui018/live.json', runner.temp) || '' }}
           DSC_ENGINEERING_LIVE_LOG: linux-engineering.json
           DSC_BUSINESS_LIVE_DIR: linux-business
           DSC_SIDEBAR_LIVE_DIR: linux-sidebar
@@ -288,6 +300,7 @@ jobs:
             ${{ runner.temp }}/business-verification.json
             ${{ runner.temp }}/manager025/
             ${{ runner.temp }}/auth025/
+            ${{ runner.temp }}/rc401/
             ${{ runner.temp }}/rc30-loading.json
             ${{ runner.temp }}/rc30-presets.json
             ${{ runner.temp }}/package-cycle.json

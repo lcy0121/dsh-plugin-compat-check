@@ -93,8 +93,8 @@ export function verifyPostconditions(row) {
 }
 
 export function businessGate(root, host) {
-  if (!/^0\.3\.0-rc\.[345]$/.test(host))
-    throw Error("Select an exact rc.3, rc.4 or rc.5 host");
+  if (!/^0\.(?:3\.0-rc\.[345]|4\.0-rc\.1)$/.test(host))
+    throw Error("Select an exact 0.3.0-rc.3–5 or 0.4.0-rc.1 host");
   const rows = [];
   const replay = createRegression(host).replayRegression(path.resolve(root), {
     onValidated({ repeat, pin, predictions, labels }) {
@@ -117,11 +117,13 @@ export function businessGate(root, host) {
   });
   if (
     replay.status !== "passed" ||
-    replay.summary.verifiedAdmissionRejections !== 8
+    replay.summary.verifiedAdmissionRejections !==
+      (host === "0.4.0-rc.1" ? 12 : 8) ||
+    (host === "0.4.0-rc.1" && replay.summary.notRunDueToAdmission !== 26)
   ) {
     const failed = replay.entries.find((e) => e.status !== "passed");
     throw Error(
-      "Two complete rounds with eight verified rejections required: " +
+      "Two complete rounds with all verified rejections required: " +
         (failed?.relative ?? "incomplete cohort"),
     );
   }

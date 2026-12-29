@@ -385,7 +385,7 @@ test("candidate receipt admission binds identical archive bytes to the selected 
     );
 });
 
-test("rc.5 Linux plan preserves old targets and consumes one candidate built by its prerequisite job", () => {
+test("0.4.0-rc.1 Linux plan preserves old targets and consumes one candidate built by its prerequisite job", () => {
   const w = YAML.parse(
     fs.readFileSync(
       new URL("../.github/workflows/test.yml", import.meta.url),
@@ -412,19 +412,20 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
       "0.3.0-rc.3",
       "0.3.0-rc.4",
       "0.3.0-rc.5",
+      "0.4.0-rc.1",
     ],
   );
   assert.deepEqual(job.needs, ["candidate"]);
   assert.equal(w.jobs.candidate.needs, undefined);
   const full = linuxAcceptanceMatrix();
-  const branch = "refs/heads/0.2.9-dev";
+  const branch = "refs/heads/0.2.10-dev";
   assert.deepEqual(
     linuxAcceptanceMatrix("push", branch).include.map((row) => row.dsh),
-    ["0.3.0-rc.5"],
+    ["0.4.0-rc.1"],
   );
   for (const [event, ref] of [
     ["push", "refs/heads/main"],
-    ["push", "refs/tags/v0.2.9"],
+    ["push", "refs/tags/v0.2.10"],
     ["pull_request", branch],
     ["workflow_dispatch", branch],
   ]) {
@@ -443,7 +444,14 @@ test("rc.5 Linux plan preserves old targets and consumes one candidate built by 
     linuxAcceptanceMatrix()
       .include.filter(({ fixedBusiness }) => fixedBusiness)
       .map(({ dsh }) => dsh),
-    ["0.2.2-rc.5", "0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"],
+    [
+      "0.2.2-rc.5",
+      "0.3.0-rc.2",
+      "0.3.0-rc.3",
+      "0.3.0-rc.4",
+      "0.3.0-rc.5",
+      "0.4.0-rc.1",
+    ],
   );
   const download = job.steps.find((s) =>
     s.uses?.startsWith("actions/download-artifact@"),

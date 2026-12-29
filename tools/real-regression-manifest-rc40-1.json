@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "kind": "plugin-compat-check/real-regression-manifest",
+  "dshVersion": "0.4.0-rc.1",
+  "catalogueFile": "rules/dsh-api-catalog-0.4.0-rc.1.json",
+  "catalogueHash": "f016fb377c4698c1e3f841727dcc5d2963a92a1b86f56262fd93af46cee66de4",
+  "expectedSource": "Repeat the frozen 0.3.0-rc.2 packages without exemptions, account access or model calls. Check default rejection of incompatible Market and Todo releases separately and report their planned actions as not run.",
+  "cohortSha256": "1c1167f2a2c4d3a2cec36b36ff6bce282ea415db4a74e9dd152971dd1e17ac1e",
+  "rejectedActionSuites": ["market", "holdout-todo"]
+}

@@ -257,7 +257,7 @@ describe("skill：它说的每件事，工具都真的做得到", () => {
       assert.ok(example, flag);
       assert.ok(shell.stderr.includes(example), example);
       assert.doesNotMatch(example, /--no-baseline/);
-      assert.match(example, /--dsh-version 0\.3\.0-rc\.5\b/);
+      assert.match(example, /--dsh-version 0\.4\.0-rc\.1\b/);
     }
     // 只把示例中的版本传给受控夹具，不执行文档中的 shell 文本。
     const version = /--dsh-version (\S+)/.exec(examples[0])[1];

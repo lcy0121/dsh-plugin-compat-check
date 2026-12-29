@@ -1,6 +1,6 @@
 # dsh-plugin-compat-check
 
-Find calls in installed DSH plugins that may break. The current release **0.2.9** supports static checks and upgrade previews for DSH 0.3.0-rc.3–rc.5.
+Find calls in installed DSH plugins that may break. Version **0.2.10** supports static checks and upgrade previews for DSH 0.4.0-rc.1.
 
 [简体中文](README.md) | **English** | [한국어](README.ko.md) | [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
@@ -9,11 +9,11 @@ Find calls in installed DSH plugins that may break. The current release **0.2.9*
 1. Open Desktop once, quit it completely and use its bundled `dsh`. For DSH installed via npm, check `pnpm --version` and replace `desktop` with `web`.
 
    ```sh
-   npm view dsh-plugin-compat-check@0.2.9 version &&
-   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.9
+   npm view dsh-plugin-compat-check@0.2.10 version &&
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.10
    ```
 
-2. Reopen Desktop or run `dsh web`. In DSH 0.3.0-rc.2–rc.5, select **Plugins → Compatibility** in the sidebar. On older hosts, open More (⋯) or your avatar at the bottom left, then **Settings → Built-in plugins → Compatibility**.
+2. Reopen Desktop or run `dsh web`. In DSH 0.3.0-rc.2–rc.5 and 0.4.0-rc.1, select **Plugins → Compatibility** in the sidebar. On older hosts, open More (⋯) or your avatar at the bottom left, then **Settings → Built-in plugins → Compatibility**.
 3. Review the total and counts for Incompatible, Partially available, Unknown and Available. Expand a plugin for source locations, evidence and coverage limits.
 
 ## Install and use
@@ -21,7 +21,7 @@ Find calls in installed DSH plugins that may break. The current release **0.2.9*
 [Build](plugin/README.md#从源码构建安装) or verify the complete tgz. From its directory, install into the profile you use.
 
 ```sh
-dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.9.tgz"
+dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.10.tgz"
 ```
 
 The npm package includes the panel, `compat_check` and a skill. Details and badges show verdicts only for identified packages. The CLI, install checks, batch scans, author CI and health runner are repository-only.
@@ -47,11 +47,11 @@ Reviews leave verdicts and baselines intact. Recheck after source, target or evi
 
 ## Compatibility
 
-The API catalogues are certified for **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3, 0.3.0-rc.4 and 0.3.0-rc.5** only.
+The API catalogues are certified for **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1, 0.2.2-rc.2, 0.2.2-rc.3, 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3, 0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-rc.1** only.
 
-The plugin requires Node `^22.19.0 || >=24` and DSH `>=0.2.0-rc.2`. DSH 0.3.0-rc.3–rc.5 needs Node `^24.22.3 || >=26.13.1`. Unlisted versions use a reference catalogue for ordinary checks and cannot be previewed.
+The plugin requires Node `^22.19.0 || >=24` and DSH `>=0.2.0-rc.2`. DSH 0.3.0-rc.3–rc.5 and 0.4.0-rc.1 require Node `^24.22.3 || >=26.13.1`. Unlisted versions use a reference catalogue for ordinary checks and cannot be previewed.
 
-For 0.3.0-rc.3–rc.5, the checker follows profile order for duplicate packages and flags known API and slot changes. The panel skips source files over 2 MiB, listing paths, sizes and limits. Cached partial reports preserve the last complete baseline.
+Before upgrading to 0.4.0-rc.1, review service injection, tool presets, workspaces and background jobs. The panel skips source files over 2 MiB, listing paths, sizes and limits. Cached partial reports preserve the last complete baseline.
 
 Valid declarations, activation and clean scans cannot guarantee functionality. Test Windows separately. See [verification and release records](docs/current-state.json) and [upstream checks](docs/upstream-verification.md).
 
@@ -63,11 +63,11 @@ More panels in Chinese · [Manual review](plugin/assets/compat-review-0.2.8.png)
 
 ## Repository CLI
 
-Run from the 0.2.9 source root. Substitute your actual profile path and host version.
+Run from the 0.2.10 source root. Substitute your actual profile path and host version.
 
 ```sh
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 --no-baseline
 ```
 
 | Option | Purpose |
@@ -86,11 +86,11 @@ Static checks run offline without executing plugins. Complete scans update the b
 
 ## Upgrade preview and exit codes
 
-Call `compat_check({"upgradeTo":"0.3.0-rc.5"})` to compare the current host with your target. See `upgradePreview` for results. The CLI supports either direction.
+Call `compat_check({"upgradeTo":"0.4.0-rc.1"})` to compare the current host with your target. See `upgradePreview` for results. The CLI supports either direction.
 
 ```sh
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.4.0-rc.1 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 --upgrade-to 0.3.0-rc.5 --json
 ```
 
 Preview compares the same files under any two listed versions without probes, exemptions or baselines. Only new or worsened risks count. Code 0 may include existing risks.

@@ -1,0 +1,765 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-29",
+  "dshVersion": "0.4.0-rc.1",
+  "upstream": {
+    "tag": "dsh-v0.4.0-rc.1",
+    "commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+    "tree": "432f09ce4b1e2da2c51a6e1c567bf2046d992018",
+    "sourceArchiveSha256": "062899cf60aaff507f2ad96eabfe7366598d35a40a3f689560c45a2d03ac70ae",
+    "npm": {
+      "dsh": {
+        "version": "0.4.0-rc.1",
+        "sha256": "eaf28241648509bf3ad284941bfa80487603cc80f654664f317a8c3d11ead6ce",
+        "integrity": "sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ==",
+        "node": "^24.22.3 || >=26.13.1"
+      },
+      "dsh-app-boot": {
+        "version": "0.4.0-rc.1",
+        "sha256": "591ff7b8af0030f795eac0b990955f9c9438c8e0e2533675913ac2300f3f1756",
+        "integrity": "sha512-GE9BtYPCtDnS8He+lY53k+ncUOUT0buW6rU5b7vUKdKb1Dl0Nv68NW4/pcEWKEbES0gSO1x/9r9QI89EurOTCA=="
+      },
+      "dsh-cordis-host-runner": {
+        "version": "0.4.0-rc.1",
+        "sha256": "179938e12c38b2b0c3fe15242a8c2e84ac17f7808e813626c2551a6c4bc3cf99",
+        "integrity": "sha512-p2dbm/ihxQZxc73klbDJ715fv2vfhaHEi6xui296IHpCxbCWLj3ZDSF2cm1bF0OFbKYuNU0Gt/MpC1zkkTYigA=="
+      },
+      "dsh-cordis-client-runner": {
+        "version": "0.4.0-rc.1",
+        "sha256": "b38c8d035328e41e3825594afe5d7bbfc76417d4d4bde6a92633c0d81c970c69",
+        "integrity": "sha512-aMc3z0viKEoB35qlML1eDLgiahaxGffHvCRvOgvARWbUL/Wv3tIr48WEkryrrLkgSdcS3K6GYq/3BBCh0NHe6A=="
+      }
+    }
+  },
+  "desktop": {
+    "asarSha256": "3df38dc9b5eb5fd27ea56d1ba717ead25df3bddac53868b2055bdf530fb4c0d9",
+    "sources": {
+      "host": "714ca118e3855927e8d378c1ca8ca09967745dddfe651bc54bd45776600b526f",
+      "client": "39f7aa6c8475a2a2eb266de38f464a6e134220e1330629f2b17132ea32727505"
+    }
+  },
+  "catalogue": {
+    "sha256": "f016fb377c4698c1e3f841727dcc5d2963a92a1b86f56262fd93af46cee66de4"
+  },
+  "baseline": "0.3.0-rc.5",
+  "comparison": {
+    "host": {
+      "path": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
+      "sourceSha256": "d716a4e11a923cc16e0b542c2cf7bfeb98384eaa542d3d6e5d49f739e988d680",
+      "services": 146,
+      "signatures": 948,
+      "properties": 60,
+      "overloads": 6,
+      "methods": 882,
+      "events": 115,
+      "types": 1795,
+      "signaturesSha256": "c31d2f2bf4d50ab3996c1a712a956842cf76dc776cbc95de8c0411ad3ecae172",
+      "arraysSha256": "993de53a09fbdf6c6fa2e45f7a4d80f3239990955f9e7bed54ffa7c2e9c04e31",
+      "delta": {
+        "services": {
+          "added": 12,
+          "removed": 5
+        },
+        "signatures": {
+          "added": 123,
+          "removed": 73
+        },
+        "methods": {
+          "added": 93,
+          "removed": 54
+        }
+      },
+      "servicesAdded": [
+        "auxiliaryModel",
+        "connection:authentication",
+        "execHostPolicy",
+        "forge:actions",
+        "forge:code",
+        "forge:discussion",
+        "forge:review",
+        "forge:status",
+        "forge:viewer",
+        "sessionSearch",
+        "std:timer",
+        "worktreeUi"
+      ],
+      "servicesRemoved": [
+        "config",
+        "connection.authentication",
+        "timer",
+        "toolExecHosts",
+        "workflowEngine"
+      ],
+      "methodsAdded": [
+        {
+          "service": "agentPresets",
+          "method": "remoteLabel"
+        },
+        {
+          "service": "auxiliaryModel",
+          "method": "list"
+        },
+        {
+          "service": "auxiliaryModel",
+          "method": "previewAutomatic"
+        },
+        {
+          "service": "auxiliaryModel",
+          "method": "registerPreference"
+        },
+        {
+          "service": "connection:authentication",
+          "method": "authenticate"
+        },
+        {
+          "service": "connection:authentication",
+          "method": "register"
+        },
+        {
+          "service": "cuaPrograms",
+          "method": "registerExtension"
+        },
+        {
+          "service": "execHostOption",
+          "method": "connect"
+        },
+        {
+          "service": "execHostOption",
+          "method": "createWorkspace"
+        },
+        {
+          "service": "execHostOption",
+          "method": "watchHosts"
+        },
+        {
+          "service": "execHostPolicy",
+          "method": "allowedHosts"
+        },
+        {
+          "service": "execHostPolicy",
+          "method": "canSwitchHosts"
+        },
+        {
+          "service": "execHostPolicy",
+          "method": "currentHost"
+        },
+        {
+          "service": "execHostPolicy",
+          "method": "setAllowedHosts"
+        },
+        {
+          "service": "execHostPolicy",
+          "method": "setCurrentHost"
+        },
+        {
+          "service": "forge:actions",
+          "method": "changeState"
+        },
+        {
+          "service": "forge:actions",
+          "method": "markReady"
+        },
+        {
+          "service": "forge:actions",
+          "method": "merge"
+        },
+        {
+          "service": "forge:actions",
+          "method": "requestReviews"
+        },
+        {
+          "service": "forge:actions",
+          "method": "rerunChecks"
+        },
+        {
+          "service": "forge:actions",
+          "method": "reviewerCandidates"
+        },
+        {
+          "service": "forge:actions",
+          "method": "setAutoMerge"
+        },
+        {
+          "service": "forge:actions",
+          "method": "updateBranch"
+        },
+        {
+          "service": "forge:code",
+          "method": "commits"
+        },
+        {
+          "service": "forge:code",
+          "method": "compare"
+        },
+        {
+          "service": "forge:code",
+          "method": "diff"
+        },
+        {
+          "service": "forge:code",
+          "method": "fileText"
+        },
+        {
+          "service": "forge:code",
+          "method": "fileUrl"
+        },
+        {
+          "service": "forge:code",
+          "method": "mergeBase"
+        },
+        {
+          "service": "forge:discussion",
+          "method": "addComment"
+        },
+        {
+          "service": "forge:discussion",
+          "method": "readActivity"
+        },
+        {
+          "service": "forge:discussion",
+          "method": "readDescription"
+        },
+        {
+          "service": "forge:review",
+          "method": "read"
+        },
+        {
+          "service": "forge:review",
+          "method": "setViewed"
+        },
+        {
+          "service": "forge:review",
+          "method": "submit"
+        },
+        {
+          "service": "forge:review",
+          "method": "viewedFiles"
+        },
+        {
+          "service": "forge:review",
+          "method": "write"
+        },
+        {
+          "service": "forge:status",
+          "method": "expectChange"
+        },
+        {
+          "service": "forge:status",
+          "method": "fetchChecks"
+        },
+        {
+          "service": "forge:status",
+          "method": "latest"
+        },
+        {
+          "service": "forge:status",
+          "method": "refresh"
+        },
+        {
+          "service": "forge:status",
+          "method": "watch"
+        },
+        {
+          "service": "forge:status",
+          "method": "watchBrief"
+        },
+        {
+          "service": "forge:viewer",
+          "method": "count"
+        },
+        {
+          "service": "forge:viewer",
+          "method": "list"
+        },
+        {
+          "service": "forge:viewer",
+          "method": "sources"
+        },
+        {
+          "service": "im",
+          "method": "resolveChat"
+        },
+        {
+          "service": "im",
+          "method": "sendMarkdown"
+        },
+        {
+          "service": "im",
+          "method": "threadChat"
+        },
+        {
+          "service": "jobs",
+          "method": "detach"
+        },
+        {
+          "service": "sandboxPolicy",
+          "method": "registerExecutionMode"
+        },
+        {
+          "service": "sessionController",
+          "method": "forkSession"
+        },
+        {
+          "service": "sessionController",
+          "method": "resumeQueue"
+        },
+        {
+          "service": "sessionController",
+          "method": "searchStream"
+        },
+        {
+          "service": "sessionPersistence",
+          "method": "capabilities"
+        },
+        {
+          "service": "sessionPersistence",
+          "method": "drainFlushed"
+        },
+        {
+          "service": "sessionPersistence",
+          "method": "reserveDeletion"
+        },
+        {
+          "service": "sessionSearch",
+          "method": "capabilities"
+        },
+        {
+          "service": "sessionSearch",
+          "method": "search"
+        },
+        {
+          "service": "sessionSearch",
+          "method": "searchSession"
+        },
+        {
+          "service": "sessionSearch",
+          "method": "stream"
+        },
+        {
+          "service": "std:timer",
+          "method": "debounce"
+        },
+        {
+          "service": "std:timer",
+          "method": "interval"
+        },
+        {
+          "service": "std:timer",
+          "method": "throttle"
+        },
+        {
+          "service": "std:timer",
+          "method": "timeout"
+        },
+        {
+          "service": "tools",
+          "method": "getRegistration"
+        },
+        {
+          "service": "workingDirectory",
+          "method": "setHost"
+        },
+        {
+          "service": "workspaceController",
+          "method": "checkResources"
+        },
+        {
+          "service": "workspaceController",
+          "method": "updateEnvironment"
+        },
+        {
+          "service": "workspaceRegistry",
+          "method": "deleteSession"
+        },
+        {
+          "service": "workspaceRegistry",
+          "method": "findByMainDirectory"
+        },
+        {
+          "service": "workspaceRegistry",
+          "method": "resolveBySession"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "cancelWorktree"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "continueInProject"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "follow"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "requestWorktree"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "restoreWorktree"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "retryWorktree"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "revisit"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "stopCreation"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "worktreeBases"
+        },
+        {
+          "service": "worktreeUi",
+          "method": "worktreeCleanup"
+        },
+        {
+          "service": "worktrees",
+          "method": "baseBranches"
+        },
+        {
+          "service": "worktrees",
+          "method": "cancel"
+        },
+        {
+          "service": "worktrees",
+          "method": "checkMissing"
+        },
+        {
+          "service": "worktrees",
+          "method": "continueInProject"
+        },
+        {
+          "service": "worktrees",
+          "method": "holdTurn"
+        },
+        {
+          "service": "worktrees",
+          "method": "inspectSource"
+        },
+        {
+          "service": "worktrees",
+          "method": "request"
+        },
+        {
+          "service": "worktrees",
+          "method": "restoreMissing"
+        },
+        {
+          "service": "worktrees",
+          "method": "retry"
+        },
+        {
+          "service": "worktrees",
+          "method": "sessionState"
+        },
+        {
+          "service": "worktrees",
+          "method": "stopCreation"
+        }
+      ],
+      "methodsRemoved": [
+        {
+          "service": "agentLoop",
+          "method": "create"
+        },
+        {
+          "service": "agents",
+          "method": "register"
+        },
+        {
+          "service": "config",
+          "method": "resolveConfigByPackage"
+        },
+        {
+          "service": "connection.authentication",
+          "method": "authenticate"
+        },
+        {
+          "service": "connection.authentication",
+          "method": "register"
+        },
+        {
+          "service": "execHostOption",
+          "method": "clearSelection"
+        },
+        {
+          "service": "execHostOption",
+          "method": "setSelection"
+        },
+        {
+          "service": "execHostOption",
+          "method": "state"
+        },
+        {
+          "service": "forge",
+          "method": "addComment"
+        },
+        {
+          "service": "forge",
+          "method": "changeState"
+        },
+        {
+          "service": "forge",
+          "method": "commits"
+        },
+        {
+          "service": "forge",
+          "method": "compare"
+        },
+        {
+          "service": "forge",
+          "method": "countForViewer"
+        },
+        {
+          "service": "forge",
+          "method": "diff"
+        },
+        {
+          "service": "forge",
+          "method": "expectChange"
+        },
+        {
+          "service": "forge",
+          "method": "fetchChecks"
+        },
+        {
+          "service": "forge",
+          "method": "fileText"
+        },
+        {
+          "service": "forge",
+          "method": "fileUrl"
+        },
+        {
+          "service": "forge",
+          "method": "latest"
+        },
+        {
+          "service": "forge",
+          "method": "listForViewer"
+        },
+        {
+          "service": "forge",
+          "method": "markReady"
+        },
+        {
+          "service": "forge",
+          "method": "merge"
+        },
+        {
+          "service": "forge",
+          "method": "mergeBase"
+        },
+        {
+          "service": "forge",
+          "method": "readActivity"
+        },
+        {
+          "service": "forge",
+          "method": "readDescription"
+        },
+        {
+          "service": "forge",
+          "method": "readReview"
+        },
+        {
+          "service": "forge",
+          "method": "refresh"
+        },
+        {
+          "service": "forge",
+          "method": "requestReviews"
+        },
+        {
+          "service": "forge",
+          "method": "rerunChecks"
+        },
+        {
+          "service": "forge",
+          "method": "reviewerCandidates"
+        },
+        {
+          "service": "forge",
+          "method": "setAutoMerge"
+        },
+        {
+          "service": "forge",
+          "method": "setViewed"
+        },
+        {
+          "service": "forge",
+          "method": "submitReview"
+        },
+        {
+          "service": "forge",
+          "method": "updateBranch"
+        },
+        {
+          "service": "forge",
+          "method": "viewedFiles"
+        },
+        {
+          "service": "forge",
+          "method": "viewerSources"
+        },
+        {
+          "service": "forge",
+          "method": "watch"
+        },
+        {
+          "service": "forge",
+          "method": "watchBrief"
+        },
+        {
+          "service": "forge",
+          "method": "writeReview"
+        },
+        {
+          "service": "forgePanel",
+          "method": "cancelWorktree"
+        },
+        {
+          "service": "forgePanel",
+          "method": "continueInProject"
+        },
+        {
+          "service": "forgePanel",
+          "method": "retryWorktree"
+        },
+        {
+          "service": "forgePanel",
+          "method": "stopCreation"
+        },
+        {
+          "service": "forgePanel",
+          "method": "worktreeBases"
+        },
+        {
+          "service": "forgePanel",
+          "method": "worktreeCleanup"
+        },
+        {
+          "service": "sessionController",
+          "method": "search"
+        },
+        {
+          "service": "timer",
+          "method": "debounce"
+        },
+        {
+          "service": "timer",
+          "method": "interval"
+        },
+        {
+          "service": "timer",
+          "method": "throttle"
+        },
+        {
+          "service": "timer",
+          "method": "timeout"
+        },
+        {
+          "service": "toolExecHosts",
+          "method": "hosts"
+        },
+        {
+          "service": "toolExecHosts",
+          "method": "selectionOf"
+        },
+        {
+          "service": "toolExecHosts",
+          "method": "set"
+        },
+        {
+          "service": "workflowEngine",
+          "method": "start"
+        }
+      ]
+    },
+    "client": {
+      "path": "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+      "sourceSha256": "6779b5bf240d2b3936d9d5d8720d95eca81a77e7c6898e61e3afd2644e37dbef",
+      "services": 8,
+      "signatures": 52,
+      "properties": 2,
+      "overloads": 4,
+      "methods": 46,
+      "events": 4,
+      "types": 163,
+      "signaturesSha256": "ae586049b325d7e088d7c8fdc85424849a1251fdbfea58b1c93e79f972ae09fe",
+      "arraysSha256": "daa0ee2ac5706705bf4b85c31c0e0f7f9cc178f2c6eece3d4162ca9c53eca99f",
+      "delta": {
+        "services": {
+          "added": 1,
+          "removed": 1
+        },
+        "signatures": {
+          "added": 10,
+          "removed": 10
+        },
+        "methods": {
+          "added": 5,
+          "removed": 5
+        }
+      },
+      "servicesAdded": [
+        "std:timer"
+      ],
+      "servicesRemoved": [
+        "timer"
+      ],
+      "methodsAdded": [
+        {
+          "service": "sessions",
+          "method": "searchStream"
+        },
+        {
+          "service": "std:timer",
+          "method": "debounce"
+        },
+        {
+          "service": "std:timer",
+          "method": "interval"
+        },
+        {
+          "service": "std:timer",
+          "method": "throttle"
+        },
+        {
+          "service": "std:timer",
+          "method": "timeout"
+        }
+      ],
+      "methodsRemoved": [
+        {
+          "service": "sessions",
+          "method": "search"
+        },
+        {
+          "service": "timer",
+          "method": "debounce"
+        },
+        {
+          "service": "timer",
+          "method": "interval"
+        },
+        {
+          "service": "timer",
+          "method": "throttle"
+        },
+        {
+          "service": "timer",
+          "method": "timeout"
+        }
+      ]
+    }
+  },
+  "semanticReview": "dsh-0.4.0-rc.1-semantics-review.json"
+}

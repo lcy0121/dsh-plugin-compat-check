@@ -1,12 +1,12 @@
 # 使用与验证指南
 
-**0.2.9** 的 npm 包提供兼容性页、详情、角标、`compat_check` 和 skill。CLI、安装检查、批量、[作者 CI](author-ci.md) 和功能健康检查需同版源码。[安装](../README.md#快速开始) · [源码构建](../plugin/README.md#从源码构建安装) · [验收范围](current-state.json)
+**0.2.10** 的 npm 包提供兼容性页、详情、角标、`compat_check` 和 skill。CLI、安装检查、批量、[作者 CI](author-ci.md) 和功能健康检查需同版源码。[安装](../README.md#快速开始) · [源码构建](../plugin/README.md#从源码构建安装) · [验收范围](current-state.json)
 
-已认证精确目录为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`。最低宿主声明不保证后续版本兼容。普通检查对未登记版本显示参考目录与警告，[预检](#升级预检与有限批量)拒绝比较。
+已认证精确目录为 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1`。最低宿主声明不保证后续版本兼容。普通检查对未登记版本显示参考目录与警告，[预检](#升级预检与有限批量)拒绝比较。
 
 ## 面板与报告核实
 
-1. 在 DSH 0.3.0-rc.2–rc.5 从侧栏打开「插件 → 兼容性」。旧版从左下角「更多」或头像进入「设置 → 内置插件 → 兼容性」。
+1. 在 DSH 0.3.0-rc.2–rc.5 和 0.4.0-rc.1 从侧栏打开「插件 → 兼容性」。旧版从左下角「更多」或头像进入「设置 → 内置插件 → 兼容性」。
 2. 核对 profile、DSH 版本、检查时间、缓存和采样方式。面板与无参工具按启动信息定位。冲突时用 `compat_check({"profile":"my-profile"})` 或 CLI 的 `--nm` 明确目标。
 3. 展开插件，按「下一步」核查源码位置、依据和覆盖限制。没有可比基线时只看本次结果。筛选、折叠和分页不裁剪完整导出。分享前预览路径和包名，源码、日志、探针及基线留在本机。
 
@@ -18,7 +18,14 @@
 
 ## 参数与生命周期语义
 
-方法目录、参数语义、运行时观测和业务结果分别取证。`rules/severity.json` 的 `apiSemantics` 独立记录官方 tag、归档和源码摘要。十二版中仅 `0.2.0-rc.2` 未登记语义，缺失或无效时标「语义未审查」。
+方法目录、参数语义、运行时观测和业务结果分别取证。`rules/severity.json` 的 `apiSemantics` 独立记录官方 tag、归档和源码摘要。十三版中仅 `0.2.0-rc.2` 未登记语义，缺失或无效时标「语义未审查」。
+
+### DSH 0.4.0-rc.1
+
+- **服务注入**。关联服务键改用冒号，如 `forge:review`，调用仍写 `ctx.forge.review.read`。旧 `timer` 已移除，注入 `std:timer` 后用 `ctx.std.timer`。前置监听传 `{ prepend: true }`。
+- **工具与 Agent**。预设直接选择 `tool-registry-native` 或 `tool-registry-ptc`。从工具顺序移除 workflow 和 Ralph。恢复会话用 `ctx.agents.resume({ resumeSessionId })`，导入会话数据用 `createFromData`。
+- **工作区与会话**。文件坐标用 `{ path, hostId? }`，远程文件须带目标主机。会话停止事件按 `sessionIds` 逐项清理，搜索用 `searchStream`。
+- **后台任务**。`JobRegistry` 具体子类实现 `detach`，检查调用者归属。首次转后台发一次 `detached`，核对任务列表和事件处理分支。
 
 ### DSH 0.3.0-rc.3–rc.5
 
@@ -34,7 +41,7 @@ Web、Desktop 与 SDK 内置 chat 只提供可用的 web_search 和 web_fetch。
 ### 跨版本参数
 
 - `uiWorkspace.startSession` 检查 `prompt`、`agentPreset`、`clearPreviousDraft` 的可知类型。自 0.2.1-rc.3 起，已登记版本还检查 `whenDraftExists` 的 `keep`、`replace`、`append`。显式值优先，省略通常保留草稿，`clearPreviousDraft: true` 仍可替换。空白未归档会话可在同一工作区复用，指定 preset 时按 preset 隔离。新建和发送须实测。
-- 已审查语义的十一版均保留已弃用的 `ctx.timer.setTimeout` 和 `setInterval`。`sessions.retain` 提醒核对所有权、按需等待 ready、作用域结束时释放。这些说明不证明资源泄漏或执行失败。
+- 0.4.0 之前已审查语义的十一版均保留已弃用的 `ctx.timer.setTimeout` 和 `setInterval`。`sessions.retain` 提醒核对所有权、按需等待 ready、作用域结束时释放。这些说明不证明资源泄漏或执行失败。
 - 自 0.2.1-rc.5 起，已登记版本的 `conversation.chat.reasoning.body` 提供原始 `rawText` 和显示用 `text`。渲染及翻译沿用 `text`，Content Factory 仍用 `text/running/labels`。检查器只定位 `slots.register`，不验证属性用途、签名或流式时序，不把读取 `text` 算作错误。
 - 四个 0.2.2 版本对固定 `agent/request` 订阅和已知调用给出迁移提示。投影注册的 `stateVersion` 应为非负安全整数。rc.2、rc.3、rc.5 另提示 Agent 所有权、`Session.append` 单事件或数组、具名 Subagent/Team、interrupt preset、`AttachmentError`、动态 MCP 和管理器更新。见[分版审查](maintaining.md#025rc2与rc3独立适配)。
 - 0.2.2-rc.5 对 LLM 流和 Session 事件提示 `CONTENT_REFUSED`。搜索优先显式提供方。自动模式根据 `llmProvider` 为 DeepSeek 官方或账号路由选 Messages，其他及无模型请求用 Search API。首选不可用时检查有无唯一可用提供方，Fetch 默认 HTTP。凭据、调用和取消另验。
@@ -47,8 +54,8 @@ Web、Desktop 与 SDK 内置 chat 只提供可用的 web_search 和 web_fetch。
 
 ```sh
 profile="$HOME/.dsh/profiles/desktop"
-node bin/compat-check.mjs --nm "$profile" --dsh-version 0.2.2-rc.5 --upgrade-to 0.3.0-rc.5 --json
-node bin/compat-check.mjs --nm "$profile" --dsh-version 0.3.0-rc.5 --upgrade-to 0.2.2-rc.5 --json
+node bin/compat-check.mjs --nm "$profile" --dsh-version 0.3.0-rc.5 --upgrade-to 0.4.0-rc.1 --json
+node bin/compat-check.mjs --nm "$profile" --dsh-version 0.4.0-rc.1 --upgrade-to 0.3.0-rc.5 --json
 ```
 
 退出 0 表示无新增或加重风险，仍可有旧风险。1 表示新增或加重非致命风险，2 表示致命风险，3 表示无法预检。若两端副本不同，先读 `limitations`，差异也可能来自插件代码。支持文本或 `--json`，可带 `--no-baseline`，不与其他输出、观测、规则、目录或基线参数混用。
@@ -74,7 +81,7 @@ node tools/static-batch.mjs --manifest test/fixtures/static-batch.json --previou
 {
   "schemaVersion": 1,
   "artifact": { "name": "example-plugin", "version": "1.0.0", "sha256": "<sha256>" },
-  "dshVersion": "0.3.0-rc.5",
+  "dshVersion": "0.4.0-rc.1",
   "checks": [{ "id": "page", "type": "http", "path": "/", "status": 200 }]
 }
 ```
@@ -151,7 +158,7 @@ node bin/recover-lock.mjs "$lock" --confirm "刚检查得到的令牌"
 
 四个接口均要求宿主鉴权和 `X-DSH-Compat-Request: 1`。报告（含元数据）与预检仅用 GET，处置和历史管理仅用 JSON POST。静态 CLI 和进程内工具不走 HTTP。
 
-- DSH 0.3.0-rc.2–rc.5 验证宿主提供的 `peer` 为有效 `owner`。旧版使用 `connection.requestRejection(req)`。未认证或会话失效返回 401，非 owner 或来源不符返回 403，无法鉴权返回 503。拒绝发生在计算或写盘前。
+- DSH 0.3.0-rc.2–rc.5 和 0.4.0-rc.1 验证宿主提供的 `peer` 为有效 `owner`。旧版使用 `connection.requestRejection(req)`。未认证或会话失效返回 401，非 owner 或来源不符返回 403，无法鉴权返回 503。拒绝发生在计算或写盘前。
 - Host 和连接对端均须为本机回环。Origin 与 Referer 若存在，协议、主机及有效端口须一致。Fetch Metadata 仅接受同源 fetch，拒绝图片、导航等入口。无 Origin 的本机工具也须带标记和凭据，OPTIONS 不触发检查。
 - 遇到 401 请从宿主入口重新登录，不分享登录 URL、令牌或 Cookie。旧版实测同 profile 同址同端口重启后，未过期的签名 Cookie 仍有效。启动令牌限当次进程，跨端口按 audience 隔离。反向代理另验。
 - `POST /plugin-compat-check/history` 复用已有报告，拒绝外部指定状态路径。请求体上限 8 MiB + 16 KiB，读取限 5 秒，整次 20 秒，每代并发 2。卸载、取消或目标改变后不得提交迟到写入。
@@ -171,7 +178,7 @@ node bin/recover-lock.mjs "$lock" --confirm "刚检查得到的令牌"
 | 清单 | 单文件 64 KiB，合计 50000 项、32 MiB、5 秒 |
 | 每包源码 | 2000 个文件、目录及条目各 10000，单文件 2 MiB、合计 32 MiB、5 秒 |
 | 每包 patch | 共用源码预算。单文件 64 KiB、64 文件、10000 个 YAML 节点、32 层，禁别名展开 |
-| 0.3.0-rc.2–rc.5 组合包解析 | 256 个组合包、4096 次路径核对、512 文件、2 MiB。跨层合并最多 100000 个 YAML 节点 |
+| 0.3.0-rc.2–rc.5 和 0.4.0-rc.1 组合包解析 | 256 个组合包、4096 次路径核对、512 文件、2 MiB。跨层合并最多 100000 个 YAML 节点 |
 | 规则、目录、探针、旧基线 | JSON 各 8 MiB，拒绝非普通文件和叶子链接 |
 | 整轮服务采样 | 50000 个输入、1000 项服务、10000 次属性访问、1 MiB JSON、100 ms |
 | 单项服务采样 | 1000 个属性、200 个方法、12 层原型、64 KiB JSON、25 ms |
@@ -193,7 +200,7 @@ node bin/recover-lock.mjs "$lock" --confirm "刚检查得到的令牌"
 ```sh
 node tools/engineering-check.mjs
 DSC_SLOW=1 node --test test/engineering-live.test.mjs test/profile-lock.test.mjs test/owned-process.test.mjs test/debugger.test.mjs
-DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.5 DSC_REQUIRE_RC2_UI=1 node tools/rc2-live.mjs
+DSC_ACCEPTANCE_DSH_VERSION=0.4.0-rc.1 DSC_REQUIRE_RC2_UI=1 node tools/rc2-live.mjs
 ```
 
 仅清理自有目录和进程组。Darwin 负例因缺编译器跳过时不计为通过。`DSC_EXECUTION_DIAGNOSTICS` 可指定私有诊断目录，不导出参数、环境或 stderr 正文，分享前仍须预览。

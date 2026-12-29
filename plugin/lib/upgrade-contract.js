@@ -3,7 +3,13 @@ import { CATALOG_REFERENCES } from "./report-contract.js";
 /** Browser-safe preview contract, also staged into the plugin. */
 
 export const bindsBundleRows = (version) =>
-  ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"].includes(version);
+  [
+    "0.3.0-rc.2",
+    "0.3.0-rc.3",
+    "0.3.0-rc.4",
+    "0.3.0-rc.5",
+    "0.4.0-rc.1",
+  ].includes(version);
 export const SUPPORTED_PREVIEW_VERSIONS = Object.freeze(
   CATALOG_REFERENCES.map(({ version }) => version),
 );

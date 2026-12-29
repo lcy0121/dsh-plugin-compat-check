@@ -19,6 +19,7 @@ const archiveSpecs = [
   ["rc30-3", "DSC_RC30_3_SOURCE_ARCHIVE", "0.3.0-rc.3"],
   ["rc30-4", "DSC_RC30_4_SOURCE_ARCHIVE", "0.3.0-rc.4"],
   ["rc30-5", "DSC_RC30_5_SOURCE_ARCHIVE", "0.3.0-rc.5"],
+  ["rc40-1", "DSC_RC40_1_SOURCE_ARCHIVE", "0.4.0-rc.1"],
 ];
 const sourceArchives = [],
   archiveEnv = {};
@@ -27,7 +28,15 @@ try {
     const review = JSON.parse(
       fs.readFileSync(path.join(root, `rules/dsh-${version}-review.json`)),
     );
-    const { sourceArchiveUrl, sourceArchiveSha256 } = review.upstream;
+    const { tag, sourceArchiveSha256 } = review.upstream;
+    const sourceArchiveUrl =
+      review.upstream.sourceArchiveUrl ??
+      (tag === "dsh-v" + version
+        ? "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/" +
+          tag
+        : null);
+    if (!sourceArchiveUrl)
+      throw Error("Missing official archive URL: " + version);
     const archive = path.resolve(
       process.env[env] || path.join(output, name + "-source.tgz"),
     );
@@ -84,6 +93,7 @@ try {
     "rc30-catalog",
     "rc30-3-catalog",
     "rc30-3-semantics",
+    "rc401-catalog",
     "bundle-selection",
     "catalog-signature-omissions",
     "verdict-regressions",

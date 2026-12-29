@@ -69,6 +69,15 @@ export async function verifyUi018(chrome, evaluate, poll) {
       await screenshot("overview-" + theme);
       await evaluate(`document.querySelector('.compat-toolbar input').focus()`);
       await press(chrome, "Tab");
+      // The input and cells can finish switching themes before toolbar buttons.
+      await poll(
+        () =>
+          evaluate(`[...document.querySelectorAll(".compat-view-nav button, .compat-toolbar :is(input,select,button)")].every(el => {
+          getComputedStyle(el).color;
+          return !el.getAnimations().some(a => a.playState === "running" && /color/.test(a.transitionProperty));
+        })`),
+        "Toolbar theme transitions did not finish",
+      );
       const contrast = await evaluate(`(${measureContrast})()`);
       requireTrue(
         contrast.count >= 8 &&

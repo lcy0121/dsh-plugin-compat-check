@@ -1,6 +1,6 @@
 # 插件市场与安装入口核验
 
-**0.2.9** 安装见[快速开始](../README.md#快速开始)。以下按核验日期记录各入口状态。宿主验收和发行回执见 [current-state.json](current-state.json)。
+**0.2.10** 安装见[快速开始](../README.md#快速开始)。以下按核验日期记录各入口状态。宿主验收和发行回执见 [current-state.json](current-state.json)。
 
 ## 2026-12-25入口复查
 

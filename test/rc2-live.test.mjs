@@ -1,18 +1,33 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { validateUi018Evidence } from "../tools/ci-ui018.mjs";
 
 describe(
   "rc.2/rc.3 actual declarations, subpath metadata and UI lifecycle",
   { skip: process.env.DSC_SLOW !== "1" },
   () => {
     test("real private host matches declaration evidence and shows one compatibility tab after re-enable", () => {
-      const r = spawnSync(process.execPath, ["tools/rc2-live.mjs"], {
-        encoding: "utf8",
-        timeout: 300000,
-      });
-      assert.equal(r.status, 0, r.stdout + r.stderr);
-      const value = JSON.parse(r.stdout);
+      // The same CI job already executed rc2-live with all UI flags and
+      // collected screenshots. Recheck that evidence against this exact
+      // host and package before applying the independent assertions below.
+      const receipt = process.env.DSC_UI018_COMPLETED;
+      let value;
+      if (receipt) {
+        value = JSON.parse(fs.readFileSync(receipt, "utf8"));
+        const expectedHost = process.env.DSC_ACCEPTANCE_DSH_VERSION;
+        assert.equal(value.dshVersion, expectedHost);
+        const expectedSha = process.env.DSC_RC2_ARTIFACT_SHA256;
+        assert.match(expectedSha, /^[a-f0-9]{64}$/);
+        validateUi018Evidence(value, expectedSha, expectedHost);
+      } else {
+        const r = spawnSync(process.execPath, ["tools/rc2-live.mjs"], {
+          encoding: "utf8",
+          timeout: 300000,
+        });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        value = JSON.parse(r.stdout);
+      }
       assert.equal(value.ok, true);
       if (value.applicable === false) {
         assert.notEqual(process.env.DSC_ACCEPTANCE_DSH_VERSION, "0.2.1-rc.3");

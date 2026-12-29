@@ -679,7 +679,7 @@ describe(
   "real business actions in a private rc.2 host and actual Chrome",
   { skip: process.env.DSC_SLOW !== "1" },
   () => {
-    test("notes and favorites persist; matching POST faults expose silent prediction misses", (t) => {
+    test("market verifies exact version rejection or executes notes and favorites with POST faults", (t) => {
       const r = spawnSync(
         process.execPath,
         [
@@ -694,6 +694,15 @@ describe(
       );
       assert.ok(r.status === 0 || r.status === 1, r.stdout + r.stderr);
       const v = JSON.parse(r.stdout);
+      if (v.dshVersion === "0.4.0-rc.1") {
+        assert.equal(v.applicable, false);
+        assert.equal(v.admission.target, "dshmarket@1.88.2");
+        assert.equal(v.admission.outcome, "version-rejected");
+        assert.equal(v.notRun.length, 10);
+        assert.equal(v.knownOutcomes, 0);
+        assert.equal(r.status, 0);
+        return;
+      }
       if (v.applicable === false) {
         t.skip(v.reason);
         return;

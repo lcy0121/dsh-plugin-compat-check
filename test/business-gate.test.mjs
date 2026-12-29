@@ -162,3 +162,24 @@ test("offline verification checks encoded bytes and independent reload observati
   market.marketEvidence.valueVisible = false;
   assert.throws(() => verifyPostconditions(market));
 });
+
+test("0.4.0-rc.1 scores only the complete sidebar cohort, never the rejected packages", () => {
+  const version = "0.4.0-rc.1";
+  const rows = sample(version);
+  const report = makeBusinessVerification(version, TOOL_VERSION, rows);
+  assert.equal(report.gate, "passed");
+  assert.equal(report.summary.detected, 4);
+  assert.equal(report.summary.clean, 12);
+  assert.equal(report.rows.length, 16);
+  assert.ok(validateBusinessVerification(report).valid);
+  assert.throws(() =>
+    makeBusinessVerification(version, TOOL_VERSION, sample()),
+  );
+  assert.throws(() =>
+    makeBusinessVerification(version, TOOL_VERSION, [
+      sample()[9],
+      ...rows.slice(1),
+    ]),
+  );
+  assert.throws(() => makeBusinessVerification(host, TOOL_VERSION, rows));
+});

@@ -1052,7 +1052,7 @@ function businessRecord() {
         })),
       ),
   );
-  return makeBusinessVerification("0.3.0-rc.5", "0.2.9", rows);
+  return makeBusinessVerification("0.3.0-rc.5", "0.2.10", rows);
 }
 
 test("advanced tools separate static, health and fixed business evidence without running actions", async () => {

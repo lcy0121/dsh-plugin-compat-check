@@ -501,7 +501,8 @@
   background: hsl(var(--dsc-background));
   border-bottom: 1px solid hsl(var(--dsc-border));
   position: sticky;
-  top: 0;
+  /* DSH 0.4 shares the scroll container with the plugin manager header. */
+  top: var(--plugin-header-compact-height, 0px);
   z-index: 2;
   padding: 4px 0;
 }
@@ -524,7 +525,7 @@
   min-width: 0;
 }
 .dsc-ui [data-view-panel] :is(button, input, textarea, [tabindex]) {
-  scroll-margin-top: 112px;
+  scroll-margin-top: calc(112px + var(--plugin-header-compact-height, 0px));
 }
 /* The host can dock a narrow panel inside a wide desktop viewport. */
 @container compat (max-width: 540px) {

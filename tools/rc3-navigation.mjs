@@ -193,7 +193,7 @@ export async function verifyRc3Navigation(
       await poll(
         () =>
           evaluate(
-            `window.__DSC_RC3__.layout.panelInfo.getSnapshot().activePanelId==='plugins' && [...document.querySelectorAll('button[aria-label="查看 dsh-plugin-compat-check"]')].some(e=>e.getClientRects().length>0)`,
+            `window.__DSC_RC3__.layout.panelInfo.getSnapshot().activePanelId==='plugins' && [...document.querySelectorAll('button[aria-label="查看 dsh-plugin-compat-check"],[data-plugin-package="dsh-plugin-compat-check"] button')].some(e=>e.getClientRects().length>0)`,
           ),
         "rc.3 Plugins main list missing",
       );

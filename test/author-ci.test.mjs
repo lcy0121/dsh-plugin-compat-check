@@ -38,7 +38,7 @@ test("offline author matrix preserves exact catalogue/kernel results, identity a
   const m = JSON.parse(r.stdout);
   assert.equal(m.kind, "plugin-compat-check/author-ci");
   const versions = CATALOG_REFERENCES.map((row) => row.version);
-  assert.equal(versions.length, 12);
+  assert.equal(versions.length, 13);
   assert.deepEqual(
     m.cells.map((c) => c.dshVersion),
     versions,

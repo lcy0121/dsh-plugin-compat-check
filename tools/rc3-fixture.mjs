@@ -2,7 +2,25 @@
 import fs from "node:fs";
 import { ownedRejection } from "./owned-route.mjs";
 import path from "node:path";
-export function installRc3Fixture(profile, { registry = false } = {}) {
+// Inline this function into the temporary profile. DSH 0.4 separates
+// history import from blank-session creation and takes ownership of the data.
+export async function createFixtureSession(ctx, options, useSessionData) {
+  if (!useSessionData) return ctx.agents.create(options);
+  const { sessionId, meta, seed, agentOptions } = options;
+  const data = await ctx.sessionData.create(
+    {
+      version: 4,
+      id: sessionId,
+      createdAt: seed[0].time,
+      cwd: meta.cwd,
+      isSeeded: false,
+    },
+    { seed },
+  );
+  return ctx.agents.createFromData(data, { agentOptions });
+}
+export function installRc3Fixture(profile, { registry = false, dsh } = {}) {
+  const seeded = dsh === "0.4.0-rc.1";
   const dir = path.join(profile, "node_modules/@acceptance/rc3");
   const seededWorkspace = path.join(profile, "rc3-seeded-workspace");
   fs.mkdirSync(seededWorkspace);
@@ -33,7 +51,7 @@ export function installRc3Fixture(profile, { registry = false } = {}) {
   fs.writeFileSync(
     path.join(dir, "index.js"),
     `import fs from 'node:fs';${ownedRejection}
-export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle'];export function apply(ctx){
+export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle'${seeded ? ",'sessionData'" : ""}];export function apply(ctx){
  const receipt=${JSON.stringify(path.join(profile, "rc3-network.json"))};const record=()=>fs.writeFileSync(receipt,JSON.stringify({productionRequests:production}));
  if (${JSON.stringify(process.env.DSC_HTTP_AUTH_ACCEPTANCE === "1")}) {
   const shape=Object.fromEntries(Array.from({length:10000},(_,i)=>['field'+i,'OWNED_VALUE_NOT_FOR_EXPORT']));ctx.provide('hardeningBudget',shape);
@@ -46,7 +64,7 @@ export const inject=['llm','appReady','agents','workspaceRegistry','sessionTitle
  const original=globalThis.fetch;let production=0;record();
  globalThis.fetch=(input,...args)=>{const url=new URL(typeof input==='string'?input:input.url||String(input));if(url.hostname==='api.deepseek.com'){production++;record();throw Error('Acceptance forbids production model/listing requests');}return original(input,...args)};
  ctx.effect(()=>()=>{globalThis.fetch=original});
- ctx.effect(()=>ctx.appReady.onReady(async()=>{try{const w=await ctx.workspaceRegistry.create(${JSON.stringify(seededWorkspace)},'Owned navigation fixture');const h=await ctx.agents.create({sessionId:'rc3-navigation-seeded',meta:{cwd:${JSON.stringify(seededWorkspace)}},seed:[{type:'turn/start',seq:0,time:Date.now(),data:{turn:1}},{type:'turn/end',seq:1,time:Date.now(),data:{turn:1,reason:{kind:'completed'}}}]});ctx.effect(()=>()=>h.dispose());ctx.sessionTitle.rename(h.agent.session,'Owned navigation fixture');await w.attachSession(h.agent.id);const rows=await ctx.llm.listModels('deepseek-official');if(rows.length||production)throw Error('Unexpected credential discovery');console.log('RC3_NO_CREDENTIAL_DISCOVERY_PASS')}catch(e){console.error('RC3_DISCOVERY_FAILED',String(e))}}));
+ ctx.effect(()=>ctx.appReady.onReady(async()=>{try{const w=await ctx.workspaceRegistry.create(${JSON.stringify(seededWorkspace)},'Owned navigation fixture');const h=await (${createFixtureSession})(ctx,{sessionId:'rc3-navigation-seeded',meta:{cwd:${JSON.stringify(seededWorkspace)}},seed:[{type:'turn/start',seq:0,time:Date.now(),data:{turn:1}},{type:'turn/end',seq:1,time:Date.now(),data:{turn:1,reason:{kind:'completed'}}}]},${seeded});ctx.effect(()=>()=>h.dispose());ctx.sessionTitle.rename(h.agent.session,'Owned navigation fixture');await w.attachSession(h.agent.id);const rows=await ctx.llm.listModels('deepseek-official');if(rows.length||production)throw Error('Unexpected credential discovery');console.log('RC3_NO_CREDENTIAL_DISCOVERY_PASS')}catch(e){console.error('RC3_DISCOVERY_FAILED',String(e))}}));
  }`,
   );
   fs.writeFileSync(

@@ -493,7 +493,22 @@ export function createRegression(version = "0.2.1-rc.2") {
           .filter((p) => p.holdout)
           .map((p) => p.package + "@" + p.version),
       ).size,
-      distinctPlannedCases: knownSuites.reduce((n, p) => n + p.cases.length, 0),
+      distinctPlannedCases: manifest.suites.reduce(
+        (n, p) =>
+          n +
+          (entries.some((e) => e.suite === p.suite)
+            ? (p.notRun ?? p.cases).length
+            : 0),
+        0,
+      ),
+      ...(manifest.rejectedActionSuites
+        ? {
+            notRunDueToAdmission: entries.reduce(
+              (n, e) => n + (e.notRun?.length ?? 0),
+              0,
+            ),
+          }
+        : {}),
       knownOutcomeCases: boundaries.length,
       staticIdentifiedFailures: boundaries.filter(
         (row) => row.staticClassification === "truePositive",

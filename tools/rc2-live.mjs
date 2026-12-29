@@ -115,14 +115,14 @@ try {
     const cases = [
       {
         id: "engines-allow",
-        engines: { dsh: ">=0.2.1-rc.2 <0.3.0" },
+        engines: { dsh: ">=0.2.1-rc.2 <0.5.0" },
         peers: { "@deepseek-ai/dsh": "<0.2.1-rc.2" },
         accepted: true,
       },
       {
         id: "engines-reject",
         engines: { dsh: "<0.2.1-rc.2" },
-        peers: { "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.3.0" },
+        peers: { "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.5.0" },
         accepted: false,
       },
       {
@@ -743,14 +743,22 @@ try {
       };
       const semanticReport =
         initial.body.report.plugins["@acceptance/api-semantics"];
+      const expectedCategories = [
+        extendedAcceptance(version)
+          ? "api-argument-invalid"
+          : "api-option-unsupported",
+        ...(version === "0.4.0-rc.1" ? ["api-migration"] : []),
+      ];
       requireTrue(
-        semanticReport?.findings.length === 1 &&
-          semanticReport.findings[0].category ===
-            (extendedAcceptance(version)
-              ? "api-argument-invalid"
-              : "api-option-unsupported") &&
-          semanticReport.findings[0].severity === "degraded" &&
-          semanticReport.findings[0].location.file === "client.js" &&
+        semanticReport?.findings.length === expectedCategories.length &&
+          expectedCategories.every((category) =>
+            semanticReport.findings.some(
+              (finding) =>
+                finding.category === category &&
+                finding.severity === "degraded" &&
+                finding.location.file === "client.js",
+            ),
+          ) &&
           semanticReport.coverage.limitations.some(
             (n) => n.includes("弃用") && n.includes("ctx.timeout"),
           ) &&
@@ -1099,9 +1107,14 @@ try {
       };
       await evalx(
         registry
-          ? `${tabByText("已安装")}.click()`
+          ? `${tabByText(version === "0.4.0-rc.1" ? "我的" : "已安装")}.click()`
           : `[...document.querySelectorAll('button')].find(b=>b.innerText==='关闭').click();document.querySelector('button[aria-label="插件"]').click()`,
       );
+      if (version === "0.4.0-rc.1") {
+        const entry = `document.querySelector('[data-plugin-package="dsh-plugin-compat-check"] button')`;
+        await poll(() => evalx(`Boolean(${entry})`), "Checker entry missing");
+        await evalx(`${entry}.click()`);
+      }
       await setInstalledPluginEnabled(evalx, poll, false);
       if (process.env.DSC_UI018_ACCEPTANCE === "1")
         await poll(

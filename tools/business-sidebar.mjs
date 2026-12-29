@@ -2,6 +2,7 @@
  * The browser calls real plugin HTTP routes; this is not an editor-widget test.
  */
 import fs from "node:fs";
+import { createFixtureSession } from "./rc3-fixture.mjs";
 import path from "node:path";
 import { observeHeading } from "./browser-session.mjs";
 import { businessOutcome } from "./business-metrics.mjs";
@@ -96,11 +97,13 @@ export function installSidebarFixture(
   workspace,
   withAgent = false,
   modelSelection = null,
+  dshVersion,
 ) {
+  const seeded = dshVersion === "0.4.0-rc.1";
   const dir = path.join(profile, "node_modules/@business/session");
   fs.mkdirSync(dir, { recursive: true });
   const source = withAgent
-    ? `import fs from 'node:fs';export const inject=['agents','workspaceRegistry','sessionTitle'${modelSelection ? ", 'llm', 'tools'" : ""}];export async function apply(ctx){const marker=${JSON.stringify(path.join(workspace, "fixture.json"))};fs.writeFileSync(marker,JSON.stringify({stage:'workspace'}));try{${modelSelection ? `(${installModelBudget})(ctx,n=>fs.writeFileSync(${JSON.stringify(path.join(workspace, "model-budget.json"))},JSON.stringify({admitted:n,limit:2,toolsAllowed:false})));await ctx.llm.resolveModelInfo(${JSON.stringify(modelSelection.provider)},${JSON.stringify(modelSelection.model)});` : ""}const w=await ctx.workspaceRegistry.create(${JSON.stringify(workspace)},'Business workspace');fs.writeFileSync(marker,JSON.stringify({stage:'agent'}));const h=await ctx.agents.create({sessionId:'business-sidebar',meta:{cwd:${JSON.stringify(workspace)}},seed:[{type:'turn/start',seq:0,time:Date.now(),data:{turn:1}},{type:'turn/end',seq:1,time:Date.now(),data:{turn:1,reason:{kind:'completed'}}}],agentOptions:${JSON.stringify(modelSelection || {})}});fs.writeFileSync(marker,JSON.stringify({stage:'title',agentId:h.agent.id,sessionId:h.agent.session.id}));ctx.effect(()=>()=>h.dispose());ctx.sessionTitle.rename(h.agent.session,'Business sidebar');await w.attachSession(h.agent.id);fs.writeFileSync(marker,JSON.stringify({stage:'ready',agentId:h.agent.id,title:ctx.sessionTitle.get(h.agent.session)}));}catch(e){fs.writeFileSync(marker,JSON.stringify({stage:'error',error:'Owned fixture setup failed'}));throw e;}}`
+    ? `import fs from 'node:fs';export const inject=['agents','workspaceRegistry','sessionTitle'${seeded ? ",'sessionData'" : ""}${modelSelection ? ", 'llm', 'tools'" : ""}];export async function apply(ctx){const marker=${JSON.stringify(path.join(workspace, "fixture.json"))};fs.writeFileSync(marker,JSON.stringify({stage:'workspace'}));try{${modelSelection ? `(${installModelBudget})(ctx,n=>fs.writeFileSync(${JSON.stringify(path.join(workspace, "model-budget.json"))},JSON.stringify({admitted:n,limit:2,toolsAllowed:false})));await ctx.llm.resolveModelInfo(${JSON.stringify(modelSelection.provider)},${JSON.stringify(modelSelection.model)});` : ""}const w=await ctx.workspaceRegistry.create(${JSON.stringify(workspace)},'Business workspace');fs.writeFileSync(marker,JSON.stringify({stage:'agent'}));const h=await (${createFixtureSession})(ctx,{sessionId:'business-sidebar',meta:{cwd:${JSON.stringify(workspace)}},seed:[{type:'turn/start',seq:0,time:Date.now(),data:{turn:1}},{type:'turn/end',seq:1,time:Date.now(),data:{turn:1,reason:{kind:'completed'}}}],agentOptions:${JSON.stringify(modelSelection || {})}},${seeded});fs.writeFileSync(marker,JSON.stringify({stage:'title',agentId:h.agent.id,sessionId:h.agent.session.id}));ctx.effect(()=>()=>h.dispose());ctx.sessionTitle.rename(h.agent.session,'Business sidebar');await w.attachSession(h.agent.id);fs.writeFileSync(marker,JSON.stringify({stage:'ready',agentId:h.agent.id,title:ctx.sessionTitle.get(h.agent.session)}));}catch(e){fs.writeFileSync(marker,JSON.stringify({stage:'error',error:'Owned fixture setup failed'}));throw e;}}`
     : `export const inject=['sessions'];export function apply(ctx){ctx.sessions.create('business-sidebar',{meta:{cwd:${JSON.stringify(workspace)}}});}`;
 
   fs.writeFileSync(path.join(dir, "index.js"), source);

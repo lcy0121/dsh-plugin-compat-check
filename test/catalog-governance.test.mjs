@@ -13,7 +13,7 @@ import { panelHarness } from "./support/panel-harness.mjs";
 const root = path.resolve("."),
   nm = path.join(root, "test/fixtures/labels"),
   latestDigest =
-    "6897c2c3fbec842a89f64045def2bc9e55b963acc5ed5fbc7a67a7fb931bca57";
+    "f016fb377c4698c1e3f841727dcc5d2963a92a1b86f56262fd93af46cee66de4";
 const result = (dshVersion, catalog) =>
   run({ nm, dshVersion, catalog, baseline: false, _ignoreAutoProbe: true });
 
@@ -31,7 +31,8 @@ test("ordinary reports distinguish an exact reviewed catalogue from unknown and 
     ["0.3.0-rc.4", "0.3.0-rc.4", "exact", true],
     ["0.3.0-rc.5", "0.3.0-rc.5", "exact", true],
     ["0.3.0-rc.6", "0.3.0-rc.5", "fallback", false],
-    ["9.9.9", "0.3.0-rc.5", "fallback", false],
+    ["0.4.0-rc.1", "0.4.0-rc.1", "exact", true],
+    ["9.9.9", "0.4.0-rc.1", "fallback", false],
     ["0.2.1-rc.1", "0.2.0-rc.2", "fallback", false],
     [undefined, "0.2.0-rc.2", "fallback", false],
   ]) {
@@ -108,7 +109,7 @@ test("fallback warning and reference digest remain visible in text, quiet and sa
     renderIssueReport(body),
   ]) {
     assert.match(text, /9\.9\.9/);
-    assert.match(text, /0\.3\.0-rc\.5/);
+    assert.match(text, /0\.4\.0-rc\.1/);
     assert.match(text, /未认证/);
     assert.ok(text.includes(latestDigest));
   }
@@ -150,7 +151,7 @@ test("panel displays the actual target, reference digest and fallback warning wi
   assert.match(h.text(), /未认证/);
   h.field("展开查看目录与覆盖限制").props.onClick();
   h.render();
-  assert.match(h.text(), /参考目录.*0\.3\.0-rc\.5/);
+  assert.match(h.text(), /参考目录.*0\.4\.0-rc\.1/);
   assert.match(h.text(), /未认证/);
   assert.ok(h.text().includes(latestDigest));
   assert(h.rows().length > 0);

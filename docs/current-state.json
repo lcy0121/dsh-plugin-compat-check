@@ -1,12 +1,12 @@
 {
-  "toolVersion": "0.2.9",
-  "recordedAt": "2026-12-26T07:44:28.015Z",
-  "testFiles": 111,
-  "tests": 1501,
+  "toolVersion": "0.2.10",
+  "recordedAt": "2026-12-29T10:50:09.092Z",
+  "testFiles": 117,
+  "tests": 1527,
   "repositoryFiles": {
-    "total": 507,
+    "total": 533,
     "fixtures": 100,
-    "other": 407
+    "other": 433
   },
   "verification": {
     "platform": "darwin",
@@ -28,7 +28,8 @@
         "0.3.0-rc.2",
         "0.3.0-rc.3",
         "0.3.0-rc.4",
-        "0.3.0-rc.5"
+        "0.3.0-rc.5",
+        "0.4.0-rc.1"
       ],
       "scope": "Exact catalogue bytes only; dated host/artifact acceptance below. No future-host or general-business certification."
     },
@@ -153,13 +154,18 @@
             "reportSha256": "3a09a9942241ccb342132c65ee6bdaa6abd690990df5c91e463c25d7c6125f3a",
             "compatibilityExitCode": 0
           }
+        },
+        {
+          "version": "0.2.9",
+          "sourceCommit": "9dd54764ca51dd92eeb94a9aa42cd52523ec7d87",
+          "artifactSha256": "4bc3668a41b27da81ba3f5e6128980697a68451c30f31f10cf3a636c549296e3"
         }
       ]
     },
     "adaptation029": {
-      "version": "0.2.9",
+      "version": "0.2.10",
       "status": "local rc.3 acceptance passed",
-      "branch": "0.2.9-dev",
+      "branch": "0.2.10-dev",
       "verifiedAt": "2026-12-18",
       "upstream": {
         "dshVersion": "0.3.0-rc.3",
@@ -240,7 +246,7 @@
         "lifecycle": {
           "steps": [
             "install 0.2.8",
-            "upgrade to 0.2.9",
+            "upgrade to 0.2.10",
             "rollback to 0.2.8",
             "remove"
           ],
@@ -274,7 +280,7 @@
       ]
     },
     "localSuite": {
-      "passed": 1491,
+      "passed": 1517,
       "skipped": 10,
       "failed": 0
     },
@@ -333,6 +339,24 @@
         "0.3.0-rc.4": "cfa81e147036a4c949abad6711bb53c8af290b8bcc46ca908022cb1dc38ad1ab",
         "0.3.0-rc.5": "cd7f46984a6478429516ebe60ba6b780b37ba001b250dd2d09892165373c60f9"
       }
+    },
+    "regression0210": {
+      "host": "0.4.0-rc.1",
+      "candidateSha256": "5186876435c02361ff3e4b04b5b9eaab912c567b0c3c2cb1f939b8ed56082be7",
+      "scope": "Local lifecycle candidate only. Install 0.2.9, upgrade to 0.2.10, roll back, remove and clean up on macOS embedded Desktop, macOS npm and Linux npm (arm64).",
+      "business": {
+        "scope": "macOS npm, two rounds. Rejected installations and unexecuted cases excluded from scores.",
+        "staticMissed": 4,
+        "notRunDueToAdmission": 26,
+        "verifiedAdmissionRejections": 12,
+        "detected": 4,
+        "missed": 0,
+        "falsePositives": 0,
+        "clean": 12,
+        "unverified": 0,
+        "reportSha256": "013fc12fc928fb17eb41c33b4447e5eb6e598326a5dbfa7c8422db73f0477131"
+      },
+      "directions": 156
     }
   },
   "scope": "Default-suite counts from the supplied TAP log; fixtures means test/fixtures/**, other includes support and production files. Optional profiles depend on local inputs. Dated acceptance summaries are preserved, not rerun by this script; detailed history stays in Git."

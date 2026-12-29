@@ -45,7 +45,7 @@ export function linuxAcceptanceMatrix(event, ref) {
     ref?.startsWith("refs/heads/") &&
     ref !== "refs/heads/main"
   ) {
-    const latest = rows.find(({ dsh }) => dsh === "0.3.0-rc.5");
+    const latest = rows.find(({ dsh }) => dsh === "0.4.0-rc.1");
     if (!latest) throw Error("Missing development host");
     return { include: [latest] };
   }

@@ -41,6 +41,7 @@
   "- 退出码: ": "- Exit code: ",
   "API 目录身份未提供；版本范围未认证，请重新体检。": "API catalogue identity is missing; the version range is uncertified. Run the compatibility check again.",
   "API 目录：{p0} · {p1} · SHA-256：{p2} · 来源：{p3} / {p4}": "API catalogue: {p0} · {p1} · SHA-256: {p2} · Source: {p3} / {p4}",
+  "API迁移风险": "API migration risk",
   "API参数不符": "API argument mismatch",
   "API目录不是运行时服务面；确定性、推断影响、覆盖限制、无已验证调用及客户端待验证信息均保留。": "An API catalogue is not a runtime service surface. Certainty, inferred impact, coverage limits, no-verified-call and unverified-client information are preserved.",
   "API目录身份未提供，目标版本未认证。": "API catalogue identity is missing; the target version is uncertified.",

@@ -45,6 +45,7 @@ var SEVERITY = {
 };
 
 var CATEGORY = {
+  "api-migration": "API迁移风险",
   "api-argument-invalid": "API参数不符",
   "api-option-unsupported": "版本选项未支持",
   "host-service-missing": "服务缺失",

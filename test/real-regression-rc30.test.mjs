@@ -14,7 +14,13 @@ import {
 const prior = createRegression("0.2.2-rc.5");
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const targets = ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"];
+const targets = [
+  "0.3.0-rc.2",
+  "0.3.0-rc.3",
+  "0.3.0-rc.4",
+  "0.3.0-rc.5",
+  "0.4.0-rc.1",
+];
 
 for (const version of targets) {
   const regression = createRegression(version);
@@ -36,9 +42,13 @@ for (const version of targets) {
           ),
         ),
       );
-      const actions = manifest.suites.filter((p) => !p.admission);
+      const actions = manifest.suites.filter((p) => !p.admission || p.notRun);
       assert.deepEqual(
-        actions.map((p) => [p.package, p.version, p.cases.length]),
+        actions.map((p) => [
+          p.package,
+          p.version,
+          (p.notRun ?? p.cases).length,
+        ]),
         [
           ["dsh-better-sidebar", "0.34.1", 2],
           ["dsh-better-sidebar", "0.35.1", 6],
@@ -46,14 +56,17 @@ for (const version of targets) {
           ["dsh-global-todo", "0.13.2", 3],
         ],
       );
-      const rejections = manifest.suites.filter((p) => p.admission);
+      const rejections = manifest.suites.filter(
+        (p) => p.admission && !p.notRun,
+      );
       assert.deepEqual(
         rejections.map((p) => [p.package, p.version, p.cases]),
         prior.manifest.suites
           .slice(0, 4)
           .map((p) => [p.package, p.version, []]),
       );
-      assert.deepEqual(actions[3], prior.manifest.suites.at(-1));
+      if (!actions[3].notRun)
+        assert.deepEqual(actions[3], prior.manifest.suites.at(-1));
       assert.deepEqual(
         actions[0].cases,
         actions[1].cases.filter((c) => c.caseId.endsWith(".healthy")),
@@ -154,7 +167,26 @@ test("each later registry host binds its own catalogue directly to the unchanged
     const { file, manifest, sources } = registryCohort(version);
     assert.deepEqual(sources, [old.file, file]);
     assert.equal(manifest.cohortSha256, digest);
-    for (const key of ["suites", "budgets", "holdoutSelection"])
+    const rejected = manifest.suites.filter((p) => p.notRun);
+    assert.deepEqual(
+      rejected.map((p) => [p.suite, p.cases.length, p.notRun.length]),
+      version === "0.4.0-rc.1"
+        ? [
+            ["market", 0, 10],
+            ["holdout-todo", 0, 3],
+          ]
+        : [],
+    );
+    assert.deepEqual(
+      manifest.suites.map((p) => {
+        if (!p.notRun) return p;
+        const { notRun, admission, ...rest } = p;
+        assert.equal(admission, "version-rejected");
+        return { ...rest, cases: notRun };
+      }),
+      old.manifest.suites,
+    );
+    for (const key of ["budgets", "holdoutSelection"])
       assert.deepEqual(manifest[key], old.manifest[key]);
     hashes.add(manifest.catalogueHash);
   }
@@ -164,6 +196,8 @@ test("each later registry host binds its own catalogue directly to the unchanged
     "0.3.0-rc.6",
     "0.3.0",
     "0.3.0-rc.5+build",
+    "0.4.0-rc.2",
+    "0.4.0-rc.1+build",
   ])
     assert.throws(() => createRegression(version), /reviewed exact/);
 });

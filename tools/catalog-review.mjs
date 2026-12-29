@@ -200,7 +200,7 @@ function validateCatalog(catalog, provenance) {
         .map((service) => {
           const value = catalog[side][service];
           requireThat(
-            /^[A-Za-z][\w.]*$/.test(service) &&
+            /^[A-Za-z][\w.]*(?::[\w.]+)*$/.test(service) &&
               record(value) &&
               Object.keys(value).length === 1 &&
               Array.isArray(value.methods),

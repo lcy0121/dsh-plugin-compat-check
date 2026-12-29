@@ -2,6 +2,7 @@
  * source predictions. All state, profiles, child groups and browser are owned.
  */
 import fs from "node:fs";
+import { checkAdmission, validateAdmission } from "./business-admission.mjs";
 import { rc30BusinessPlan, registryCohort } from "./business-rc30.mjs";
 import { acceptanceTarget } from "./acceptance-target.mjs";
 import { isolatedEnvironment } from "../lib/execution-environment.mjs";
@@ -277,6 +278,24 @@ export async function runBusiness({
         reason: "No reviewed business cohort for this host version.",
       };
     const cohort = registryCohort(version);
+    const denied = cohort?.manifest.suites.find(
+      (p) => p.suite === suite && p.notRun,
+    );
+    if (denied) {
+      const evidence = outDir ?? root;
+      await checkAdmission(denied, version, evidence, cancellation.signal);
+      const row = JSON.parse(
+        fs.readFileSync(path.join(evidence, "admission.json")),
+      );
+      return {
+        ...validateAdmission(row, denied, version),
+        applicable: false,
+        dshVersion: version,
+        reason:
+          row.target +
+          " rejected by host version requirements. Actions not run.",
+      };
+    }
     const revised = rc30BusinessPlan(version, suite, legacyFeatures);
     const { features, pin } = revised ?? {
       features: legacyFeatures,
@@ -315,6 +334,7 @@ export async function runBusiness({
                 reasoningEffort: modelContext.reasoningEffort,
               }
             : null,
+          version,
         )
       : null;
     const pkg = path.join(nm, pin.package);

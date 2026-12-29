@@ -56,6 +56,7 @@ export function validateAdmission(row, pin, version) {
       target: key,
       outcome: pin.admission,
     },
+    ...(pin.notRun ? { notRun: pin.notRun.map(({ caseId }) => caseId) } : {}),
     validationScope: "installation-only",
   };
 }

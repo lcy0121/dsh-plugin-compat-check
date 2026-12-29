@@ -8,6 +8,7 @@ const pins = Object.freeze({
   "0.3.0-rc.3": "real-regression-manifest-rc30-3.json",
   "0.3.0-rc.4": "real-regression-manifest-rc30-4.json",
   "0.3.0-rc.5": "real-regression-manifest-rc30-5.json",
+  "0.4.0-rc.1": "real-regression-manifest-rc40-1.json",
 });
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url));
 
@@ -33,7 +34,16 @@ export function registryCohort(version) {
     manifest: {
       ...pin,
       budgets: manifest.budgets,
-      suites: manifest.suites,
+      suites: manifest.suites.map((suite) =>
+        pin.rejectedActionSuites?.includes(suite.suite)
+          ? {
+              ...suite,
+              admission: "version-rejected",
+              notRun: suite.cases,
+              cases: [],
+            }
+          : suite,
+      ),
       holdoutSelection: manifest.holdoutSelection,
     },
     file: current,

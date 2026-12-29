@@ -1,6 +1,6 @@
 # 维护指南
 
-**0.2.9** · [使用指南](guide.md) · [作者 CI](author-ci.md) · [开发约定与待办](Plan.md) · [分版验收及发行回执](current-state.json)
+**0.2.10** · [使用指南](guide.md) · [作者 CI](author-ci.md) · [开发约定与待办](Plan.md) · [分版验收及发行回执](current-state.json)
 
 ## 维护入口与语法覆盖
 
@@ -18,7 +18,7 @@ npm run test:issues -- "$work/issues"
 ```
 
 - `npm run check` 离线核格式、生成文件、文档、版本、链接、许可证、语法矩阵和目录登记。完整测试另跑。统计包含跳过项，历次回执保留原日期。
-- `test:issues` 必跑 [#7–#10](#用户issue修订与回归) 和九版官方 JSON/schema 校验器。`tools/issue-regression.mjs` 按审查记录的 URL 与 SHA-256 获取缺少的归档，来源不符或有跳过项即失败。可设以下变量复用归档。
+- `test:issues` 必跑 [#7–#10](#用户issue修订与回归) 和十版官方 JSON/schema 校验器。`tools/issue-regression.mjs` 按审查记录的 URL 与 SHA-256 获取缺少的归档，来源不符或有跳过项即失败。可设以下变量复用归档。
 
 | DSH | 源码归档变量 |
 |---|---|
@@ -31,6 +31,7 @@ npm run test:issues -- "$work/issues"
 | 0.3.0-rc.3 | `DSC_RC30_3_SOURCE_ARCHIVE` |
 | 0.3.0-rc.4 | `DSC_RC30_4_SOURCE_ARCHIVE` |
 | 0.3.0-rc.5 | `DSC_RC30_5_SOURCE_ARCHIVE` |
+| 0.4.0-rc.1 | `DSC_RC40_1_SOURCE_ARCHIVE` |
 
 ### 按改动选择回归
 
@@ -51,8 +52,8 @@ npm run test:issues -- "$work/issues"
 ```sh
 build="$work/build"
 node tools/ci-ui018.mjs --build-only "$build"
-export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.5
-export DSC_RC2_ARTIFACT="$build/dsh-plugin-compat-check-0.2.9.tgz"
+export DSC_ACCEPTANCE_DSH_VERSION=0.4.0-rc.1
+export DSC_RC2_ARTIFACT="$build/dsh-plugin-compat-check-0.2.10.tgz"
 export DSC_RC2_ARTIFACT_RECEIPT="$build/summary.json"
 export DSC_RC2_ARTIFACT_SHA256="$(node -p 'require(process.env.DSC_RC2_ARTIFACT_RECEIPT).artifact.sha256')"
 node tools/ci-ui018.mjs "$work/ui"
@@ -62,75 +63,31 @@ node tools/ci-ui018.mjs "$work/ui"
 
 密集样本核第 123 条发现定位、间距、标签换行与完整导出。单独测定位须启用 hardening。保存快照需核对页面、元数据和请求的报告时间，每次只发一次 POST 并确认新记录。窄列用夹具。`tools/ui018-performance.mjs` 只测 1000 个合成插件的 hook 树，浏览器性能另验。
 
-开发分支推送只跑 0.3.0-rc.5 的 Linux 宿主集成。PR、`main`、标签和手动运行覆盖[全部十二版](../tools/acceptance-target.mjs)。0.2.1-rc.5、四个 0.2.2 版本及 0.3.0-rc.2 至 rc.5 使用同一 CI 归档。0.2.1-rc.3 独立打包并跑完整 UI。0.2.0-rc.2 和 0.2.1-rc.2 保留各自集成检查。显式目标与实际宿主不符或缺必需浏览器时失败。
+开发分支推送时，Linux 宿主集成只跑 0.4.0-rc.1。PR、`main`、标签和手动运行覆盖[全部十三版](../tools/acceptance-target.mjs)。从 0.2.1-rc.5 起，矩阵中的宿主使用同一 CI 归档。0.2.1-rc.3 独立打包并跑完整 UI。0.2.0-rc.2 和 0.2.1-rc.2 保留各自集成检查。显式目标与实际宿主不符或缺必需浏览器时失败。
 
 ## 同一制品发布核对
 
 1. 以 `lib/version.mjs` 为准，同步清单、锁文件、README、skill 和示例。完成[源码检查](#维护入口与语法覆盖)后运行 `node plugin/scripts/prepublish-check.mjs`。该命令重新运行全量测试和文档检查，不发布。可设 `DSC_TEST_TAP` 保留完整 TAP 与 stderr。
-2. 核对发布提交的全部 Actions，确认十二版宿主集成通过。下载 `candidate-package` 中的 tgz 和 `summary.json`，在匹配的检出上[复用归档](#复用同一安装包)完成 macOS 九项 UI、鉴权、清理与[升级回滚](#028-适配-dsh-030-rc2)。核对 Linux 同包回执。
+2. 核对发布提交的全部 Actions，确认十三版宿主集成通过。下载 `candidate-package` 中的 tgz 和 `summary.json`，在匹配的检出上[复用归档](#复用同一安装包)完成 macOS 九项 UI、鉴权、清理与[升级回滚](#升级与回滚)。核对 Linux 同包回执。
 3. 获得发布授权后，将已验收的 tgz 发布到 npm。GitHub Release 的 tag 指向同一提交，附件使用相同归档、`SHA256SUMS` 和注明范围的回执。包内文档、清单或 skill 改动后须重建重验。
 4. 复核 tag、附件摘要、npm 版本、integrity、shasum 及实际公共安装，再将日期、提交和归档写入[发行记录](current-state.json)。回执提交不移动已发布 tag。测试样包的摘要只标识该次验收。
 
 `node tools/meta-check.mjs --json` 只读查询 GitHub 与 npm，可加 `--github` 或 `--npm` 单查。任一请求来源失败或 npm README 缺失时保留成功结果并退出 3。数据齐全时有错误退出 1，仅提示或一致退出 0。npm 描述与关键词随包更新，dist-tags 表示渠道，GitHub 简介与 topics 单独维护。
 
-## Bash 参数与回放
+## 升级与回滚
 
-在下节的解包目录运行 `node --input-type=module - native bash < /仓库路径/tools/rc30-pwsh.mjs`，再换用 `ptc`。rc.3 至 rc.5 共 42 例。模型声明要求命令和说明。有效输入均通过，缺命令、说明为空串、空白、null 或数字均被拒。[rc.4 起](https://github.com/deepseek-ai/deepseek-harness/commit/8cf7820f06dc0df0ef9372864fb1fac4450551ba)一次性 Bash 可省略说明，外层 run_code 仍须提供说明。
-
-给终端展示脚本追加 `bash` 回放 12 例。rc.4、rc.5 无说明时仅凭绝对 cwd 识别一次性结果，缺失或相对路径不推断退出状态。直接后台任务卡片未显示编号或退出码。
-
-## pwsh 参数核验
-
-2026-12-24 核对 [rc.4](../rules/dsh-0.3.0-rc.4-review.json) 和 [rc.5](../rules/dsh-0.3.0-rc.5-review.json)。两版宿主与客户端的生成目录及语义规则引用的源码均与 rc.3 一致。npm 与各自 macOS arm64 Desktop ASAR 的 pwsh 入口逐字节一致。
-
-在隔离目录用 Node 26.15.1 加载桌面包内的 Cordis、Native、PTC 和本地 PowerShell 7.5.4，以临时会话运行 `Write-Output 321`。两条路径各测七组输入。模型声明要求 `command` 和 `description`，PTC 外层仍要求 `code` 和 `description`。
-
-| 一次性 pwsh 参数 | rc.4 | rc.5 |
-| --- | --- | --- |
-| 有效命令和说明 | 输出 321 | 输出 321 |
-| 省略说明 | 拒绝 | 输出 321 |
-| 空串、纯空白、null、数字或缺命令 | 拒绝 | 拒绝 |
-
-复验时在对应版本的隔离 `app.asar` 解包目录 `dsh/` 下，将 PowerShell 加入 PATH，执行 `node --input-type=module - native < /仓库路径/tools/rc30-pwsh.mjs`，再将 `native` 换成 `ptc`。脚本见 [rc30-pwsh.mjs](../tools/rc30-pwsh.mjs)。
-
-将序列化后的参数交给工具的 `presentCall` 和 `presentResult` 回放。省略说明时仅 rc.5 返回终端卡片。空串和空白在两版都能生成卡片，执行仍会拒绝。先核对当前注册表是否提供一次性 pwsh，再判断参数错误。此结论不适用于持久 shell 或 `compat_check`。后台任务展示另见下节。
-
-## rc.5 终端状态展示
-
-[复验脚本](../tools/rc30-shell-display.mjs)使用 [rc.5 Desktop](../rules/dsh-0.3.0-rc.5-review.json) 的原生工具、任务服务和客户端组件。Bash 与 pwsh 各运行四条不带说明的命令。每次先挂载运行中的行，再更新结果。另将结果序列化后重新挂载，核对历史展示。共 8 次执行、16 次展示。使用 jsdom 和临时会话，覆盖展开的卡片，未经过 Electron 窗口或会话存储。
-
-| 场景 | 两种工具的实时更新与回放 |
-| --- | --- |
-| 正常结束 | 显示完成，目录提示与结果记录的绝对 cwd 匹配 |
-| 退出码 3 | 显示失败和退出码 3 |
-| 直接后台运行 | 返回任务编号，展开的命令卡片未显示编号，无完成提示或退出码 |
-| 前台超时转后台 | 保留 READY 输出及任务编号，无完成提示或退出码 |
-
-[上游修复](https://github.com/deepseek-ai/deepseek-harness/commit/258e1bd9cdfe26fd8b0325ea4d0812ee2c4891c2)在超时转后台路径生效。直接后台运行时编号不可见是宿主卡片的展示限制，不能据此判断任务启动失败。
-
-复验时将 PowerShell 7.5.4 加入 PATH。用 Node 26.15.1，在仓库根目录执行以下命令。第二个参数是独立依赖目录。
+使用上面的[同包变量](#复用同一安装包)，另备 0.2.9 公开归档。分别在 macOS Desktop 内置运行时、macOS npm 和 Linux npm 核对实际宿主、两包摘要、安装、升级、回滚、移除与清理。
 
 ```sh
-npm install --prefix tmp/rc5-view --ignore-scripts react@19.3.1 react-dom@19.3.1 jsdom@26.1.0
-node tools/rc30-shell-display.mjs /解包目录/dsh tmp/rc5-view
+node tools/rc30-package-cycle.mjs /绝对路径/previous.tgz
 ```
 
-## 0.2.9 适配 DSH 0.3.0-rc.3 至 rc.5
+- **预检**。0.2.10 在 0.4.0-rc.1 与 0.3.0-rc.5 间双向比较。回滚包未登记 0.4.0-rc.1，只核对其原有能力。十三版共 156 个有向组合，静态比较不执行宿主升级。
+- **大文件**。第二个临时 profile 挂载同一路径，先建立完整基线，再加入 2,097,153 字节的源码，核对提示、缓存和基线原始字节。
+- **工具与界面**。Native 直接调用，PTC 经 `run_code`。核对 `ToolStep.capture` 声明、`tools.execute` 执行、skill 列表与读取、唯一入口、取消与卸载。对照[鉴权边界](guide.md#本地http边界)。
+- **0.4.0-rc.1 专项**。用 [navigation](../tools/rc401-navigation.mjs) 核对双栏、三语及详情归属。用 [jobs](../tools/rc401-jobs.mjs) 复验 Bash、pwsh 前台隐藏、首次转后台与描述优先。用 [restart](../tools/rc401-restart.mjs) 在隔离 Desktop 宿主复验长连接、旧身份失效和报告刷新，不安装系统更新。
 
-用 Node 24.22.3 逐版设置 `DSC_ACCEPTANCE_DSH_VERSION`，按[同包步骤](#复用同一安装包)复验。十二版预检覆盖 132 个方向。按[归档摘要](current-state.json)区分各轮验收。
-
-2026-12-25 复验使用 0f8725a1…b8e28973。macOS 两种宿主跑 Chrome，Debian 13 npm 验 HTTP。并发时归档列表与处置保存超时，单独复验见记录。早期 rc.3 快照冲突和 Debian rc.4 恢复会话输入变化均通过独立复测。市场首屏须先处理预览说明，再判断业务控件。
-
-## 0.2.8 适配 DSH 0.3.0-rc.2
-
-[来源审查](../rules/dsh-0.3.0-rc.2-review.json)分别固定官方源码、npm、Desktop ASAR 和双端签名。[语义审查](../rules/dsh-0.3.0-rc.2-semantics-review.json)记录 `agent-loop.agents` 从拒绝到忽略等变化。五个 Alpha 和 rc.1 只作差分。当时九版静态样本覆盖 72 个有向版本对，未登记版本预检退出 3。
-
-- **宿主和界面**。沿 PATH 核实实际载体。自 0.2.3-alpha.2 起要求 Node `^24.22.3 || >=26.13.1`。用宿主 React 19 验侧栏「插件 → 兼容性」唯一入口与重载，旧版保留设置入口。分别核对[会话和拒绝路径](guide.md#本地http边界)。
-- **工具和 skill**。`ToolStep.capture` 捕获当步声明，`tools.execute` 执行。Native 直接调用，PTC 通过 `run_code`。两条路径均验普通检查、预检、参数、错误、取消、卸载及恢复，另核 skill 列表与读取。
-- **加载**。在 0.3.0-rc.2 运行 `node tools/rc30-loading.mjs`，按 Cordis 4.2 和 Loader/Include 1.2 对照同名副本。路径与版本取样本自身的加载地址，管理页条目 ID 只证实归属。证据不足保留限制。
-- **升级与回滚**。设置[同包变量](#复用同一安装包)，准备 0.2.8 的公开归档。分别在 0.3.0-rc.2 至 rc.5 和 0.2.2-rc.5 运行 `node tools/rc30-package-cycle.mjs /绝对路径/previous.tgz`。脚本核对两包摘要，验安装、启停、双向预检、回滚与移除。第二个临时 profile 挂载同一已安装路径，先建立完整基线，再加入 2,097,153 字节的源码，核对提示、缓存和基线原始字节。
-
-[2026-12-14 回执](current-state.json)记录提交 `107127a` 的测试样包。0.3.0-rc.2 覆盖 macOS Desktop、macOS 和 Debian 13 npm，0.2.2-rc.5 覆盖后两种 npm 宿主。五组均通过九项 UI 和大文件回归。Linux 旧版宿主曾在保存时返回 409，独立复验通过，原因未定。检查器自检仍可能因动态导入返回部分报告。Windows 与用户现场须另验。
+[0.2.8、0.2.9 回执](current-state.json)仅对应当时的测试包。旧版 Bash 与 pwsh 参数、终端卡片、快照冲突和重测步骤见[历史指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/9dd54764ca51dd92eeb94a9aa42cd52523ec7d87/docs/maintaining.md#bash-参数与回放)。
 
 ## 真实插件回归
 
@@ -139,21 +96,22 @@ node tools/rc30-shell-display.mjs /解包目录/dsh tmp/rc5-view
 | DSH 与清单 | 每轮样本 |
 |---|---|
 | 0.3.0 [rc.2](../tools/real-regression-manifest-rc30-2.json)、[rc.3](../tools/real-regression-manifest-rc30-3.json)、[rc.4](../tools/real-regression-manifest-rc30-4.json)、[rc.5](../tools/real-regression-manifest-rc30-5.json) | 4 包 21 项。`dsh-better-sidebar` 0.34.1 和 0.35.1 分别 2、6 项，`dshmarket` 1.88.2 共 10 项，`dsh-global-todo` 0.13.2 共 3 项 |
+| [0.4.0-rc.1](../tools/real-regression-manifest-rc40-1.json) | 沿用上述 21 项。两版侧栏执行 8 项；市场和待办因版本约束拒装，13 项未执行 |
 | 0.2.1 [rc.2](../tools/real-regression-manifest.json)、[rc.3](../tools/real-regression-manifest-rc3.json)、[rc.5](../tools/real-regression-manifest-rc5.json) 和 0.2.2 [rc.1](../tools/real-regression-manifest-rc22.json)、[rc.2](../tools/real-regression-manifest-rc22-2.json)、[rc.3](../tools/real-regression-manifest-rc22-3.json)、[rc.5](../tools/real-regression-manifest-rc22-5.json) | 各 5 包 24 项。编辑器 0.26.1 和 0.28.0、市场 1.66.37、`dsh-pomodoro` 0.5.5、Todo 0.13.2 |
 
-0.3.0-rc.2 至 rc.5 另验旧编辑器两版、旧市场与番茄钟因版本声明拒装。确认未启用豁免、配置未变、模块未安装。拒装单列，不计入业务评分。旧宿主的动态 patch 覆盖限制和编辑器两次 HTTP 405 自然故障保留。
+0.3.0-rc.2 至 rc.5 和 0.4.0-rc.1 另验旧编辑器两版、旧市场与番茄钟因版本声明拒装。确认未启用豁免、配置未变、模块未安装。拒装单列，不计入业务评分。旧宿主的动态 patch 覆盖限制和编辑器两次 HTTP 405 自然故障保留。
 
 经授权使用真实下载和执行环境。显式选宿主版本，默认两轮，最多两轮。完整回放用证据根目录。回放单个队列还须指定 `--suite`。
 
 ```sh
-export DSC_ACCEPTANCE_DSH_VERSION=0.3.0-rc.5
+export DSC_ACCEPTANCE_DSH_VERSION=0.4.0-rc.1
 out="$(mktemp -d)"
 node tools/real-regression.mjs --live --repeat 2 --out-dir "$out"
 node tools/real-regression.mjs --replay "$out"
 node tools/business-gate.mjs "$DSC_ACCEPTANCE_DSH_VERSION" "$out" > "$out/business-verification.json"
 ```
 
-- 最后一条命令仅用于 0.3.0-rc.3 至 rc.5。每版两轮，独立核对 8 次拒装，须检出 18 次注入故障，24 次正常或恢复无误报。退出 0 通过、1 评分失败、3 证据无效。将输出导入面板「业务验证」。
+- 最后一条命令仅用于 0.3.0-rc.3 至 rc.5 和 0.4.0-rc.1。两轮分别核对拒装、注入故障检出和正常或恢复无误报的次数。0.3.0 系列为 8、18、24，0.4.0-rc.1 为 12、4、12。退出 0 通过、1 评分失败、3 证据无效。将输出导入面板「业务验证」。
 - 仅在隔离目录写入。保存及重载后核对编码、BOM、换行和字节，备注和收藏核对变更及重载控件，待办核对两次落盘和重载列表。请求成功不能代替写入验证。番茄钟另核本地状态和重载。
 - 完整回放核文件摘要、样本身份、时序及动作标签。旧索引只覆盖已记录队列。静态与服务观测、自然与注入故障、误报漏报及驱动错误分列，保留 `clientVerified: false`。重复轮次和服务观测子集不增加独立样本数。
 - 固定回归退出 0 表示重现预期，1 为业务或证据不符，3 为驱动错误。独立评分可用 `node tools/business-labels.mjs --live --suite holdout-todo --observe-services --out-dir "$work/todo" --json`。在 0.2.2-rc.5 可换 `holdout-pomodoro`。评分存在误报、漏报或未计分项时退出 1。
@@ -185,14 +143,14 @@ node tools/catalog-review.mjs --before rules/dsh-api-catalog-0.2.2-rc.5.json --c
 
 ## 参数语义基线维护
 
-`rules/severity.json` 的 `apiSemantics` 独立登记十一版，[版本范围和规则](guide.md#参数与生命周期语义)受 `lib/api-semantics.mjs` 的 `SEMANTIC_VERSIONS` 约束。锁定官方 tag 和归档，逐文件核摘要、公开契约、实现与行为。类型、枚举、弃用与所有权分开审查。
+`rules/severity.json` 的 `apiSemantics` 独立登记十二版，[版本范围和规则](guide.md#参数与生命周期语义)受 `lib/api-semantics.mjs` 的 `SEMANTIC_VERSIONS` 约束。锁定官方 tag 和归档，逐文件核摘要、公开契约、实现与行为。类型、枚举、弃用与所有权分开审查。
 
 覆盖别名、改写、闭包副作用和跨版本正反例。`clearPreviousDraft` 仍受支持。更新指导副本，用同一 tgz 验 HTTP 与面板。静态夹具只放在自有 profile 内，保持未激活。提示不证明泄漏、移除或业务失败。
 
 ## 提取器与探针维护
 
 - **入口**。宿主裸包按 Node ESM 条件和对象顺序解析 `exports`，不选 `types/browser/require`，限 128 节点、32 层。`exports`、ESM 与相对 patch 精确匹配，不补扩展名或 index。旧 main 和 CommonJS 按各自规则回退。嵌套清单限 64 KiB，共用源码预算。
-- **补丁**。相对路径锚定原 patch 目录，按 insert、id 与已知分组合并，name 用于校验目标。rc.2 要按 profile 顺序合成跨层覆盖，只分析生效的挂载。普通业务配置不引入入口。表达式、别名、未知子树或不明包归属须保留限制。
+- **补丁**。相对路径锚定原 patch 目录，按 insert、id 与已知分组合并，name 用于校验目标。0.3.0-rc.2 至 rc.5 和 0.4.0-rc.1 按 profile 顺序合成跨层覆盖，只分析生效的挂载。普通业务配置不引入入口。表达式、别名、未知子树或不明包归属须保留限制。
 - **路径**。支持无插值模板、先声明且无遮蔽或改写的词法 const 原始值与别名、拼接及常量模板。每文件限 200000 个 AST 节点、4096 个相对引用。每次求值限 128 节点、32 层、8192 个字符串单元。动态值、对象成员、参数、eval 或超限时弃权。
 - **作用域**。按调用跨度区分 `require`。闭包写入隐式 require 或直接 eval 时撤回原生调用证明。区分具名类、静态块 var 及 TypeScript 参数属性、枚举和 namespace 遮蔽。路径可解析不代表 Context 或异步服务身份可靠。
 - **服务声明**。仅提升已证明的最终导出。`inject` 的数组元素或对象自有键是服务名，`required/optional` 不作分组。调用须匹配包、端侧、作用域、别名和源码跨度。`provide` 不证明实际提供。
@@ -238,7 +196,7 @@ DSC_ACCEPTANCE_DSH_VERSION=0.2.1-rc.5 DSC_REQUIRE_RC2_UI=1 node tools/rc2-live.m
 | [#9](https://github.com/lcy0121/dsh-plugin-compat-check/issues/9) 工具 JSON | 可空字段显式 null，普通、缓存、失败和升级响应过严格 schema。特殊值、循环、访问器、稀疏数组及额外属性明确失败 | `tool-json`、`tool-host-validator`、`upgrade-host` |
 | [#10](https://github.com/lcy0121/dsh-plugin-compat-check/issues/10) Windows 盘符与 UNC 路径 | 显式目标优先，绝对路径保留实际根，环境推断须由安装位置印证，冲突时停止推断 | `profile-target`、`cache`、`input-lifecycle` |
 
-共用 CI 归档的九版宿主须提供 `issues023` 回执。在自有 profile 每 25 ms 原子写状态，同时调用无参工具、刷新页面，核对目标和缓存命中。预检须拒绝不稳定快照。停写后核对显式失败和升级结果。随宿主清理测试桥接和定时器。官方校验器只执行验过摘要的原始 TypeScript。现场确认另记。
+共用 CI 归档的十版宿主须提供 `issues023` 回执。在自有 profile 每 25 ms 原子写状态，同时调用无参工具、刷新页面，核对目标和缓存命中。预检须拒绝不稳定快照。停写后核对显式失败和升级结果。随宿主清理测试桥接和定时器。官方校验器只执行验过摘要的原始 TypeScript。现场确认另记。
 
 ## 0.2.4：0.2.2-rc.1来源、Cordis与工具迁移
 

@@ -82,7 +82,7 @@ def method_names(seg):
     是两份不同的生成器产物，形状不完全一致。边界取下一个同级条目的起点。
     """
     marks = [(m.start(), m.group(1))
-             for m in re.finditer(r"key:\s*['\"`]([A-Za-z][\w.]*)['\"`]", seg)]
+             for m in re.finditer(r"key:\s*['\"`]([A-Za-z][\w.]*(?::[\w.]+)*)['\"`]", seg)]
     svcs = {}
     for idx, (pos, key) in enumerate(marks):
         end = marks[idx + 1][0] if idx + 1 < len(marks) else len(seg)

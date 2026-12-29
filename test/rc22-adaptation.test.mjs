@@ -78,6 +78,7 @@ test("author defaults add the reviewed new host without silently dropping earlie
       "0.3.0-rc.3",
       "0.3.0-rc.4",
       "0.3.0-rc.5",
+      "0.4.0-rc.1",
     ],
   );
   assert.equal(v.cells.at(-1).report.catalog.verified, true);

@@ -84,6 +84,8 @@ export function resolveSubject(data, props) {
   function byItem(id) {
     if (typeof id !== "string" || !id) return null;
     const packages = new Set();
+    const strict = report.dshVersion === "0.4.0-rc.1";
+    if (strict && typeof props?.itemEntries !== "function") return null;
     for (const item of Array.isArray(report.items) ? report.items : []) {
       if (item?.id === id)
         packages.add(item.packageName ?? item.package ?? item.name);
@@ -91,20 +93,24 @@ export function resolveSubject(data, props) {
     // These DSH renderers expose StoredEntry.module from the Loader. A slot
     // entry's id/label is only a contribution identity, not its package name.
     if (
-      ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"].includes(
-        report.dshVersion,
-      ) &&
+      (strict ||
+        ["0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.4", "0.3.0-rc.5"].includes(
+          report.dshVersion,
+        )) &&
       props?.itemEntries
     ) {
       try {
         const entries = props.itemEntries();
+        let matched = false;
         if (Array.isArray(entries)) {
           for (const entry of entries) {
             if (entry?.options?.id !== id) continue;
-            if (!entry.module) return null;
+            if (typeof entry.module !== "string" || !entry.module) return null;
+            matched = true;
             packages.add(entry.module);
           }
         }
+        if (strict && !matched) return null;
       } catch {
         return null;
       }
