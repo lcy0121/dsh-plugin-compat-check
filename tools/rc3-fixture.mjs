@@ -20,7 +20,7 @@ export async function createFixtureSession(ctx, options, useSessionData) {
   return ctx.agents.createFromData(data, { agentOptions });
 }
 export function installRc3Fixture(profile, { registry = false, dsh } = {}) {
-  const seeded = dsh === "0.4.0-rc.1";
+  const seeded = ["0.4.0-rc.1", "0.4.0-rc.2"].includes(dsh);
   const dir = path.join(profile, "node_modules/@acceptance/rc3");
   const seededWorkspace = path.join(profile, "rc3-seeded-workspace");
   fs.mkdirSync(seededWorkspace);

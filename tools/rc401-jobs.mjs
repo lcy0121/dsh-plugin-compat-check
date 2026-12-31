@@ -1,4 +1,4 @@
-// Run with a trusted, isolated 0.4.0-rc.1 npm host. Executes only fixed local shell commands.
+// Run with a trusted, isolated 0.4.0 rc.1–2 npm host. Executes only fixed local shell commands.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -8,7 +8,8 @@ import { pathToFileURL } from "node:url";
 import os from "node:os";
 const host = path.resolve(process.argv[2]);
 const req = createRequire(path.join(host, "package.json"));
-const version = "0.4.0-rc.1";
+const version = process.env.DSC_ACCEPTANCE_DSH_VERSION ?? "0.4.0-rc.1";
+assert(["0.4.0-rc.1", "0.4.0-rc.2"].includes(version));
 function fileFor(id, file) {
   const pkg = path.join(host, "node_modules", "@deepseek-ai", id);
   assert.equal(

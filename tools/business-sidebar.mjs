@@ -99,7 +99,7 @@ export function installSidebarFixture(
   modelSelection = null,
   dshVersion,
 ) {
-  const seeded = dshVersion === "0.4.0-rc.1";
+  const seeded = ["0.4.0-rc.1", "0.4.0-rc.2"].includes(dshVersion);
   const dir = path.join(profile, "node_modules/@business/session");
   fs.mkdirSync(dir, { recursive: true });
   const source = withAgent

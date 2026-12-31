@@ -2,6 +2,7 @@
 /** Bounded, pinned real business regressions. Acceptance means known failures
  * reproduce honestly, not universal compatibility or ecosystem accuracy. */
 import fs from "node:fs";
+import { writePrivateFile } from "../lib/private-output.mjs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
@@ -806,7 +807,7 @@ export function createRegression(version = "0.2.1-rc.2") {
           item.durationMs = Date.now() - start;
           item.files = inventory(dir);
           index.entries.push(item);
-          fs.writeFileSync(
+          writePrivateFile(
             path.join(outDir, "regression-index.json"),
             JSON.stringify(index, null, 2) + "\n",
           );
@@ -840,7 +841,7 @@ export function createRegression(version = "0.2.1-rc.2") {
       process.off("SIGTERM", abort);
     }
     const result = report(entries, "current-private-live");
-    fs.writeFileSync(
+    writePrivateFile(
       path.join(outDir, "regression-report.json"),
       JSON.stringify(result, null, 2) + "\n",
     );

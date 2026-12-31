@@ -694,7 +694,7 @@ describe(
       );
       assert.ok(r.status === 0 || r.status === 1, r.stdout + r.stderr);
       const v = JSON.parse(r.stdout);
-      if (v.dshVersion === "0.4.0-rc.1") {
+      if (["0.4.0-rc.1", "0.4.0-rc.2"].includes(v.dshVersion)) {
         assert.equal(v.applicable, false);
         assert.equal(v.admission.target, "dshmarket@1.88.2");
         assert.equal(v.admission.outcome, "version-rejected");

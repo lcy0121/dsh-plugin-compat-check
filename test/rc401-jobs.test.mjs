@@ -39,6 +39,8 @@ function scan(text, target = version) {
 }
 test("rc.1 identifies concrete JobRegistry and old complete JobEvent dispatch only", () => {
   assert.deepEqual(scan(source), ["detach", "detached"]);
+  assert.deepEqual(scan(source, "0.4.0-rc.2"), ["detach", "detached"]);
+  assert.deepEqual(scan(source, "0.4.0-rc.3"), []);
   assert.deepEqual(scan(source, "0.3.0-rc.5"), []);
   assert.deepEqual(scan(source.replace("dsh-jobs", "unrelated")), []);
   assert.deepEqual(

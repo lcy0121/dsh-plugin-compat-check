@@ -12,9 +12,10 @@ import { assertUpgradePreview } from "../lib/upgrade-contract.mjs";
 import { validateReportBody } from "../lib/contracts.mjs";
 import { compareUpgradeFindings } from "../lib/upgrade-contract.mjs";
 import * as PureUpgrade from "../lib/upgrade-contract.mjs";
-import { captureUpgradeInput } from "../lib/upgrade-input.mjs";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
+import {
+  captureUpgradeInput,
+  captureUpgradeInputOwned,
+} from "../lib/upgrade-input.mjs";
 
 const currentVersion = "0.2.0-rc.2",
   targetVersion = "0.2.1-rc.2";
@@ -294,28 +295,42 @@ test("owned snapshots clean up after timeout and concurrent mutation never publi
       .filter((x) => x.startsWith("dsc-upgrade-input-"))
       .sort();
   const original = prefixes();
-  const child = spawn(
-    process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      `import fs from 'node:fs';const file=process.argv[1],fd=fs.openSync(file,'r+');process.stdout.write('ready');let n=0;while(true){fs.writeSync(fd,Buffer.from([n++%255]),0,1,0);}`,
-      file,
-    ],
-    { stdio: ["ignore", "pipe", "ignore"] },
-  );
-  t.after(() => child.kill("SIGKILL"));
-  await once(child.stdout, "data");
-  const raced = await runUpgradePreview({
-    nm: f.nm,
-    currentVersion,
-    targetVersion,
+  // Make a real write between the worker capture's initial and final stat.
+  // A competing writer process could be descheduled for the entire read.
+  const owned = fs.mkdtempSync(path.join(f.root, "owned-"));
+  const { dev, ino, size } = fs.statSync(file);
+  const read = fs.readSync;
+  let changed = false;
+  const hook = t.mock.method(fs, "readSync", (fd, ...args) => {
+    const count = read(fd, ...args);
+    const st = fs.fstatSync(fd);
+    if (!changed && count && st.dev === dev && st.ino === ino) {
+      fs.appendFileSync(file, "x");
+      changed = true;
+    }
+    return count;
   });
-  child.kill("SIGKILL");
-  await once(child, "exit");
-  assert.equal(raced.status, "error", raced.error);
-  assert.equal(raced.artifact, null);
-  assert.equal(raced.currentReport, null);
+  try {
+    assert.throws(
+      () => captureUpgradeInputOwned(f.nm, {}, owned),
+      /文件在读取时变化/,
+    );
+    assert.equal(changed, true);
+  } finally {
+    hook.mock.restore();
+  }
+  // The grown file now exceeds its original budget. Exercise the actual
+  // supervisor/worker error and cleanup paths without relying on timing.
+  const rejected = await runUpgradePreview(
+    { nm: f.nm, currentVersion, targetVersion },
+    { captureLimits: { fileBytes: size } },
+  );
+  assert.equal(rejected.status, "error", rejected.error);
+  assert.match(rejected.error, /单文件预算超限/);
+  assert.equal(rejected.artifact, null);
+  assert.equal(rejected.currentReport, null);
+  assert.equal(rejected.targetReport, null);
+  assert.deepEqual(prefixes(), original);
   const timed = await runUpgradePreview(
     { nm: f.nm, currentVersion, targetVersion },
     { timeoutMs: 1 },
@@ -439,7 +454,7 @@ test("duplicate installed alias identities cannot hide a risk behind a healthy p
 test("all reviewed versions compare every direction against one immutable input", async (t) => {
   const f = fixture(t, { range: ">=0.2.1-rc.3 <0.3.0" });
   const versions = PureUpgrade.SUPPORTED_PREVIEW_VERSIONS;
-  assert.equal(versions.length * (versions.length - 1), 156);
+  assert.equal(versions.length * (versions.length - 1), 182);
   for (const currentVersion of versions)
     for (const targetVersion of versions) {
       if (currentVersion === targetVersion) continue;

@@ -6,6 +6,7 @@ import {
 } from "./acceptance-target.mjs";
 /** One private tgz, one actual-host UI run, and provenance-bound CI evidence. */
 import fs from "node:fs";
+import { writePrivateFile } from "../lib/private-output.mjs";
 import { validateRegistry } from "./issue023-acceptance.mjs";
 import { scrollChanged } from "./ui025-viewport.mjs";
 import path from "node:path";
@@ -362,10 +363,9 @@ export async function runUi018Ci(output, { buildOnly = false } = {}) {
   output = path.resolve(output);
   fs.mkdirSync(output, { recursive: true, mode: 0o700 });
   const write = (name, value) =>
-    fs.writeFileSync(
+    writePrivateFile(
       path.join(output, name),
       typeof value === "string" ? value : JSON.stringify(value, null, 2) + "\n",
-      { mode: 0o600 },
     );
   const source = sourceIdentity();
   write("source.json", source);

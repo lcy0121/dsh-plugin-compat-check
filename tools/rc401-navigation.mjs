@@ -20,7 +20,9 @@ try {
     .trim()
     .split("\n")
     .at(-1);
-  assert.equal(version, "0.4.0-rc.1");
+  const expected = process.argv[2] ?? "0.4.0-rc.1";
+  assert(["0.4.0-rc.1", "0.4.0-rc.2"].includes(expected));
+  assert.equal(version, expected);
   result.version = version;
   const candidate = await stageOwnedCandidate(owned);
   result.sha256 = candidate.sha256;
@@ -89,6 +91,39 @@ try {
   await wait('document.querySelector("[data-plugin-panel]")', "plugin manager");
   const query = (selector) =>
     `document.querySelector(${JSON.stringify(selector)})`;
+  const layout = version === "0.4.0-rc.2";
+  const pointer = async (selector) => {
+    const coords = await poll(
+      () =>
+        evaluate(`(()=>{
+      const el=document.querySelector(${JSON.stringify(selector)});
+      if(!el) return null;
+      const r=el.getBoundingClientRect(), x=r.x+r.width/2,y=r.y+r.height/2;
+      return el.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+    })()`),
+      "obscured " + selector,
+    );
+    for (const type of ["mousePressed", "mouseReleased"])
+      await chrome.send("Input.dispatchMouseEvent", {
+        type,
+        ...coords,
+        button: "left",
+        clickCount: 1,
+      });
+  };
+  const toggle = async () => {
+    const selector = "[data-sidebar-toggle]";
+    const before = await evaluate(query(selector) + ".ariaLabel");
+    await pointer(selector);
+    await wait(
+      query(selector) + ".ariaLabel!==" + JSON.stringify(before),
+      "sidebar toggle",
+    );
+  };
+  if (layout) {
+    await toggle();
+    await toggle();
+  }
   const search = query("[data-plugin-panel] [role=searchbox]");
   const list = query("[data-plugin-scroll-list]");
   await wait(
@@ -99,7 +134,10 @@ try {
   await evaluate(list + ".scrollTop=500");
   await wait(list + ".scrollTop>0", "scroll rail");
   assert.equal(await evaluate(search + ".getBoundingClientRect().top"), top);
-  await evaluate(search + ".focus()");
+  await wait(
+    `(()=>{const el=${search};el.focus();return document.activeElement===el})()`,
+    "focus search",
+  );
   await chrome.send("Input.insertText", { text: "zzznomatch401" });
   await wait(
     `${search}.value==="zzznomatch401" && ${list}.querySelector("[role=status]")`,
@@ -120,7 +158,12 @@ try {
   const click = async (selector) => {
     const el = query(selector);
     await wait(el, selector);
-    await evaluate(el + ".click()");
+    if (layout) {
+      await evaluate(
+        el + '.scrollIntoView({block:"center",behavior:"instant"})',
+      );
+      await pointer(selector);
+    } else await evaluate(el + ".click()");
   };
   const owner = async (selector, pkg) => {
     const page = `document.querySelector(${JSON.stringify(selector)})`;
@@ -188,26 +231,54 @@ try {
   ];
   await evaluate(button("兼容性") + ".click()");
   await wait(query(".compat-toolbar input"), "compatibility");
-  result.locales = [];
-  for (const [locale, title] of [
-    ["zh", "兼容性检查"],
-    ["en", "Compatibility check"],
-    ["ko", "호환성 검사"],
-  ]) {
-    await evaluate(
-      `(()=>{const s=${query("[data-ui-language]")};s.value='${locale}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
-    );
-    await wait(`${query(".compat-title")}?.textContent==='${title}'`, title);
-    await size(560, 820);
+  const exercise = async (state) => {
     await wait(
-      `innerWidth===560 && ${query(".compat-page")}?.clientWidth>0 && ${query(".compat-page")}.scrollWidth<=${query(".compat-page")}.clientWidth+1`,
-      "narrow " + locale,
+      `(()=>{const p=document.querySelector('.compat-page');return p?.clientWidth>0 && p.scrollWidth<=p.clientWidth+1})()`,
+      state,
     );
-    await size(1280, 800);
-    await wait("innerWidth===1280", "wide");
-    result.locales.push(locale);
+    await evaluate(
+      "document.querySelector('.compat-toolbar input').scrollIntoView({block:'start',behavior:'instant'})",
+    );
+    const nav = (key) => '[data-compat-view="' + key + '"]';
+    await pointer(nav("history"));
+    await wait(
+      query(nav("history")) + '.ariaPressed==="true"',
+      "history click " + state,
+    );
+    await evaluate(query(nav("report")) + ".focus()");
+    await press(chrome, "Enter");
+    await wait(
+      query(nav("report")) +
+        '.ariaPressed==="true" && document.activeElement===' +
+        query(nav("report")),
+      "report Enter " + state,
+    );
+    await pointer(nav("report"));
+    await press(chrome, "Tab");
+    await wait(
+      "document.activeElement===" + query(nav("upgrade")),
+      "next tab " + state,
+    );
+    result.layouts.push(state);
+  };
+  if (layout) {
+    result.layouts = [];
+    await toggle();
+    await exercise("sidebar toggled");
+    await toggle();
+    await exercise("sidebar restored");
+    const full = await chrome.send("Runtime.evaluate", {
+      expression: "document.documentElement.requestFullscreen()",
+      userGesture: true,
+      awaitPromise: true,
+    });
+    assert(!full.exceptionDetails, "fullscreen denied");
+    await wait("document.fullscreenElement", "fullscreen");
+    await exercise("fullscreen");
+    await evaluate("document.exitFullscreen()");
+    await wait("!document.fullscreenElement", "exit fullscreen");
   }
-  for (const theme of ["light", "dark"]) {
+  const contrast = async (theme) => {
     await evaluate(
       `(()=>{const e=document.documentElement;e.classList.remove('light','dark');e.classList.add('${theme}');e.dataset.theme='${theme}';document.querySelector('.compat-toolbar input').focus()})()`,
     );
@@ -233,7 +304,39 @@ try {
         c.outline !== "none"
       );
     }, "contrast " + theme);
+  };
+  result.locales = [];
+  for (const [locale, title] of [
+    ["zh", "兼容性检查"],
+    ["en", "Compatibility check"],
+    ["ko", "호환성 검사"],
+  ]) {
+    await evaluate(
+      `(()=>{const s=${query("[data-ui-language]")};s.value='${locale}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+    );
+    await wait(`${query(".compat-title")}?.textContent==='${title}'`, title);
+    await size(560, 820);
+    await wait(
+      `innerWidth===560 && ${query(".compat-page")}?.clientWidth>0 && ${query(".compat-page")}.scrollWidth<=${query(".compat-page")}.clientWidth+1`,
+      "narrow " + locale,
+    );
+    if (layout) {
+      await contrast("dark");
+      await exercise(locale + " narrow dark");
+      await contrast("light");
+      await exercise(locale + " narrow light");
+    }
+    await size(1280, 800);
+    await wait("innerWidth===1280", "wide");
+    if (layout) {
+      await contrast("light");
+      await exercise(locale + " wide light");
+      await contrast("dark");
+      await exercise(locale + " wide dark");
+    }
+    result.locales.push(locale);
   }
+  if (!layout) for (const theme of ["light", "dark"]) await contrast(theme);
 } finally {
   await owned.cleanup();
 }

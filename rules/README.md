@@ -1,10 +1,10 @@
 # 规则、目录与证据
 
-**0.2.10** 按插件实际使用的服务、方法和目标 DSH 版本判断风险。[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查) · [验收范围](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)
+**0.2.11** 按插件实际使用的服务、方法和目标 DSH 版本判断风险。[维护指南](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/maintaining.md#api目录候选审查) · [验收范围](https://github.com/lcy0121/dsh-plugin-compat-check/blob/main/docs/current-state.json)
 
 ## 选择目录
 
-普通检查优先使用显式目录。否则从 `lib/contracts.mjs` 的 `CATALOG_REFERENCES` 选不高于目标的最新目录。目标缺失、无效或过旧时参考 0.2.0-rc.2。回退与自定义目录均未经认证。升级预检的两端都须精确匹配已登记的十三版之一，未登记版本退出码为 3。
+普通检查优先使用显式目录。否则从 `lib/contracts.mjs` 的 `CATALOG_REFERENCES` 选不高于目标的最新目录。目标缺失、无效或过旧时参考 0.2.0-rc.2。回退与自定义目录均未经认证。升级预检的两端都须精确匹配已登记的十四版之一，未登记版本退出码为 3。
 
 | 文件 | 用途 |
 |---|---|
@@ -13,7 +13,7 @@
 | `severity.json` | `services` 指定方法严重度、影响和端侧，`apiSemantics` 限定参数、弃用及生命周期规则 |
 | `usage-inventory.json` | 2026-10-15 的 desktop 部分样本，DSH 0.2.0-rc.2。仅供回溯 |
 
-[0.4.0-rc.1](dsh-0.4.0-rc.1-review.json) 的源码声明与桌面目录逐项比对，宿主 146 个服务、882 个方法，客户端 8 个服务、46 个方法。关联服务按冒号分组，例如 `ctx.forge.review.read` 对应 `forge:review.read`。旧点号键仅提示迁移；已移除的 `timer` 需要改为 `std:timer`。静态迁移风险不等同于实测失败。
+[0.4.0-rc.2](dsh-0.4.0-rc.2-review.json) 与 [rc.1](dsh-0.4.0-rc.1-review.json) 的 API 签名一致，宿主 146 个服务、882 个方法，客户端 8 个服务、46 个方法。关联服务按冒号分组，例如 `ctx.forge.review.read` 对应 `forge:review.read`。旧点号键仅提示迁移；已移除的 `timer` 需要改为 `std:timer`。静态迁移风险不等同于实测失败。
 
 DSH 0.3.0 的 [rc.3](dsh-0.3.0-rc.3-review.json)、[rc.4](dsh-0.3.0-rc.4-review.json)、[rc.5](dsh-0.3.0-rc.5-review.json) 目录均含宿主 139 个服务、843 个方法名，客户端 8 个服务、46 个方法名。rc.3 相比 rc.2 新增 `appCastOverlays.register`、`userQuestions.holdTimeout` 和 `userQuestions.watchTimeout`。
 

@@ -72,7 +72,7 @@ test("Cordis P19 key migration is advisory and restricted to service references"
   );
 });
 
-test("only rc.1 reconciles provider aliases without promoting migration hints to failures", (t) => {
+test("rc.1 and rc.2 reconcile provider aliases without promoting migration hints to failures", (t) => {
   const fixture = packageFixture(`
     export const inject = ["remote.goals"];
     export function apply(ctx) {
@@ -102,6 +102,10 @@ test("only rc.1 reconciles provider aliases without promoting migration hints to
   );
   assert.ok(
     current.coverage.limitations.some((l) => l.includes("点号关联服务键")),
+  );
+  assert.deepEqual(
+    scan("0.4.0-rc.2").findings.map((f) => [f.category, f.method]),
+    [["api-migration", "once"]],
   );
   const prior = scan("0.3.0-rc.5");
   assert.deepEqual(

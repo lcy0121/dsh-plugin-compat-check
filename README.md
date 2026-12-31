@@ -1,6 +1,6 @@
 # dsh-plugin-compat-check
 
-检查已安装的 DSH 插件，定位可能失效的调用。当前版本 **0.2.10** 支持 DSH 0.4.0-rc.1 的静态检查和升级预检。
+检查已安装的 DSH 插件，定位可能失效的调用。当前版本 **0.2.11** 支持 DSH 0.4.0-rc.2 的静态检查和升级预检。
 
 **简体中文** | [English](README.en.md) | [한국어](README.ko.md) | [Star ⭐](https://github.com/lcy0121/dsh-plugin-compat-check)
 
@@ -9,11 +9,11 @@
 1. 桌面版先打开一次并完全退出，再用自带的 `dsh` 安装。npm 版 DSH 先确认 `pnpm --version` 可用，再将 `desktop` 换成 `web`。
 
    ```sh
-   npm view dsh-plugin-compat-check@0.2.10 version &&
-   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.10
+   npm view dsh-plugin-compat-check@0.2.11 version &&
+   dsh plugin --profile desktop add dsh-plugin-compat-check@0.2.11
    ```
 
-2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.2–rc.5 和 0.4.0-rc.1 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
+2. 重新打开桌面应用或运行 `dsh web`。DSH 0.3.0-rc.2–rc.5 和 0.4.0-rc.1–rc.2 从侧栏进入 **插件 → 兼容性**。旧版从左下角「更多」或头像进入 **设置 → 内置插件 → 兼容性**。
 3. 查看页首的插件总数和「不兼容」「部分可用」「未知」「可用」数量。展开插件可查看源码位置、判断依据和覆盖限制。
 
 ## 安装与使用
@@ -21,7 +21,7 @@
 本地安装可[从源码构建](plugin/README.md#从源码构建安装)或核验已有的完整 tgz。在文件所在目录运行，配置名与启动时一致。
 
 ```sh
-dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.10.tgz"
+dsh plugin --profile desktop add "file:$PWD/dsh-plugin-compat-check-0.2.11.tgz"
 ```
 
 npm 包提供面板、`compat_check` 和 skill。详情与角标仅对归属明确的包显示结论。CLI、安装检查、批量扫描、作者 CI 和健康检查须从仓库运行。
@@ -47,11 +47,11 @@ npm 包提供面板、`compat_check` 和 skill。详情与角标仅对归属明�
 
 ## 支持范围
 
-已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1**。
+已认证的 API 目录对应 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2**。
 
-插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.3–rc.5 和 0.4.0-rc.1 自身要求 Node `^24.22.3 || >=26.13.1`。未登记版本仅提供参考目录，无法预检。
+插件要求 Node `^22.19.0 || >=24`、DSH `>=0.2.0-rc.2`。DSH 0.3.0-rc.3–rc.5 和 0.4.0-rc.1–rc.2 自身要求 Node `^24.22.3 || >=26.13.1`。未登记版本仅提供参考目录，无法预检。
 
-升级到 0.4.0-rc.1 前，重点检查服务注入、工具预设、工作区和后台任务。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
+0.4.0-rc.2 与 rc.1 的 API 签名一致，但新建文本权限和会话分叉行为有变化。面板跳过大于 2 MiB 的单个源码文件，列出路径、字节数和上限。部分报告可缓存，基线保留上次完整结果。
 
 声明通过、成功激活或无冲突都不能保证功能正常。Windows 需另验。见[验收与发行记录](docs/current-state.json)和[上游核验](docs/upstream-verification.md)。
 
@@ -63,11 +63,11 @@ npm 包提供面板、`compat_check` 和 skill。详情与角标仅对归属明�
 
 ## 仓库 CLI
 
-在 0.2.10 源码根目录运行，替换配置路径和宿主版本。
+在 0.2.11 源码根目录运行，替换配置路径和宿主版本。
 
 ```sh
 npm ci --ignore-scripts
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 --no-baseline
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.2 --no-baseline
 ```
 
 | 选项 | 用途 |
@@ -86,14 +86,14 @@ node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 
 
 ## 升级预检与退出码
 
-Agent 可调用 `compat_check({"upgradeTo":"0.4.0-rc.1"})`，结果见 `upgradePreview`。起点取当前宿主，CLI 可指定方向。
+Agent 可调用 `compat_check({"upgradeTo":"0.4.0-rc.2"})`，结果见 `upgradePreview`。起点取当前宿主，CLI 可指定方向。
 
 ```sh
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.3.0-rc.5 --upgrade-to 0.4.0-rc.1 --json
-node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 --upgrade-to 0.3.0-rc.5 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.1 --upgrade-to 0.4.0-rc.2 --json
+node bin/compat-check.mjs --nm ~/.dsh/profiles/desktop --dsh-version 0.4.0-rc.2 --upgrade-to 0.4.0-rc.1 --json
 ```
 
-预检在上述十三版中任选两版，静态比较同一份文件快照，不用探针、豁免或普通基线。只计新增或加重风险，退出 0 仍可能有旧风险。
+预检在上述十四版中任选两版，静态比较同一份文件快照，不用探针、豁免或普通基线。只计新增或加重风险，退出 0 仍可能有旧风险。
 
 | 退出码 | 普通检查 | 升级预检 |
 |---|---|---|

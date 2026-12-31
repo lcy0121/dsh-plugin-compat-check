@@ -1,12 +1,12 @@
 {
-  "toolVersion": "0.2.10",
-  "recordedAt": "2026-12-29T10:50:09.092Z",
-  "testFiles": 117,
-  "tests": 1527,
+  "toolVersion": "0.2.11",
+  "recordedAt": "2026-12-31T12:11:11.456Z",
+  "testFiles": 120,
+  "tests": 1544,
   "repositoryFiles": {
-    "total": 533,
+    "total": 544,
     "fixtures": 100,
-    "other": 433
+    "other": 444
   },
   "verification": {
     "platform": "darwin",
@@ -29,7 +29,8 @@
         "0.3.0-rc.3",
         "0.3.0-rc.4",
         "0.3.0-rc.5",
-        "0.4.0-rc.1"
+        "0.4.0-rc.1",
+        "0.4.0-rc.2"
       ],
       "scope": "Exact catalogue bytes only; dated host/artifact acceptance below. No future-host or general-business certification."
     },
@@ -159,6 +160,12 @@
           "version": "0.2.9",
           "sourceCommit": "9dd54764ca51dd92eeb94a9aa42cd52523ec7d87",
           "artifactSha256": "4bc3668a41b27da81ba3f5e6128980697a68451c30f31f10cf3a636c549296e3"
+        },
+        {
+          "version": "0.2.10",
+          "sourceCommit": "312ab4b46724616a98b95517b440483b827b6ab1",
+          "artifactSha256": "093f32a6a33f8bddf5cc65a67d7a02223aeb4a14788898341d17fe7691d625e6",
+          "receipt": "https://github.com/lcy0121/dsh-plugin-compat-check/releases/download/v0.2.10/RELEASE-VERIFICATION.json"
         }
       ]
     },
@@ -280,7 +287,7 @@
       ]
     },
     "localSuite": {
-      "passed": 1517,
+      "passed": 1534,
       "skipped": 10,
       "failed": 0
     },
@@ -357,6 +364,25 @@
         "reportSha256": "013fc12fc928fb17eb41c33b4447e5eb6e598326a5dbfa7c8422db73f0477131"
       },
       "directions": 156
+    },
+    "regression0211": {
+      "host": "0.4.0-rc.2",
+      "candidateSha256": "0ba8c6986914ba3a5b0e7e7c99e5b046854c788d70cbc331a34e9fe93a22bc1a",
+      "scope": "Local 0.2.10 to 0.2.11 install, upgrade, rollback, removal and cleanup on macOS embedded Desktop, macOS npm and Linux npm (arm64).",
+      "directions": 182,
+      "business": {
+        "scope": "macOS npm, two rounds. Rejected installs excluded from scoring.",
+        "executed": 16,
+        "staticMissed": 4,
+        "notRunDueToAdmission": 26,
+        "verifiedAdmissionRejections": 12,
+        "detected": 4,
+        "missed": 0,
+        "falsePositives": 0,
+        "clean": 12,
+        "unverified": 0,
+        "reportSha256": "9bef2a2d1e270d4051e23c6ce8007335c50ecf1d641933cf1f1d0e16a902485e"
+      }
     }
   },
   "scope": "Default-suite counts from the supplied TAP log; fixtures means test/fixtures/**, other includes support and production files. Optional profiles depend on local inputs. Dated acceptance summaries are preserved, not rerun by this script; detailed history stays in Git."

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Real upgrade, downgrade and removal on the same disposable DSH profile.
- * Compare the release candidate to the verified public v0.2.9 tarball. */
+ * Compare the release candidate to the verified public v0.2.10 tarball. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,9 +15,9 @@ import {
   readHostRuntime,
 } from "./acceptance-target.mjs";
 
-const release = "0.2.9",
+const release = "0.2.10",
   releaseSha =
-    "4bc3668a41b27da81ba3f5e6128980697a68451c30f31f10cf3a636c549296e3";
+    "093f32a6a33f8bddf5cc65a67d7a02223aeb4a14788898341d17fe7691d625e6";
 const name = "dsh-plugin-compat-check",
   profileName = "cycle",
   rc3 = "0.3.0-rc.3",
@@ -201,13 +201,18 @@ try {
       assert(data.ok, data.error);
       assert.equal(data.report.toolVersion, version);
       assert.equal(data.report.dshVersion, hostVersion);
-      // The public 0.2.9 package predates DSH 0.4.0-rc.1.
+      // The public 0.2.10 package predates DSH 0.4.0-rc.2.
       assert.equal(
         data.report.catalog.verified,
         version === TOOL_VERSION ||
-          ["0.2.2-rc.5", rc2, rc3, "0.3.0-rc.4", "0.3.0-rc.5"].includes(
-            hostVersion,
-          ),
+          [
+            "0.2.2-rc.5",
+            rc2,
+            rc3,
+            "0.3.0-rc.4",
+            "0.3.0-rc.5",
+            "0.4.0-rc.1",
+          ].includes(hostVersion),
       );
       step.verified = data.report.catalog.verified;
       if (version === TOOL_VERSION) {
@@ -218,15 +223,17 @@ try {
         );
         step.catalog = data.report.catalog.sha256;
         const target =
-          hostVersion === "0.4.0-rc.1"
-            ? "0.3.0-rc.5"
-            : hostVersion === rc2
-              ? rc3
-              : hostVersion === "0.3.0-rc.5"
-                ? "0.4.0-rc.1"
-                : hostVersion === "0.3.0-rc.4"
-                  ? "0.3.0-rc.5"
-                  : rc2;
+          hostVersion === "0.4.0-rc.2"
+            ? "0.4.0-rc.1"
+            : hostVersion === "0.4.0-rc.1"
+              ? "0.4.0-rc.2"
+              : hostVersion === rc2
+                ? rc3
+                : hostVersion === "0.3.0-rc.5"
+                  ? "0.4.0-rc.1"
+                  : hostVersion === "0.3.0-rc.4"
+                    ? "0.3.0-rc.5"
+                    : rc2;
         const preview = await get(
           "upgrade-preview?currentVersion=" +
             hostVersion +

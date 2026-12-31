@@ -40,6 +40,10 @@ test("rc.1 Agent removal notices are bound to official exports and a proven Cont
  }`;
   const rows = findings(source);
   assert.deepEqual(
+    findings(source, "0.4.0-rc.2").map((f) => f.method),
+    rows.map((f) => f.method),
+  );
+  assert.deepEqual(
     rows.map((f) => f.method).sort(),
     [
       "agentCarrier",
@@ -87,8 +91,10 @@ test("rc.1 active bundle and preset rows flag retired tools, not disabled entrie
           - name: '@deepseek-ai/dsh-agent-tool-presentation'
           - name: '@deepseek-ai/dsh-tool-registry-native'
 `;
-  const rows = findings("export function apply(){}", next, patch);
-  assert.deepEqual(rows.map((f) => f.location.line).sort(), [3, 9]);
+  for (const target of [next, "0.4.0-rc.2"]) {
+    const rows = findings("export function apply(){}", target, patch);
+    assert.deepEqual(rows.map((f) => f.location.line).sort(), [3, 9]);
+  }
   assert.deepEqual(
     findings("export function apply(){}", "0.3.0-rc.5", patch),
     [],

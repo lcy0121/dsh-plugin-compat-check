@@ -143,32 +143,37 @@ test("reviewed rc.2 through rc.5 item slots map through their trusted module own
   );
 });
 
-test("rc.1 item details require a live unambiguous module, even with a stale ledger", () => {
-  const report = {
-    dshVersion: "0.4.0-rc.1",
-    plugins: { owner: {}, collision: {} },
-  };
-  const entry = { module: "owner", options: { id: "collision" } };
-  const lookup = (entries, kind = "item") =>
-    resolveSubject(
-      { report },
-      { subject: { kind, id: "collision" }, itemEntries: () => entries },
-    )?.name;
-  assert.equal(lookup([entry]), "owner");
-  for (const kind of ["connector", "section", "mcp"])
-    assert.equal(lookup([entry], kind), undefined);
-  report.items = [{ id: "collision", packageName: "owner" }];
-  for (const entries of [
-    null,
-    [],
-    [{ ...entry, options: { id: "other" } }],
-    [{ options: entry.options }],
-    [entry, { ...entry, module: "collision" }],
-  ])
-    assert.equal(lookup(entries), undefined);
-  report.items[0].packageName = "collision";
-  assert.equal(lookup([entry]), undefined);
-  report.dshVersion = "0.4.0-rc.2";
-  delete report.items;
-  assert.equal(lookup([entry]), undefined);
-});
+for (const dshVersion of ["0.4.0-rc.1", "0.4.0-rc.2"])
+  test(
+    dshVersion +
+      " item details require a live unambiguous module, even with a stale ledger",
+    () => {
+      const report = {
+        dshVersion,
+        plugins: { owner: {}, collision: {} },
+      };
+      const entry = { module: "owner", options: { id: "collision" } };
+      const lookup = (entries, kind = "item") =>
+        resolveSubject(
+          { report },
+          { subject: { kind, id: "collision" }, itemEntries: () => entries },
+        )?.name;
+      assert.equal(lookup([entry]), "owner");
+      for (const kind of ["connector", "section", "mcp"])
+        assert.equal(lookup([entry], kind), undefined);
+      report.items = [{ id: "collision", packageName: "owner" }];
+      for (const entries of [
+        null,
+        [],
+        [{ ...entry, options: { id: "other" } }],
+        [{ options: entry.options }],
+        [entry, { ...entry, module: "collision" }],
+      ])
+        assert.equal(lookup(entries), undefined);
+      report.items[0].packageName = "collision";
+      assert.equal(lookup([entry]), undefined);
+      report.dshVersion = "0.4.0-rc.3";
+      delete report.items;
+      assert.equal(lookup([entry]), undefined);
+    },
+  );

@@ -1,4 +1,4 @@
-/** Isolated 0.4.0-rc.1 probe. */
+/** Isolated 0.4.0 rc.1–2 probe. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +12,8 @@ import {
 import { stageOwnedCandidate, verifiedArchive } from "./owned-candidate.mjs";
 import { readHostRuntime } from "./acceptance-target.mjs";
 
-const hostVersion = "0.4.0-rc.1";
+const hostVersion = process.env.DSC_ACCEPTANCE_DSH_VERSION ?? "0.4.0-rc.1";
+assert(["0.4.0-rc.1", "0.4.0-rc.2"].includes(hostVersion));
 export async function exerciseProbe401(fixture, validate) {
   assert(process.env.DSC_RC2_ARTIFACT, "explicit candidate tgz required");
   assert.match(process.env.DSC_RC2_ARTIFACT_SHA256 ?? "", /^[a-f0-9]{64}$/);

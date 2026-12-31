@@ -1,10 +1,11 @@
 /** Keep measured stage results and cleanup failures in the same acceptance receipt. */
 import fs from "node:fs";
+import { writePrivateFile } from "../lib/private-output.mjs";
 import { failureDiagnostic } from "../lib/owned-process.mjs";
 import { redactLiveUrl } from "./owned-live-host.mjs";
 
 export function writeJSON(file, value) {
-  fs.writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
+  writePrivateFile(file, JSON.stringify(value, null, 2) + "\n");
 }
 
 export function recordLiveFailure(result, error, extra = {}) {

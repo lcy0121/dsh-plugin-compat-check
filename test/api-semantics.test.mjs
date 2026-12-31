@@ -1,4 +1,5 @@
 import test from "node:test";
+import { checkApiSemantics } from "../lib/api-semantics.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -1145,4 +1146,20 @@ test("the exact agent-loop patch is rejected by rc.1 and ignored by rc.2, with n
     inspect("- id: agent-loop\n  config: { agents: [] }\n", v),
     /配置覆盖限制/,
   );
+});
+
+test("inherited property names are not migration services", () => {
+  const callSites = ["constructor", "toString", "__proto__"].map((service) => ({
+    service,
+    method: "read",
+    sides: ["host", "client"],
+    file: "index.js",
+    line: 1,
+  }));
+  for (const version of ["0.4.0-rc.2", "0.4.0-rc.3"]) {
+    assert.deepEqual(checkApiSemantics({ callSites }, rules, version), {
+      findings: [],
+      limitations: [],
+    });
+  }
 });

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-31",
+  "dshVersion": "0.4.0-rc.2",
+  "upstream": {
+    "tag": "dsh-v0.4.0-rc.2",
+    "commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+    "tree": "d55978bfbc1c9584c3c47e40f616950ceb21d41d",
+    "sourceArchiveUrl": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.4.0-rc.2",
+    "npm": {
+      "dsh": {
+        "version": "0.4.0-rc.2",
+        "sha256": "133eac8e5a8d5b85da6c9d8f1c1197d0d6390f3837a6c80b3d9fc2ed28e66c07",
+        "integrity": "sha512-n5YMXGD3N7V6EtogLmrHo7zGZvLMU6NbLnDn5yFBEaZAyGocSGbWIiLa/Yr0mksP9BAbniGJtEMszHIwIQPNyg==",
+        "node": "^24.22.3 || >=26.13.1"
+      },
+      "dsh-app-boot": {
+        "version": "0.4.0-rc.2",
+        "sha256": "a9a5557addeae18ac6060ba6db0f39be2813895436aa332da4f0dd67e97e6174",
+        "integrity": "sha512-a8NRxCXmmO7oY+ZFgBsQx3Z4P18ysfNGbtI+KbqEfq/e2iYj+eOsLWwBFYPhksm2kvqNY7ghygcJgcoEbpP7yw=="
+      },
+      "dsh-cordis-host-runner": {
+        "version": "0.4.0-rc.2",
+        "sha256": "f367a95d2970422f4024bf146e7d4311fa50f3325d4ffc015594945337583bd6",
+        "integrity": "sha512-Eg9e27y44jAGEI3E50uF+EVZyBJIDJONIq8LzvViIJyIJpqpS5lTyzhOe3T8OB7p4qtaD8gm/ItuddId3regYQ=="
+      },
+      "dsh-cordis-client-runner": {
+        "version": "0.4.0-rc.2",
+        "sha256": "6c408b6d6c0dd10209e591e29efe7cd17cced2ffea07fdeba7ec378171c69136",
+        "integrity": "sha512-xfMN25pBHR3JyIasI7uSqTQubBWvWw0CJBq44piA3r2lsFnBuS0ZyNwYWAJFXB4CNK7HZEVNL2aui77rHyDM9A=="
+      }
+    },
+    "sourceArchiveSha256": "030fb396ba6147adb8c4a1a6861fd848cdef604b8234417d857eca00b54311f8"
+  },
+  "desktop": {
+    "asarSha256": "99810f77b491754b3b2fd9b6f4bd5c9ef364c26eb16f9026b653b86be7fa765a",
+    "sources": {
+      "host": "714ca118e3855927e8d378c1ca8ca09967745dddfe651bc54bd45776600b526f",
+      "client": "39f7aa6c8475a2a2eb266de38f464a6e134220e1330629f2b17132ea32727505"
+    }
+  },
+  "catalogue": {
+    "sha256": "2777289dd6137d5c40854c2fd4f0d2cb72e29fccfafb4403d2b198e3ad25946f"
+  },
+  "baseline": "0.4.0-rc.1",
+  "comparison": {
+    "host": {
+      "path": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
+      "services": 146,
+      "signatures": 948,
+      "properties": 60,
+      "overloads": 6,
+      "methods": 882,
+      "events": 115,
+      "types": 1795,
+      "signaturesSha256": "c31d2f2bf4d50ab3996c1a712a956842cf76dc776cbc95de8c0411ad3ecae172",
+      "arraysSha256": "993de53a09fbdf6c6fa2e45f7a4d80f3239990955f9e7bed54ffa7c2e9c04e31",
+      "delta": {
+        "services": {
+          "added": 0,
+          "removed": 0
+        },
+        "signatures": {
+          "added": 0,
+          "removed": 0
+        },
+        "methods": {
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "servicesAdded": [],
+      "servicesRemoved": [],
+      "methodsAdded": [],
+      "methodsRemoved": [],
+      "sourceSha256": "d716a4e11a923cc16e0b542c2cf7bfeb98384eaa542d3d6e5d49f739e988d680"
+    },
+    "client": {
+      "path": "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+      "services": 8,
+      "signatures": 52,
+      "properties": 2,
+      "overloads": 4,
+      "methods": 46,
+      "events": 4,
+      "types": 163,
+      "signaturesSha256": "ae586049b325d7e088d7c8fdc85424849a1251fdbfea58b1c93e79f972ae09fe",
+      "arraysSha256": "daa0ee2ac5706705bf4b85c31c0e0f7f9cc178f2c6eece3d4162ca9c53eca99f",
+      "delta": {
+        "services": {
+          "added": 0,
+          "removed": 0
+        },
+        "signatures": {
+          "added": 0,
+          "removed": 0
+        },
+        "methods": {
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "servicesAdded": [],
+      "servicesRemoved": [],
+      "methodsAdded": [],
+      "methodsRemoved": [],
+      "sourceSha256": "6779b5bf240d2b3936d9d5d8720d95eca81a77e7c6898e61e3afd2644e37dbef"
+    }
+  },
+  "semanticReview": "dsh-0.4.0-rc.2-semantics-review.json"
+}

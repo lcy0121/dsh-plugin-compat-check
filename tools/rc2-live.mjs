@@ -747,7 +747,9 @@ try {
         extendedAcceptance(version)
           ? "api-argument-invalid"
           : "api-option-unsupported",
-        ...(version === "0.4.0-rc.1" ? ["api-migration"] : []),
+        ...(["0.4.0-rc.1", "0.4.0-rc.2"].includes(version)
+          ? ["api-migration"]
+          : []),
       ];
       requireTrue(
         semanticReport?.findings.length === expectedCategories.length &&
@@ -1107,10 +1109,10 @@ try {
       };
       await evalx(
         registry
-          ? `${tabByText(version === "0.4.0-rc.1" ? "我的" : "已安装")}.click()`
+          ? `${tabByText(["0.4.0-rc.1", "0.4.0-rc.2"].includes(version) ? "我的" : "已安装")}.click()`
           : `[...document.querySelectorAll('button')].find(b=>b.innerText==='关闭').click();document.querySelector('button[aria-label="插件"]').click()`,
       );
-      if (version === "0.4.0-rc.1") {
+      if (["0.4.0-rc.1", "0.4.0-rc.2"].includes(version)) {
         const entry = `document.querySelector('[data-plugin-package="dsh-plugin-compat-check"] button')`;
         await poll(() => evalx(`Boolean(${entry})`), "Checker entry missing");
         await evalx(`${entry}.click()`);

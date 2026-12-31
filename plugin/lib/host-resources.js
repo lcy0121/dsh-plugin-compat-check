@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -170,20 +171,19 @@ export function privateDiagnostic(file, data) {
       throw new Error(
         "Diagnostic directory must be private and owned by this user",
       );
-    if (fs.existsSync(file) && fs.lstatSync(file).isSymbolicLink())
-      throw new Error("Diagnostic output is a symlink");
-    const fd = fs.openSync(
-      file,
-      fs.constants.O_WRONLY |
-        fs.constants.O_CREAT |
-        fs.constants.O_TRUNC |
-        (fs.constants.O_NOFOLLOW || 0),
-      0o600,
-    );
+    if (fs.existsSync(file) && !fs.lstatSync(file).isFile()) return false;
+    // Never truncate a shared inode or expose a rewrite through older permissions.
+    const temp = path.join(dir, ".diagnostic-" + randomUUID() + ".tmp");
+    const fd = fs.openSync(temp, "wx", 0o600);
     try {
-      fs.writeFileSync(fd, JSON.stringify(data, null, 2) + "\n");
+      try {
+        fs.writeFileSync(fd, JSON.stringify(data, null, 2) + "\n");
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(temp, file);
     } finally {
-      fs.closeSync(fd);
+      fs.rmSync(temp, { force: true });
     }
     return true;
   } catch {

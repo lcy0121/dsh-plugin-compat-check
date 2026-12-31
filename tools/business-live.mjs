@@ -173,7 +173,7 @@ export async function runBusiness({
   };
   if (outDir) {
     outDir = path.resolve(outDir);
-    fs.mkdirSync(outDir, { recursive: true });
+    fs.mkdirSync(outDir, { recursive: true, mode: 0o700 });
     if (fs.readdirSync(outDir).length)
       throw Error("Business evidence directory must be empty");
   }
@@ -486,7 +486,10 @@ export async function runBusiness({
                   })),
             );
     const sealed = JSON.stringify(predictions);
-    fs.writeFileSync(path.join(root, "predictions.json"), sealed);
+    fs.writeFileSync(path.join(root, "predictions.json"), sealed, {
+      flag: "wx",
+      mode: 0o600,
+    });
     // No host, browser, executed mutation/fault or gold observations existed when sealed.
     const entry = {
       name: "dsh-plugin-compat-check#plugin",
@@ -629,6 +632,7 @@ export async function runBusiness({
       fs.writeFileSync(
         path.join(root, "service-predictions.json"),
         serviceSealed,
+        { flag: "wx", mode: 0o600 },
       );
     }
     const chromePath =
@@ -802,7 +806,7 @@ export async function runBusiness({
       fs.writeFileSync(
         path.join(outDir, caseId + ".png"),
         Buffer.from(shot.data, "base64"),
-        { flag: "wx" },
+        { flag: "wx", mode: 0o600 },
       );
     };
     let responseWindow = 0;
@@ -962,6 +966,7 @@ export async function runBusiness({
         hostOutput
           .replaceAll(root, "<private>")
           .replace(/([?&]token=)[\w.-]+/g, "$1<redacted>"),
+        { flag: "wx", mode: 0o600 },
       );
     if (outDir && chrome) {
       try {
@@ -972,6 +977,7 @@ export async function runBusiness({
         fs.writeFileSync(
           path.join(outDir, "failure-ui.txt"),
           text.result?.value || "",
+          { flag: "wx", mode: 0o600 },
         );
         const shot = await chrome.send("Page.captureScreenshot", {
           format: "png",
@@ -979,6 +985,7 @@ export async function runBusiness({
         fs.writeFileSync(
           path.join(outDir, "failure.png"),
           Buffer.from(shot.data, "base64"),
+          { flag: "wx", mode: 0o600 },
         );
         const manifest = JSON.parse(
           fs.readFileSync(path.join(profile, "package.json")),
@@ -993,6 +1000,7 @@ export async function runBusiness({
             null,
             2,
           ),
+          { flag: "wx", mode: 0o600 },
         );
       } catch {}
     }
@@ -1032,7 +1040,7 @@ export async function runBusiness({
           fs.writeFileSync(
             path.join(outDir, file),
             JSON.stringify(data, null, 2) + "\n",
-            { flag: "wx" },
+            { flag: "wx", mode: 0o600 },
           );
       }
     }

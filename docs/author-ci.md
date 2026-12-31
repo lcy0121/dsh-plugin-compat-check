@@ -1,6 +1,6 @@
 # 插件作者 CI
 
-**0.2.10** 源码工具离线复制一次交付目录，逐版分析同一份代码，不安装或执行目标，不读用户 profile、不写基线。通过只表示满足所选策略。
+**0.2.11** 源码工具离线复制一次交付目录，逐版分析同一份代码，不安装或执行目标，不读用户 profile、不写基线。通过只表示满足所选策略。
 
 在检查器仓库根目录运行，替换 `./dist-plugin`。交付目录须含插件代码和 `package.json`，写明第三方 npm 包名、精确版本及对象形式的 `dsh`。移出开发用 `node_modules` 和报告。链接和特殊文件会被拒绝。
 
@@ -10,10 +10,10 @@ node tools/author-ci.mjs --package ./dist-plugin > compatibility.json
 node tools/author-ci.mjs --report compatibility.json --format html > compatibility.html
 ```
 
-默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1`。静态检查可用 Node 22.19.0。用 `--versions` 选择子集，未知、重复或超过 13 个版本退出 3。
+默认矩阵包含已认证的 `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.5`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1`、`0.4.0-rc.2`。静态检查可用 Node 22.19.0。用 `--versions` 选择子集，未知、重复或超过 14 个版本退出 3。
 
 ```sh
-node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.5,0.4.0-rc.1
+node tools/author-ci.mjs --package ./dist-plugin --versions 0.4.0-rc.1,0.4.0-rc.2
 ```
 
 ## 门禁策略
@@ -33,7 +33,7 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.5,0.4.0-rc.
 
 发现须同时命中严重度和确定性才触发策略。`mode` 改为 `new` 时还须指定 `--previous reviewed.json`。新旧报告须包名、工具版本、规则与目录摘要、DSH 版本集合一致，允许插件版本和源码变化。
 
-`new` 逐项抵扣旧发现，匹配类别、服务、方法、位置、严重度和确定性。位置移动、等级变化或多出同类发现都会重新计入。原始风险和当前覆盖限制仍在报告中。旧报告可单独回放，十三版比较须另审十三版基线。
+`new` 逐项抵扣旧发现，匹配类别、服务、方法、位置、严重度和确定性。位置移动、等级变化或多出同类发现都会重新计入。原始风险和当前覆盖限制仍在报告中。旧报告可单独回放，十四版比较须另审十四版基线。
 
 ## 输出和退出码
 
@@ -57,7 +57,7 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.5,0.4.0-rc.
 | 资源 | 上限 |
 |---|---|
 | 快照 | 4096 项、32 层、单文件 2 MiB、合计 16 MiB、10 秒。`package.json` 64 KiB |
-| 矩阵 | 13 版共用 30 秒，worker 代际内存预算 512+64 MiB |
+| 矩阵 | 14 版共用 30 秒，worker 代际内存预算 512+64 MiB |
 | 策略 / 单版紧凑报告 | 64 KiB / 2 MiB |
 | JSON、HTML、SARIF、JUnit 及旧报告输入 | 每份 8 MiB，按 UTF-8 字节计。输出含末尾换行，任一格式超限退出 3 |
 
@@ -70,7 +70,7 @@ node tools/author-ci.mjs --package ./dist-plugin --versions 0.3.0-rc.5,0.4.0-rc.
 将[示例](../examples/author-ci.yml)复制到作者仓库的 `.github/workflows/author-ci.yml`。
 
 1. 调整构建和 `SELECTED_PACKAGE`（默认 `dist-plugin`）。构建会运行作者脚本，重建后须重验。
-2. 手动触发，`tool_ref` 填已审查的 0.2.10 公开提交完整 40 位 SHA。示例要求十三版及 HTML 回放。
+2. 手动触发，`tool_ref` 填已审查的 0.2.11 公开提交完整 40 位 SHA。示例要求十四版及 HTML 回放。
 3. 归档一次扫描的 JSON、stderr 和退出码，再由同一 JSON 生成 HTML。回放码不一致按 3 阻断，失败也上传证据，保留 7 天。
 
 示例仅用 `workflow_dispatch` 和 `contents: read`，Actions 固定提交，检出不保存凭据，工具按锁文件安装并禁用生命周期脚本。保护策略和基线，避免由待审 PR 自行放宽门禁。分享前核对包名、路径及业务说明，不执行报告中的命令。

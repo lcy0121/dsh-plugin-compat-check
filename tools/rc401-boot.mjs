@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare the static checker against a trusted rc.1 app-boot, without loading fixture plugins.
+// Compare the static checker against a trusted 0.4.0 rc.1–2 app-boot, without loading fixture plugins.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -23,7 +23,9 @@ assert.ok(
 );
 const boot = await import(pathToFileURL(file));
 const version = boot.getDshRuntimeVersion();
-assert.equal(version, "0.4.0-rc.1");
+assert(["0.4.0-rc.1", "0.4.0-rc.2"].includes(version));
+if (process.env.DSC_ACCEPTANCE_DSH_VERSION)
+  assert.equal(version, process.env.DSC_ACCEPTANCE_DSH_VERSION);
 
 const peer = "@deepseek-ai/dsh";
 const identity = { name: "dsc-probe", version: "1.0.0" };

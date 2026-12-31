@@ -26,7 +26,7 @@ test("rc.1 reference is pinned, certified only for its exact target", () => {
   assert.equal(evidence.referenceVersion, version);
   assert.equal(evidence.sha256, review.catalogue.sha256);
   assert.equal(SUPPORTED_PREVIEW_VERSIONS.includes(version), true);
-  assert.equal(loadCatalog(root, "0.4.0-rc.2").evidence.verified, false);
+  assert.equal(loadCatalog(root, "0.4.0-rc.3").evidence.verified, false);
   const prior = loadCatalog(root, review.baseline).catalog;
   for (const side of ["host", "client"]) {
     const current = catalog[side],

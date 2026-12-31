@@ -84,7 +84,7 @@ export function resolveSubject(data, props) {
   function byItem(id) {
     if (typeof id !== "string" || !id) return null;
     const packages = new Set();
-    const strict = report.dshVersion === "0.4.0-rc.1";
+    const strict = ["0.4.0-rc.1", "0.4.0-rc.2"].includes(report.dshVersion);
     if (strict && typeof props?.itemEntries !== "function") return null;
     for (const item of Array.isArray(report.items) ? report.items : []) {
       if (item?.id === id)

@@ -20,6 +20,7 @@ const targets = [
   "0.3.0-rc.4",
   "0.3.0-rc.5",
   "0.4.0-rc.1",
+  "0.4.0-rc.2",
 ];
 
 for (const version of targets) {
@@ -170,7 +171,7 @@ test("each later registry host binds its own catalogue directly to the unchanged
     const rejected = manifest.suites.filter((p) => p.notRun);
     assert.deepEqual(
       rejected.map((p) => [p.suite, p.cases.length, p.notRun.length]),
-      version === "0.4.0-rc.1"
+      ["0.4.0-rc.1", "0.4.0-rc.2"].includes(version)
         ? [
             ["market", 0, 10],
             ["holdout-todo", 0, 3],
@@ -196,7 +197,7 @@ test("each later registry host binds its own catalogue directly to the unchanged
     "0.3.0-rc.6",
     "0.3.0",
     "0.3.0-rc.5+build",
-    "0.4.0-rc.2",
+    "0.4.0-rc.3",
     "0.4.0-rc.1+build",
   ])
     assert.throws(() => createRegression(version), /reviewed exact/);

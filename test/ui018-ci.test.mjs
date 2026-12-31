@@ -385,7 +385,7 @@ test("candidate receipt admission binds identical archive bytes to the selected 
     );
 });
 
-test("0.4.0-rc.1 Linux plan preserves old targets and consumes one candidate built by its prerequisite job", () => {
+test("0.4.0-rc.2 Linux plan preserves old targets and consumes one candidate built by its prerequisite job", () => {
   const w = YAML.parse(
     fs.readFileSync(
       new URL("../.github/workflows/test.yml", import.meta.url),
@@ -413,19 +413,20 @@ test("0.4.0-rc.1 Linux plan preserves old targets and consumes one candidate bui
       "0.3.0-rc.4",
       "0.3.0-rc.5",
       "0.4.0-rc.1",
+      "0.4.0-rc.2",
     ],
   );
   assert.deepEqual(job.needs, ["candidate"]);
   assert.equal(w.jobs.candidate.needs, undefined);
   const full = linuxAcceptanceMatrix();
-  const branch = "refs/heads/0.2.10-dev";
+  const branch = "refs/heads/0.2.11-dev";
   assert.deepEqual(
     linuxAcceptanceMatrix("push", branch).include.map((row) => row.dsh),
-    ["0.4.0-rc.1"],
+    ["0.4.0-rc.2"],
   );
   for (const [event, ref] of [
     ["push", "refs/heads/main"],
-    ["push", "refs/tags/v0.2.10"],
+    ["push", "refs/tags/v0.2.11"],
     ["pull_request", branch],
     ["workflow_dispatch", branch],
   ]) {
@@ -451,6 +452,7 @@ test("0.4.0-rc.1 Linux plan preserves old targets and consumes one candidate bui
       "0.3.0-rc.4",
       "0.3.0-rc.5",
       "0.4.0-rc.1",
+      "0.4.0-rc.2",
     ],
   );
   const download = job.steps.find((s) =>

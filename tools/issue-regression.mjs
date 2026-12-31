@@ -20,6 +20,7 @@ const archiveSpecs = [
   ["rc30-4", "DSC_RC30_4_SOURCE_ARCHIVE", "0.3.0-rc.4"],
   ["rc30-5", "DSC_RC30_5_SOURCE_ARCHIVE", "0.3.0-rc.5"],
   ["rc40-1", "DSC_RC40_1_SOURCE_ARCHIVE", "0.4.0-rc.1"],
+  ["rc40-2", "DSC_RC40_2_SOURCE_ARCHIVE", "0.4.0-rc.2"],
 ];
 const sourceArchives = [],
   archiveEnv = {};
@@ -94,6 +95,7 @@ try {
     "rc30-3-catalog",
     "rc30-3-semantics",
     "rc401-catalog",
+    "rc402-catalog",
     "bundle-selection",
     "catalog-signature-omissions",
     "verdict-regressions",

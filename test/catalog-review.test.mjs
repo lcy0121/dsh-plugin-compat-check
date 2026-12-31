@@ -44,6 +44,7 @@ test("registry maintenance checks exact pinned catalogues without granting new c
       "0.3.0-rc.4",
       "0.3.0-rc.5",
       "0.4.0-rc.1",
+      "0.4.0-rc.2",
     ],
   );
   assert.ok(result.entries.every((entry) => entry.verified === true));
@@ -80,6 +81,22 @@ test("registry maintenance rejects changed pinned bytes and ignores unregistered
   assert.deepEqual(checkCatalogRegistry(root), first);
   fs.appendFileSync(
     path.join(root, "rules/dsh-api-catalog-0.2.1-rc.2.json"),
+    " ",
+  );
+  assert.throws(() => checkCatalogRegistry(root), /摘要|digest/);
+});
+
+test("rc.2 byte pin applies to the registered catalogue", (t) => {
+  const root = registryFixture(t);
+  const version = "0.4.0-rc.2";
+  assert.ok(checkSemanticReviews(root).includes(version));
+  assert.ok(
+    checkCatalogRegistry(root).entries.some(
+      (entry) => entry.version === version,
+    ),
+  );
+  fs.appendFileSync(
+    path.join(root, "rules", `dsh-api-catalog-${version}.json`),
     " ",
   );
   assert.throws(() => checkCatalogRegistry(root), /摘要|digest/);
